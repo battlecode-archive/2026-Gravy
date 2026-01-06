@@ -25,20 +25,8 @@ public class RobotPlayer extends Globals {
                 BabyRat.run(rc);
             }
 
-            // Try to move forward one step.
-            if (rc.canMoveForward()) {
-                System.out.println("Turn " + turnCount + ": Trying to move " + rc.getDirection());
-                rc.moveForward();
-            } else {
-                System.out.println("couldn't move forward on turn " + turnCount + " at location " + rc.getLocation()
-                        + " facing " + rc.getDirection());
-                // If we can't move forward, try to turn a random direction.
-                int randomDirection = rng.nextInt(8);
-
-                if (rc.canTurn()) {
-                    rc.turn(directions[randomDirection]);
-                }
-            }
+            // PP movement
+            Movement.pingpong(rc);
         } catch (GameActionException e) {
             System.out.println("GameActionException");
             e.printStackTrace();
