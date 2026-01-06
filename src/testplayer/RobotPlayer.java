@@ -20,31 +20,18 @@ public class RobotPlayer extends Globals {
         try {
 
             if (rc.getType().isRatKingType()) {
-                KingRat.run(rc);
+                KingRat.run();
             } else if (rc.getType().isBabyRatType()) {
-                BabyRat.run(rc);
+                BabyRat.run();
             }
 
-            // Try to move forward one step.
-            if (rc.canMoveForward()) {
-                System.out.println("Turn " + turnCount + ": Trying to move " + rc.getDirection());
-                rc.moveForward();
-            } else {
-                System.out.println("couldn't move forward on turn " + turnCount + " at location " + rc.getLocation()
-                        + " facing " + rc.getDirection());
-                // If we can't move forward, try to turn a random direction.
-                int randomDirection = rng.nextInt(8);
-
-                if (rc.canTurn()) {
-                    rc.turn(directions[randomDirection]);
-                }
-            }
+            Movement.pingpong();
         } catch (GameActionException e) {
-            System.out.println("GameActionException");
-            e.printStackTrace();
+            // System.out.println("GameActionException");
+            // e.printStackTrace();
         } catch (Exception e) {
-            System.out.println("Exception");
-            e.printStackTrace();
+            // System.out.println("Exception");
+            // e.printStackTrace();
         } finally {
             Clock.yield();
         }
@@ -54,15 +41,7 @@ public class RobotPlayer extends Globals {
         Globals.init(rc);
 
         while (true) {
-            // This code runs during the entire lifespan of the robot, which is why it is in
-            // an infinite
-            // loop. If we ever leave this loop and return from run(), the robot dies! At
-            // the end of the
-            // loop, we call Clock.yield(), signifying that we've done everything we want to
-            // do.
             turn(rc);
-            // End of loop: go back to the top. Clock.yield() has ended, so it's time for
-            // another turn!
         }
     }
 }
