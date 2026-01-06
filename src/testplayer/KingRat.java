@@ -1,9 +1,5 @@
 package testplayer;
-import battlecode.common.Direction;
-import battlecode.common.GameActionException;
-import battlecode.common.MapInfo;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
+import battlecode.common.*;
 
 public class KingRat {
     static int turnCount = 0;
@@ -20,16 +16,29 @@ public class KingRat {
     public static void run(RobotController rc) throws GameActionException {
 
         MapLocation forwardLoc = rc.getLocation().add(Direction.NORTH);
-        if (rc.getGlobalCheese() >= 750) 
+        int GlobalCheese = rc.getGlobalCheese();
+        for (MapInfo tile : rc.senseNearbyMapInfos()) 
         {
-            for (MapInfo tile : rc.senseNearbyMapInfos()) 
+            MapLocation TileLocation = tile.getMapLocation();
+            if (GlobalCheese >= 500 && rc.canBuildRat(TileLocation)) 
             {
-                if (rc.canBuildRat(tile.getMapLocation())) 
-                {
-                    rc.buildRat(tile.getMapLocation());
-                    break;
-                }
+                rc.buildRat(TileLocation);
+            } 
+            if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(TileLocation)) 
+            {
+                rc.pickUpCheese(TileLocation);
             }
+            RobotInfo TileRobot = rc.senseRobotAtLocation(TileLocation);
+            if (TileRobot == null) continue;
+
+            if (TileRobot.getTeam() == rc.getTeam() && TileRobot.getType().isRatKingType() && rc.canTransferCheese(TileLocation, rc.getAllCheese())) 
+            {
+                rc.transferCheese(TileLocation, rc.getAllCheese());
+            } else if (TileRobot.getTeam() != rc.getTeam() && rc.canAttack(TileLocation)) 
+            {
+                rc.attack(TileLocation, rc.getGlobalCheese() / 1000);
+            }
+
         }
     }
 }
