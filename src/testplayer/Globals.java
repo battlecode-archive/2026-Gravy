@@ -7,14 +7,14 @@ import battlecode.common.Team;
 public class Globals {
     public static RobotController rc;
     static final Direction[] directions = {
-        Direction.NORTH,
-        Direction.NORTHEAST,
-        Direction.EAST,
-        Direction.SOUTHEAST,
-        Direction.SOUTH,
-        Direction.SOUTHWEST,
-        Direction.WEST,
-        Direction.NORTHWEST,
+            Direction.NORTH,
+            Direction.NORTHEAST,
+            Direction.EAST,
+            Direction.SOUTHEAST,
+            Direction.SOUTH,
+            Direction.SOUTHWEST,
+            Direction.WEST,
+            Direction.NORTHWEST,
     };
 
     public static int mapWidth;
@@ -23,7 +23,7 @@ public class Globals {
     public static int myId;
     public static Team myTeam;
     public static Team opponentTeam;
-    
+
     public static void init(RobotController robotController) {
         rc = robotController;
 

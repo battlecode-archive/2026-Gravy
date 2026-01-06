@@ -4,23 +4,13 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
 import battlecode.common.RobotInfo;
+import battlecode.common.Team;
+import battlecode.common.UnitType;
 
-public class KingRat {
-    static int turnCount = 0;
-    static final Direction[] directions = {
-            Direction.NORTH,
-            Direction.NORTHEAST,
-            Direction.EAST,
-            Direction.SOUTHEAST,
-            Direction.SOUTH,
-            Direction.SOUTHWEST,
-            Direction.WEST,
-            Direction.NORTHWEST,
-    };
+public class KingRat extends Globals {
 
-    public static void run(RobotController rc) throws GameActionException {
+    public static void run() throws GameActionException {
 
         MapLocation forwardLoc = rc.getLocation().add(Direction.NORTH);
         int GlobalCheese = rc.getGlobalCheese();
@@ -36,13 +26,22 @@ public class KingRat {
             if (TileRobot == null)
                 continue;
 
-            if (TileRobot.getTeam() == rc.getTeam() && TileRobot.getType().isRatKingType()
+            Team TileTeam = TileRobot.getTeam();
+            UnitType TileType = TileRobot.getType();
+            if (TileTeam == rc.getTeam() && TileType.isRatKingType()
                     && rc.canTransferCheese(TileLocation, rc.getAllCheese())) {
                 rc.transferCheese(TileLocation, rc.getAllCheese());
-            } else if (TileRobot.getTeam() != rc.getTeam() && rc.canAttack(TileLocation)) {
+            } else if (TileTeam != rc.getTeam() && rc.canAttack(TileLocation)) {
                 rc.attack(TileLocation, rc.getGlobalCheese() / 1000);
             }
 
+            if (TileType.isCatType() && rc.getGlobalCheese() >= 200) {
+                if (rc.canPlaceCatTrap(TileLocation)) {
+                    rc.placeCatTrap(TileLocation);
+                } else {
+                    System.out.println("Can't Place trap here");
+                }
+            }
         }
     }
 }
