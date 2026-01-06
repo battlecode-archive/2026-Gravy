@@ -17,7 +17,7 @@ public class Movement extends RobotPlayer {
         if (rc.isMovementReady()) {
             Direction dir = Fixdir;
             int rngnum = (int) (Math.random() * 100);
-            if (rngnum >= 4) {
+            if (rngnum >= 1) {
                 if (rc.canMove(dir)) {
                     rc.move(dir);
                 } else {
