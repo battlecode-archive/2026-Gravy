@@ -3,7 +3,7 @@ package testplayer;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 
-public class Movement extends Globals {
+public class Movement extends RobotPlayer {
 
     static int randomid = (int) (Math.random() * directions.length);
     static Direction Fixdir = directions[myId % directions.length];

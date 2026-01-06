@@ -8,12 +8,13 @@ import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 import battlecode.common.UnitType;
 
-public class KingRat extends Globals {
+public class KingRat extends RobotPlayer {
 
     public static void run() throws GameActionException {
 
         MapLocation forwardLoc = rc.getLocation().add(Direction.NORTH);
         int GlobalCheese = rc.getGlobalCheese();
+        boolean needCatTrap = false;
         for (MapInfo tile : rc.senseNearbyMapInfos()) {
             MapLocation TileLocation = tile.getMapLocation();
             if (GlobalCheese >= 500 && rc.canBuildRat(TileLocation)) {
@@ -36,10 +37,15 @@ public class KingRat extends Globals {
             }
 
             if (TileType.isCatType() && rc.getGlobalCheese() >= 200) {
-                if (rc.canPlaceCatTrap(TileLocation)) {
-                    rc.placeCatTrap(TileLocation);
-                } else {
-                    System.out.println("Can't Place trap here");
+                needCatTrap = true;
+                break;
+            }
+        }
+        if (needCatTrap == true) {
+            for (MapInfo tile : rc.senseNearbyMapInfos()) {
+                if (rc.canPlaceCatTrap(tile.getMapLocation())) {
+                    rc.placeCatTrap(tile.getMapLocation());
+                    break;
                 }
             }
         }

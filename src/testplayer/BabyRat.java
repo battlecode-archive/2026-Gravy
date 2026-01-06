@@ -6,7 +6,7 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 
-public class BabyRat extends Globals {
+public class BabyRat extends RobotPlayer {
     static int turnCount = 0;
     static final Direction[] directions = {
             Direction.NORTH,
