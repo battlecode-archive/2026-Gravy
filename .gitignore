@@ -1,13 +1,15 @@
 *.DS_Store
 
-###### BATTLECODE ######
-
-**/matches
-
 ###### PERSONAL WORKFLOW ######
+
 **/.vscode
 **/matches
 **/test
+
+###### BATTLECODE ######
+
+**/matches
+**/client
 
 ###### JAVA ######
 
@@ -181,7 +183,9 @@ fabric.properties
 
 ###### GRADLE ######
 
-
+.gradle
+**/build/
+!src/**/build/
 
 # Ignore Gradle GUI config
 gradle-app.setting
