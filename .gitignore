@@ -4,6 +4,11 @@
 
 **/matches
 
+###### PERSONAL WORKFLOW ######
+**/.vscode
+**/matches
+**/test
+
 ###### JAVA ######
 
 # Compiled class file
