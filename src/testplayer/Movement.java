@@ -1,5 +1,6 @@
 package testplayer;
 
+import battlecode.common.RobotController;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 
@@ -15,40 +16,43 @@ public class Movement {
         Direction.WEST,
         Direction.NORTHWEST,
     };
-    static int randomid = (int)(Math.random() * directions.length);
-    static Direction Fixdir = directions[randomid];
-    public static Direction GetNewDir(){
+
+    static int randomId = (int)(Math.random() * directions.length);
+    static Direction fixedDir = directions[randomId];
+
+    public static Direction getNewDir(){
         int rand = (int)(Math.random() * directions.length);
         return directions[rand];
     }
-    public static void pingpong(RobotController rc) throws GameActionException {
+
+    public static void pingPong(RobotController rc) throws GameActionException {
         if (rc.isMovementReady()) {
-            Direction dir = Fixdir;
-            int rngnum = (int)(Math.random() * 100);
-            if (rngnum >= 1) {
+            Direction dir = fixedDir;
+            int rngNum = (int)(Math.random() * 100);
+            if (rngNum >= 1) {
                 if (rc.canMove(dir)) {
                     rc.move(dir);
                 }
                 else {
                     if (!rc.canMove(dir)) {
-                        dir = GetNewDir();
+                        dir = getNewDir();
                     }
                     rc.move(dir);
                 }
             }
             else {
-                dir = GetNewDir();
+                dir = getNewDir();
                 if (!rc.canMove(dir)){
-                    dir = GetNewDir();
+                    dir = getNewDir();
                 }
                 rc.move(dir);
             }
-            Fixdir = dir;
+            fixedDir = dir;
         }
-        Direction Looking = directions[lookdir * 2 + 1];
+        Direction looking = directions[lookdir * 2 + 1];
         lookdir = (lookdir + 1) % 4;
         if (rc.isTurningReady()) {
-            rc.turn(Looking);
+            rc.turn(looking);
         }
     }
 }

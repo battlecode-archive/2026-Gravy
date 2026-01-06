@@ -6,23 +6,22 @@ import battlecode.common.MapLocation;
 import battlecode.common.RobotInfo;
 
 public class BabyRat extends RobotPlayer {
-
     public static void run() throws GameActionException {
         for (MapInfo tile : rc.senseNearbyMapInfos()) {
-            MapLocation TileLocation = tile.getMapLocation();
-            if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(TileLocation)) {
-                rc.pickUpCheese(TileLocation);
+            MapLocation tileLocation = tile.getMapLocation();
+            // Pick up cheese
+            if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(tileLocation)) {
+                rc.pickUpCheese(tileLocation);
             }
-            RobotInfo TileRobot = rc.senseRobotAtLocation(TileLocation);
-            if (TileRobot == null)
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
+            if (tileRobot == null)
                 continue;
-            if (TileRobot.getTeam() == rc.getTeam() && TileRobot.getType().isRatKingType()
-                    && rc.canTransferCheese(TileLocation, rc.getAllCheese())) {
-                rc.transferCheese(TileLocation, rc.getAllCheese());
+
+            // Transfer cheese to rat king
+            if (tileRobot.getTeam() == rc.getTeam() && tileRobot.getType().isRatKingType()
+                    && rc.canTransferCheese(tileLocation, rc.getAllCheese())) {
+                rc.transferCheese(tileLocation, rc.getAllCheese());
             }
-            // else if (TileRobot.getType().isCatType() && rc.canAttack(TileLocation)) {
-            // // rc.attack(TileLocation, rc.getGlobalCheese() / 1000);
-            // }
         }
     }
 }

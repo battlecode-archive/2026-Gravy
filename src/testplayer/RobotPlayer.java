@@ -10,7 +10,7 @@ import battlecode.common.RobotController;
 import battlecode.common.Team;
 
 public class RobotPlayer {
-    static int turnCount = 0;
+    static int turnCount;
     public static RobotController rc;
     static final Direction[] directions = {
             Direction.NORTH,
@@ -57,27 +57,29 @@ public class RobotPlayer {
 
     @SuppressWarnings("unused")
     private static void turn() {
-        turnCount += 1; // We have now been alive for one more turn!
+        turnCount = rc.getRoundNum(); 
         updateGlobals();
 
-        // Try/catch blocks stop unhandled exceptions, which cause your robot to
-        // explode.
+        // Try/catch blocks stop unhandled exceptions, which cause your robot to explode.
         try {
-
             if (rc.getType().isRatKingType()) {
                 KingRat.run();
             } else if (rc.getType().isBabyRatType()) {
                 BabyRat.run();
             }
 
-            Movement.pingpong();
-        } catch (GameActionException e) {
+            // Global behavior here
+            Movement.pingPong(rc);
+        } 
+        catch (GameActionException e) {
             System.out.println("GameActionException");
             e.printStackTrace();
-        } catch (Exception e) {
+        } 
+        catch (Exception e) {
             System.out.println("Exception");
             e.printStackTrace();
-        } finally {
+        } 
+        finally {
             Clock.yield();
         }
     }

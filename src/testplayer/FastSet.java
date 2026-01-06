@@ -2,6 +2,7 @@ package testplayer;
 
 import battlecode.common.MapLocation;
 
+// Bugnav stuff.
 public class FastSet {
     private StringBuilder values = new StringBuilder();
 
