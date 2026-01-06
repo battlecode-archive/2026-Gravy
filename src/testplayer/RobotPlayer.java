@@ -5,6 +5,7 @@ import java.util.Random;
 import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 import battlecode.common.Team;
 
@@ -25,6 +26,10 @@ public class RobotPlayer {
     public static int mapWidth;
     public static int mapHeight;
 
+    public static boolean coopStatus;
+    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount;
+    public static MapLocation curLocation;
+
     public static int myId;
     public static Team myTeam;
     public static Team opponentTeam;
@@ -40,11 +45,20 @@ public class RobotPlayer {
         opponentTeam = myTeam.opponent();
     }
 
+    public static void updateGlobals() {
+        coopStatus = rc.isCooperation();
+        dirtAmount = rc.getDirt();
+        globalCheeseAmount = rc.getGlobalCheese();
+        rawCheeseAmount = rc.getRawCheese();
+        curLocation = rc.getLocation();
+    }
+
     static final Random rng = new Random(6147);
 
     @SuppressWarnings("unused")
     private static void turn() {
         turnCount += 1; // We have now been alive for one more turn!
+        updateGlobals();
 
         // Try/catch blocks stop unhandled exceptions, which cause your robot to
         // explode.
