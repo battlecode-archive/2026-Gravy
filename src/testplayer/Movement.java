@@ -3,37 +3,52 @@ package testplayer;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 
-public class Movement extends Globals {
-
-    static int randomid = (int) (Math.random() * directions.length);
-    static Direction Fixdir = directions[myId % directions.length];
-
-    public static Direction GetNewDir() {
-        int rand = (int) (Math.random() * directions.length);
+public class Movement {
+    static int lookdir = 0;
+    static final Direction[] directions = {
+        Direction.NORTH,
+        Direction.NORTHEAST,
+        Direction.EAST,
+        Direction.SOUTHEAST,
+        Direction.SOUTH,
+        Direction.SOUTHWEST,
+        Direction.WEST,
+        Direction.NORTHWEST,
+    };
+    static int randomid = (int)(Math.random() * directions.length);
+    static Direction Fixdir = directions[randomid];
+    public static Direction GetNewDir(){
+        int rand = (int)(Math.random() * directions.length);
         return directions[rand];
     }
-
-    public static void pingpong() throws GameActionException {
+    public static void pingpong(RobotController rc) throws GameActionException {
         if (rc.isMovementReady()) {
             Direction dir = Fixdir;
-            int rngnum = (int) (Math.random() * 100);
-            if (rngnum >= 4) {
+            int rngnum = (int)(Math.random() * 100);
+            if (rngnum >= 1) {
                 if (rc.canMove(dir)) {
                     rc.move(dir);
-                } else {
-                    while (!rc.canMove(dir)) {
+                }
+                else {
+                    if (!rc.canMove(dir)) {
                         dir = GetNewDir();
                     }
                     rc.move(dir);
                 }
-            } else {
+            }
+            else {
                 dir = GetNewDir();
-                while (!rc.canMove(dir)) {
+                if (!rc.canMove(dir)){
                     dir = GetNewDir();
                 }
                 rc.move(dir);
             }
             Fixdir = dir;
+        }
+        Direction Looking = directions[lookdir * 2 + 1];
+        lookdir = (lookdir + 1) % 4;
+        if (rc.isTurningReady()) {
+            rc.turn(Looking);
         }
     }
 }
