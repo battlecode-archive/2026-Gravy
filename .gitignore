@@ -11,6 +11,8 @@
 
 **/matches
 **/client
+client_version.txt
+engine_version.txt
 
 ###### JAVA ######
 
