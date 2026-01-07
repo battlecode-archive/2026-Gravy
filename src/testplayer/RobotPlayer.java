@@ -55,8 +55,11 @@ public class RobotPlayer {
         MapLocation kingLoc = rc.getLocation();
         int x = kingLoc.x;
         int y = kingLoc.y;
-        int value = x * 60 + y;
-        writeGlobalArray(0, 11, value);
+        int val = x * 60 + y;
+        int idx = readGlobalArray(0, 2);
+        writeGlobalArray(3+idx*12, 14+idx*12, val);
+        writeGlobalArray(0, 2, (idx+1)%5);
+
         kingRatLocation = kingLoc;
     }
 
@@ -68,6 +71,9 @@ public class RobotPlayer {
         curLocation = rc.getLocation();
         curRound = rc.getRoundNum();
     }
+
+    // Global array (640 bits) usage:
+    // bit 0-62: Rat king position tracking
 
     // Returns int that starts from bit start to bit end (0-indexed)
     public static int readGlobalArray(int start, int end) throws GameActionException {
@@ -125,6 +131,7 @@ public class RobotPlayer {
 
             if (rc.getType().isRatKingType()) {
                 KingRat.run();
+                writeKingLocation();
             } else if (rc.getType().isBabyRatType()) {
                 BabyRat.run();
             }

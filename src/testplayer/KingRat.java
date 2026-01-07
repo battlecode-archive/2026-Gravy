@@ -18,7 +18,6 @@ public class KingRat extends RobotPlayer {
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
 
     public static void run() throws GameActionException {
-        writeKingLocation();
         boolean needCatTrap = false;
         MapLocation attackLocation = null;
         MapLocation catLocation = null;

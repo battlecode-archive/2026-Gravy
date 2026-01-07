@@ -120,7 +120,7 @@ public class BabyRat extends RobotPlayer {
 
     private static MapLocation updateKingRatLocation() throws GameActionException {
         // Read king rat location from shared array
-        int kingValue = readGlobalArray(0, 11);
+        int kingValue = readGlobalArray(3, 14);
         int kingX = kingValue / 60;
         int kingY = kingValue % 60;
         return new MapLocation(kingX, kingY);
