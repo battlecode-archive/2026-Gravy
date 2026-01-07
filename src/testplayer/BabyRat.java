@@ -83,6 +83,7 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation updateKingRatLocation() throws GameActionException {
+        // Read king rat location from shared array
         int kingValue = readGlobalArray(0, 11);
         int kingX = kingValue / 60;
         int kingY = kingValue % 60;
@@ -92,6 +93,7 @@ public class BabyRat extends RobotPlayer {
     private static void Searching() throws GameActionException {
         Movement.pingPong();
 
+        // Look for cheese mines to camp at
         for (MapInfo tile : rc.senseNearbyMapInfos()) {
             if (tile.hasCheeseMine()) {
                 campingPosition = findCampPosition(tile.getMapLocation());
@@ -113,7 +115,7 @@ public class BabyRat extends RobotPlayer {
             rc.setIndicatorString("King rat location is null");
 
             // Cannot find king rat location, switch back to searching
-            // ratStatus = RatState.SEARCHING;
+            ratStatus = RatState.SEARCHING;
             return;
         }
 
@@ -135,8 +137,6 @@ public class BabyRat extends RobotPlayer {
         }
 
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
-        // rc.setIndicatorString("Returning to King Rat at location" + kingRatLocation.x
-        // + ", " + kingRatLocation.y);
         BugNavigator.moveTo(kingRatLocation);
     }
 
