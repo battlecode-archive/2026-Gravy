@@ -58,18 +58,6 @@ public class RobotPlayer {
         opponentTeam = myTeam.opponent();
     }
 
-    public static void writeKingLocation() throws GameActionException {
-        MapLocation kingLoc = rc.getLocation();
-        int x = kingLoc.x;
-        int y = kingLoc.y;
-        int val = x * 60 + y;
-        int idx = readGlobalArray(0, 2);
-        writeGlobalArray(3 + idx * 12, 14 + idx * 12, val);
-        writeGlobalArray(0, 2, (idx + 1) % 5);
-
-        kingRatLocation = kingLoc;
-    }
-
     public static void updateGlobals() throws GameActionException {
         coopStatus = rc.isCooperation();
         dirtAmount = rc.getDirt();
@@ -104,30 +92,11 @@ public class RobotPlayer {
         return res;
     }
 
-    // Writes into array from bit start to bit end (0-indexed)
-    public static void writeGlobalArray(int start, int end, int val) throws GameActionException {
-        int t = -1;
-        for (int i = end; i >= start; i--) {
-            if (t == -1) {
-                t = rc.readSharedArray(i / 10);
-            }
-            if (val % 2 == 0) {
-                t = (t & (1023 - (1 << (9 - i % 10)))); // Also trust that this works
-            } else {
-                t = (t | (1 << (9 - i % 10)));
-            }
-            if (i % 10 == 0 || i == start) {
-                rc.writeSharedArray(i / 10, t);
-                t = -1;
-            }
-            val /= 2;
-        }
-    }
-
     static final Random rng = new Random(6147);
 
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
+        rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
         turnCount = rc.getRoundNum();
         updateGlobals();
         if (symmetry == -1) {
@@ -141,7 +110,6 @@ public class RobotPlayer {
 
             if (rc.getType().isRatKingType()) {
                 KingRat.run();
-                writeKingLocation();
             } else if (rc.getType().isBabyRatType()) {
                 BabyRat.run();
             }

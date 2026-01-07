@@ -10,14 +10,47 @@ import battlecode.common.UnitType;
 
 public class KingRat extends RobotPlayer {
 
-    static int buildRatThreshold = 1000; // Amount of cheese that building a rat is acceptable
+    static int buildRatThreshold = 900; // Amount of cheese that building a rat is acceptable
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
     static int catTrapThreshold = 400; // If sense cat and cheese >= this, spam cat traps
     static int maxTrapDistanceSqr = 6; // Will only place trap at place that's within this distance from cat
     static int lastRoundSinceTrap = -100; // Last round we placed a trap
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
 
+    public static void writeKingLocation() throws GameActionException {
+        MapLocation kingLoc = rc.getLocation();
+        int x = kingLoc.x;
+        int y = kingLoc.y;
+        int val = x * 60 + y;
+        int idx = readGlobalArray(0, 2);
+        writeGlobalArray(3 + idx * 12, 14 + idx * 12, val);
+        writeGlobalArray(0, 2, (idx + 1) % 5);
+
+        kingRatLocation = kingLoc;
+    }
+
+    // Writes into array from bit start to bit end (0-indexed)
+    public static void writeGlobalArray(int start, int end, int val) throws GameActionException {
+        int t = -1;
+        for (int i = end; i >= start; i--) {
+            if (t == -1) {
+                t = rc.readSharedArray(i / 10);
+            }
+            if (val % 2 == 0) {
+                t = (t & (1023 - (1 << (9 - i % 10)))); // Also trust that this works
+            } else {
+                t = (t | (1 << (9 - i % 10)));
+            }
+            if (i % 10 == 0 || i == start) {
+                rc.writeSharedArray(i / 10, t);
+                t = -1;
+            }
+            val /= 2;
+        }
+    }
+
     public static void run() throws GameActionException {
+        writeKingLocation();
         boolean needCatTrap = false;
         MapLocation attackLocation = null;
         MapLocation catLocation = null;

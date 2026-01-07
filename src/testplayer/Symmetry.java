@@ -22,7 +22,7 @@ public class Symmetry extends RobotPlayer {
 
     private static boolean breakSymmetry(int symmetryType) throws GameActionException {
         symmetryTypeBroken[symmetryType] = true;
-        writeGlobalArray(63 + symmetryType, 63 + symmetryType, 1);
+        KingRat.writeGlobalArray(63 + symmetryType, 63 + symmetryType, 1);
         return true;
     }
 

@@ -39,12 +39,11 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation baitCatLocation = null;
 
     public static void run() throws GameActionException {
-
-        rc.setIndicatorString("Current state is: " + ratStatus);
+        // rc.setIndicatorString("Current state is: " + ratStatus);
 
         // If the rat is searching / camping and it has reached the cheeseReturnThresh,
         // it will return to the king rat
-        if (ratStatus == RatState.SEARCHING || ratStatus == RatState.CAMPING) {
+        if (ratStatus != RatState.BAITING) {
             if (rawCheeseAmount >= cheeseReturnThresh) {
                 ratStatus = RatState.RETURNING;
             }
@@ -144,6 +143,11 @@ public class BabyRat extends RobotPlayer {
                     break;
                 }
             }
+            if (tile.getCheeseAmount() > 0) {
+                if (rc.canPickUpCheese(tile.getMapLocation())) {
+                    rc.pickUpCheese(tile.getMapLocation());
+                }
+            }
         }
 
         Movement.doRandomMove();
@@ -153,21 +157,21 @@ public class BabyRat extends RobotPlayer {
         kingRatLocation = updateKingRatLocation();
 
         if (kingRatLocation == null) {
-            rc.setIndicatorString("King rat location is null");
+            // rc.setIndicatorString("King rat location is null");
 
             // Cannot find king rat location, switch back to searching
             ratStatus = RatState.SEARCHING;
             return;
         }
 
-        rc.setIndicatorString("Returning to King Rat at location" + kingRatLocation.x + ", " + kingRatLocation.y);
+        // rc.setIndicatorString("Returning to King Rat at location" + kingRatLocation.x
+        // + ", " + kingRatLocation.y);
 
         Direction toKingRat = rc.getLocation().directionTo(kingRatLocation);
         rc.turn(toKingRat);
 
         if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
             rc.transferCheese(kingRatLocation, rawCheeseAmount);
-            rawCheeseAmount = 0;
             ratStatus = RatState.SEARCHING;
             gettingCheese = false;
             targetCheeseLocation = null;
