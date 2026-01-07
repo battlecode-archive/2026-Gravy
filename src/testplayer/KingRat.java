@@ -19,7 +19,7 @@ public class KingRat extends RobotPlayer {
         boolean needCatTrap = false;
         MapLocation attackLocation = null;
         MapLocation catLocation = null;
-        
+
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             // Build rat if we're rich
@@ -40,7 +40,7 @@ public class KingRat extends RobotPlayer {
             if (tileTeam != rc.getTeam() && rc.canAttack(tileLocation)) {
                 attackLocation = tileLocation; // Try to attack location
             }
-            
+
             // Anticipate nearby cat
             if (tileType.isCatType() && rc.getGlobalCheese() >= catTrapThreshold) {
                 needCatTrap = true;
@@ -64,9 +64,10 @@ public class KingRat extends RobotPlayer {
             if (minDist <= maxTrapDistanceSqr && trapLocation != null) {
                 rc.placeCatTrap(trapLocation);
             }
-        }
-        else if(attackLocation != null) rc.attack(attackLocation, rc.getGlobalCheese() / portionOnAttack); // Attack opponent rat
+        } else if (attackLocation != null)
+            rc.attack(attackLocation, rc.getGlobalCheese() / portionOnAttack); // Attack opponent rat
 
         rc.setIndicatorString("" + globalCheese);
+        Movement.pingPong();
     }
 }

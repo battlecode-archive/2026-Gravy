@@ -52,9 +52,18 @@ public class RobotPlayer {
         opponentTeam = myTeam.opponent();
     }
 
-    public static void updateGlobals() {
+    public static void writeKingLocation() throws GameActionException {
+        MapLocation kingLoc = rc.getLocation();
+        int x = kingLoc.x;
+        int y = kingLoc.y;
+        int value = x * 60 + y;
+        writeGlobalArray(0, 11, value);
+        kingRatLocation = kingLoc;
+    }
+
+    public static void updateGlobals() throws GameActionException {
         if (rc.getType().isRatKingType()) {
-            kingRatLocation = rc.getLocation();
+            writeKingLocation();
         }
         coopStatus = rc.isCooperation();
         dirtAmount = rc.getDirt();
@@ -77,13 +86,18 @@ public class RobotPlayer {
     public static void writeGlobalArray(int start, int end, int val) throws GameActionException {
         int t = -1;
         for (int i = end; i >= start; i--) {
-            t = rc.readSharedArray(i / 10);
+            if (t == -1) {
+                t = rc.readSharedArray(i / 10);
+            }
             if (val % 2 == 0) {
                 t = (t & (1023 - (1 << (9 - i % 10)))); // Also trust that this works
             } else {
                 t = (t | (1 << (9 - i % 10)));
             }
-            rc.writeSharedArray(i / 10, t);
+            if (i % 10 == 0 || i == start) {
+                rc.writeSharedArray(i / 10, t);
+                t = -1;
+            }
             val /= 2;
         }
     }
@@ -91,7 +105,7 @@ public class RobotPlayer {
     static final Random rng = new Random(6147);
 
     @SuppressWarnings("unused")
-    private static void turn() {
+    private static void turn() throws GameActionException {
         turnCount = rc.getRoundNum();
         updateGlobals();
 
@@ -119,7 +133,7 @@ public class RobotPlayer {
     // All units perform this before doing their role-specific actions
     public static void globalTurn() throws GameActionException {
         // Global behavior here
-        Movement.pingPong();
+        // Movement.pingPong();
         nearbyTiles = rc.senseNearbyMapInfos();
     }
 
