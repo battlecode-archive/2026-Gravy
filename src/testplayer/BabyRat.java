@@ -9,7 +9,7 @@ import battlecode.common.RobotInfo;
 public class BabyRat extends RobotPlayer {
 
     // Thresholds:
-    public static int cheeseReturnThresh = 10;
+    public static int cheeseReturnThresh = 20;
 
     private static RatState ratStatus = RatState.SEARCHING;
 
@@ -18,7 +18,8 @@ public class BabyRat extends RobotPlayer {
         RETURNING,
         CAMPING,
         ATTACKING,
-        BAITING
+        BAITING,
+        SCOUTING
     }
 
     // SEARCHING values
@@ -307,6 +308,12 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
+        // if (rc.getLocation().distanceSquaredTo(baitCatLocation) <= 2) {
+        // // We have reached the baiting location, start squeaking
+        // ratStatus = RatState.SEARCHING; // After baiting, switch back to searching
+        // baitCatLocation = null;
+        // return;
+        // }
         rc.squeak(36);
         BugNavigator.moveTo(baitCatLocation);
     }
