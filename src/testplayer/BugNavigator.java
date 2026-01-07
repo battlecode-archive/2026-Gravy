@@ -8,7 +8,7 @@ public class BugNavigator extends RobotPlayer {
     private static MapLocation currentTarget;
 
     private static int minDistanceToTarget;
-    private static Direction tracing_dir;
+    private static Direction tracingDir;
     private static boolean tracing;
     private static boolean side;
 
@@ -60,50 +60,53 @@ public class BugNavigator extends RobotPlayer {
                     dir = R;
                     side = false;
                 }
-                tracing_dir = dir;
+                tracingDir = dir;
                 // System.out.println("Found dir: " + dir);
             }
         }
 
         // System.out.println("Tracing is actually false, tracing_dir: " + tracing_dir);
+        
+        // If surrounded, we wait a turn.
+        if (tracingDir == null) return;
 
         if (!side) {
-            tracing_dir = tracing_dir.rotateLeft();
-            tracing_dir = tracing_dir.rotateLeft();
+            tracingDir = tracingDir.rotateLeft();
+            tracingDir = tracingDir.rotateLeft();
             for (int i = 0; i < 8; i++) {
                 // System.out.println("Checking " + tracing_dir);
-                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))) {
-                    moveWithTurn(tracing_dir);
+                if (rc.canMove(tracingDir) && rc.onTheMap(loc.add(tracingDir))) {
+                    moveWithTurn(tracingDir);
                     // System.out.println("I moved in " + tracing_dir);
                     return;
                 }
                 // System.out.println("can't move in dir " + tracing_dir);
-                tracing_dir = tracing_dir.rotateRight();
+                tracingDir = tracingDir.rotateRight();
             }
-            tracing_dir = tracing_dir.rotateRight();
-            tracing_dir = tracing_dir.rotateRight();
+            tracingDir = tracingDir.rotateRight();
+            tracingDir = tracingDir.rotateRight();
         } else {
-            tracing_dir = tracing_dir.rotateRight();
-            tracing_dir = tracing_dir.rotateRight();
+            tracingDir = tracingDir.rotateRight();
+            tracingDir = tracingDir.rotateRight();
             for (int i = 0; i < 8; i++) {
                 // System.out.println("Checking " + tracing_dir);
-                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))) {
-                    moveWithTurn(tracing_dir);
+                if (rc.canMove(tracingDir) && rc.onTheMap(loc.add(tracingDir))) {
+                    moveWithTurn(tracingDir);
                     // System.out.println("I moved in " + tracing_dir);
                     return;
                 }
                 // System.out.println("can't move in dir " + tracing_dir);
-                tracing_dir = tracing_dir.rotateLeft();
+                tracingDir = tracingDir.rotateLeft();
             }
-            tracing_dir = tracing_dir.rotateLeft();
-            tracing_dir = tracing_dir.rotateLeft();
+            tracingDir = tracingDir.rotateLeft();
+            tracingDir = tracingDir.rotateLeft();
         }
     }
 
     public static void reset(MapLocation target) {
         currentTarget = target;
         minDistanceToTarget = distance(rc.getLocation(), target);
-        tracing_dir = null;
+        tracingDir = null;
         tracing = false;
     }
 
