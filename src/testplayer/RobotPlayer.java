@@ -28,7 +28,7 @@ public class RobotPlayer {
     public static int mapHeight;
 
     public static boolean coopStatus;
-    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount;
+    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, curRound;
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
 
@@ -67,6 +67,7 @@ public class RobotPlayer {
         globalCheeseAmount = rc.getGlobalCheese();
         rawCheeseAmount = rc.getRawCheese();
         curLocation = rc.getLocation();
+        curRound = rc.getRoundNum();
     }
 
     // Returns int that starts from bit start to bit end (0-indexed)

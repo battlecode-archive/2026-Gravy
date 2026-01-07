@@ -1,5 +1,6 @@
 package testplayer;
 
+import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
@@ -13,9 +14,10 @@ public class KingRat extends RobotPlayer {
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
     static int catTrapThreshold = 400; // If sense cat and cheese >= this, spam cat traps
     static int maxTrapDistanceSqr = 6; // Will only place trap at place that's within this distance from cat
+    static int lastRoundSinceTrap = -100; // Last round we placed a trap
+    static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
 
     public static void run() throws GameActionException {
-        int globalCheese = rc.getGlobalCheese();
         boolean needCatTrap = false;
         MapLocation attackLocation = null;
         MapLocation catLocation = null;
@@ -23,16 +25,20 @@ public class KingRat extends RobotPlayer {
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             // Build rat if we're rich
-            if (globalCheese >= buildRatThreshold && rc.canBuildRat(tileLocation)) {
+            // Slightly controlled reproduction because we are not animals
+            if (globalCheeseAmount >= buildRatThreshold && curRound - lastRoundSinceSpawn >= 2
+                    && rc.canBuildRat(tileLocation)) {
                 rc.buildRat(tileLocation);
+                lastRoundSinceSpawn = curRound;
             }
             // Pick up cheese because cheese is delicious
             if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(tileLocation)) {
                 rc.pickUpCheese(tileLocation);
             }
-            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
-            if (tileRobot == null)
+            if (!rc.canSenseRobotAtLocation(tileLocation)) {
                 continue;
+            }
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
 
             Team tileTeam = tileRobot.getTeam();
             UnitType tileType = tileRobot.getType();
@@ -50,7 +56,8 @@ public class KingRat extends RobotPlayer {
         }
 
         // Prioritize trapping over attacking
-        if (needCatTrap == true && catLocation != null) {
+        // System.out.print(curRound + " " + lastRoundSinceTrap + " ");
+        if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceTrap) >= 3) {
             // Lay trap fortress to anticipate nearby cat
             int minDist = 1000000000;
             MapLocation trapLocation = null;
@@ -63,11 +70,23 @@ public class KingRat extends RobotPlayer {
             }
             if (minDist <= maxTrapDistanceSqr && trapLocation != null) {
                 rc.placeCatTrap(trapLocation);
+                lastRoundSinceTrap = curRound;
             }
         } else if (attackLocation != null)
             rc.attack(attackLocation, rc.getGlobalCheese() / portionOnAttack); // Attack opponent rat
 
-        rc.setIndicatorString("" + globalCheese);
-        Movement.doRandomMove();
+        rc.setIndicatorString("" + globalCheeseAmount);
+        if (catLocation != null) {
+            Direction oppToCat = rc.getLocation().directionTo(catLocation).opposite();
+            if (rc.canMove(oppToCat)) {
+                rc.move(oppToCat);
+            } else if (rc.canMove(oppToCat.rotateLeft())) {
+                rc.move(oppToCat.rotateLeft());
+            } else if (rc.canMove(oppToCat.rotateRight())) {
+                rc.move(oppToCat.rotateRight());
+            }
+        } else {
+            Movement.doRandomMove();
+        }
     }
 }

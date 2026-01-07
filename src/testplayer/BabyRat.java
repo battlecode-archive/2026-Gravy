@@ -97,7 +97,7 @@ public class BabyRat extends RobotPlayer {
         Movement.doRandomMove();
 
         // Look for cheese mines to camp at
-        for (MapInfo tile : rc.senseNearbyMapInfos()) {
+        for (MapInfo tile : nearbyTiles) {
             if (tile.hasCheeseMine()) {
                 campingPosition = findCampPosition(tile.getMapLocation());
                 if (campingPosition != null) {
@@ -172,7 +172,7 @@ public class BabyRat extends RobotPlayer {
                 BugNavigator.moveTo(campingPosition);
 
                 // Try to pick up any cheese on the way
-                for (MapInfo tile : rc.senseNearbyMapInfos()) {
+                for (MapInfo tile : nearbyTiles) {
                     if (tile.getCheeseAmount() > 0) {
                         if (rc.canPickUpCheese(tile.getMapLocation())) {
                             rc.pickUpCheese(tile.getMapLocation());
