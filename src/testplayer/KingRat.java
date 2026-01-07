@@ -9,6 +9,10 @@ import battlecode.common.UnitType;
 
 public class KingRat extends RobotPlayer {
 
+    static int buildRatThreshold = 1000; // Amount of cheese that building a rat is acceptable
+    static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
+    static int catTrapThreshold = 200; // If sense cat and cheese >= this, spam cat traps
+
     public static void run() throws GameActionException {
         int globalCheese = rc.getGlobalCheese();
         boolean needCatTrap = false;
@@ -16,7 +20,7 @@ public class KingRat extends RobotPlayer {
 
         for (MapInfo tile : rc.senseNearbyMapInfos()) {
             MapLocation tileLocation = tile.getMapLocation();
-            if (globalCheese >= 1000 && rc.canBuildRat(tileLocation)) {
+            if (globalCheese >= buildRatThreshold && rc.canBuildRat(tileLocation)) {
                 rc.buildRat(tileLocation);
             }
             if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(tileLocation)) {
@@ -30,11 +34,11 @@ public class KingRat extends RobotPlayer {
             UnitType tileType = tileRobot.getType();
 
             if (tileTeam != rc.getTeam() && rc.canAttack(tileLocation)) {
-                rc.attack(tileLocation, rc.getGlobalCheese() / 1000); // Attack opponent rat
+                rc.attack(tileLocation, rc.getGlobalCheese() / portionOnAttack); // Attack opponent rat
             }
 
             // Anticipate nearby cat
-            if (tileType.isCatType() && rc.getGlobalCheese() >= 200) {
+            if (tileType.isCatType() && rc.getGlobalCheese() >= catTrapThreshold) {
                 needCatTrap = true;
                 catLocation = tileLocation;
                 break;

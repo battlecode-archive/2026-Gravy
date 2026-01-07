@@ -60,47 +60,27 @@ public class RobotPlayer {
         curLocation = rc.getLocation();
     }
 
-    public static int readGlobalArray(int start, int end) {
-        // Uncomment below if 1-indexed
-        // start--;
-        // end--;
+    // Returns int that starts from bit start to bit end (0-indexed)
+    public static int readGlobalArray(int start, int end) throws GameActionException {
         int res = 0;
         for (int i = start; i <= end; i++) {
-            try {
-                int t = rc.readSharedArray(i / 10);
-                res = (res << 1) + ((t >> (9 - i % 10)) & 1);
-            } catch (GameActionException e) {
-                System.out.println("GameActionException");
-                e.printStackTrace();
-            }
+            int t = rc.readSharedArray(i / 10);
+            res = (res << 1) + ((t >> (9 - i % 10)) & 1); // Trust that this works
         }
         return res;
     }
 
-    public static void writeGlobalArray(int start, int end, int val) {
-        System.out.println(val);
-        // Uncomment below if 1-indexed
-        // start--;
-        // end--;
+    // Writes into array from bit start to bit end (0-indexed)
+    public static void writeGlobalArray(int start, int end, int val) throws GameActionException {
         int t = -1;
         for (int i = end; i >= start; i--) {
-            try {
-                t = rc.readSharedArray(i / 10);
-            } catch (GameActionException e) {
-                System.out.println("GameActionException");
-                e.printStackTrace();
-            }
+            t = rc.readSharedArray(i / 10);
             if (val % 2 == 0) {
-                t = (t & (1023 - (1 << (9 - i % 10))));
+                t = (t & (1023 - (1 << (9 - i % 10)))); // Also trust that this works
             } else {
                 t = (t | (1 << (9 - i % 10)));
             }
-            try {
-                rc.writeSharedArray(i / 10, t);
-            } catch (GameActionException e) {
-                System.out.println("GameActionException");
-                e.printStackTrace();
-            }
+            rc.writeSharedArray(i / 10, t);
             val /= 2;
         }
     }
