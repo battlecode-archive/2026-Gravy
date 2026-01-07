@@ -5,6 +5,7 @@ import java.util.Random;
 import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.RobotController;
 import battlecode.common.Team;
@@ -37,6 +38,8 @@ public class RobotPlayer {
     public static int myId;
     public static Team myTeam;
     public static Team opponentTeam;
+
+    public static MapInfo[] nearbyTiles;
 
     public static void init(RobotController robotController) {
         rc = robotController;
@@ -95,14 +98,13 @@ public class RobotPlayer {
         // Try/catch blocks stop unhandled exceptions, which cause your robot to
         // explode.
         try {
+            globalTurn();
+
             if (rc.getType().isRatKingType()) {
                 KingRat.run();
             } else if (rc.getType().isBabyRatType()) {
                 BabyRat.run();
             }
-
-            // Global behavior here
-            Movement.pingPong();
         } catch (GameActionException e) {
             System.out.println("GameActionException");
             e.printStackTrace();
@@ -112,6 +114,13 @@ public class RobotPlayer {
         } finally {
             Clock.yield();
         }
+    }
+
+    // All units perform this before doing their role-specific actions
+    public static void globalTurn() throws GameActionException {
+        // Global behavior here
+        Movement.pingPong();
+        nearbyTiles = rc.senseNearbyMapInfos();
     }
 
     public static void run(RobotController rc) throws GameActionException {
