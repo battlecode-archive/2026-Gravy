@@ -1,51 +1,41 @@
 package testplayer;
 
-import battlecode.common.RobotController;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 
-public class Movement {
+public class Movement extends RobotPlayer {
     static int lookdir = 0;
-    static final Direction[] directions = {
-        Direction.NORTH,
-        Direction.NORTHEAST,
-        Direction.EAST,
-        Direction.SOUTHEAST,
-        Direction.SOUTH,
-        Direction.SOUTHWEST,
-        Direction.WEST,
-        Direction.NORTHWEST,
-    };
 
-    static int randomId = (int)(Math.random() * directions.length);
+    static int randomId = (int) (Math.random() * directions.length);
     static Direction fixedDir = directions[randomId];
 
-    public static Direction getNewDir(){
-        int rand = (int)(Math.random() * directions.length);
+    public static Direction getNewDir() {
+        int rand = (int) (Math.random() * directions.length);
         return directions[rand];
     }
 
-    public static void pingPong(RobotController rc) throws GameActionException {
+    public static void pingPong() throws GameActionException {
         if (rc.isMovementReady()) {
             Direction dir = fixedDir;
-            int rngNum = (int)(Math.random() * 100);
+            int rngNum = (int) (Math.random() * 100);
+
             if (rngNum >= 1) {
                 if (rc.canMove(dir)) {
                     rc.move(dir);
-                }
-                else {
+                } else {
                     if (!rc.canMove(dir)) {
                         dir = getNewDir();
                     }
-                    rc.move(dir);
+                    if (rc.canMove(dir))
+                        rc.move(dir);
                 }
-            }
-            else {
+            } else {
                 dir = getNewDir();
-                if (!rc.canMove(dir)){
+                if (!rc.canMove(dir)) {
                     dir = getNewDir();
                 }
-                rc.move(dir);
+                if (rc.canMove(dir))
+                    rc.move(dir);
             }
             fixedDir = dir;
         }
