@@ -142,9 +142,21 @@ public class RobotPlayer {
     // All units perform this before doing their role-specific actions
     public static void globalTurn() throws GameActionException {
         // Global behavior here
-        // Movement.pingPong();
+
         nearbyTiles = rc.senseNearbyMapInfos();
         nearbySqueaks = rc.readSqueaks(curRound - 1); // Read squeaks from last round
+    }
+
+    public static void tryToBreakDirt() throws GameActionException {
+        for(MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+
+            if(!tile.isDirt()) continue;
+            if(!rc.canRemoveDirt(tileLocation)) continue;
+
+            rc.removeDirt(tileLocation);
+            return;
+        }
     }
 
     public static void run(RobotController rc) throws GameActionException {

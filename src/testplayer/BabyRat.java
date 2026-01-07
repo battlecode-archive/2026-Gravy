@@ -178,12 +178,6 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Camping() throws GameActionException {
-        // if (campingPosition != null) {
-        // rc.setIndicatorString("I need to return to my camping position at: " +
-        // campingPosition.x + ", "
-        // + campingPosition.y);
-        // }
-        // rc.setIndicatorString("gettingCheese: " + gettingCheese);
         if (gettingCheese == false) {
 
             // If we are not already at the cheese camp location, move there
@@ -217,13 +211,9 @@ public class BabyRat extends RobotPlayer {
                 return;
             } else {
                 if (isReturningToCamp == true && rc.getLocation().distanceSquaredTo(campingPosition) > 0) {
-                    // rc.setIndicatorString("Returning to camp position at: " + campingPosition.x +
-                    // ", "
-                    // + campingPosition.y);
                     BugNavigator.moveTo(campingPosition);
                     return;
                 }
-                // rc.setIndicatorString("We are at the needed position");
                 // We have reached the cheese camp location
                 isReturningToCamp = false;
 
@@ -308,12 +298,6 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
-        // if (rc.getLocation().distanceSquaredTo(baitCatLocation) <= 2) {
-        // // We have reached the baiting location, start squeaking
-        // ratStatus = RatState.SEARCHING; // After baiting, switch back to searching
-        // baitCatLocation = null;
-        // return;
-        // }
         rc.squeak(36);
         BugNavigator.moveTo(baitCatLocation);
     }

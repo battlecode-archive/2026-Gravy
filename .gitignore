@@ -7,6 +7,19 @@
 **/test
 **/maps
 
+# Ignore everything inside src
+src/*
+
+# But keep these two directories
+!src/examplefuncsplayer/
+!src/testplayer/
+
+# And keep their contents
+!src/examplefuncsplayer/**
+!src/testplayer/**
+
+# Above code allows adding custom bots to src without git tracking.
+
 ###### BATTLECODE ######
 
 **/matches
