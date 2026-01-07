@@ -21,15 +21,17 @@ public class KingRat extends RobotPlayer {
         boolean needCatTrap = false;
         MapLocation attackLocation = null;
         MapLocation catLocation = null;
+        boolean hasBuiltRat = false;
 
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             // Build rat if we're rich
             // Slightly controlled reproduction because we are not animals
-            if (globalCheeseAmount >= buildRatThreshold && curRound - lastRoundSinceSpawn >= 2
+            if (hasBuiltRat == false && globalCheeseAmount >= buildRatThreshold && curRound - lastRoundSinceSpawn >= 2
                     && rc.canBuildRat(tileLocation)) {
                 rc.buildRat(tileLocation);
                 lastRoundSinceSpawn = curRound;
+                hasBuiltRat = true;
             }
             // Pick up cheese because cheese is delicious
             if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(tileLocation)) {
@@ -63,8 +65,9 @@ public class KingRat extends RobotPlayer {
             MapLocation trapLocation = null;
             for (MapInfo tile : nearbyTiles) {
                 MapLocation tileLocation = tile.getMapLocation();
-                if (rc.canPlaceCatTrap(tileLocation) && catLocation.distanceSquaredTo(tileLocation) < minDist) {
-                    minDist = catLocation.distanceSquaredTo(tileLocation);
+                int dist = catLocation.distanceSquaredTo(tileLocation);
+                if (rc.canPlaceCatTrap(tileLocation) && dist < minDist) {
+                    minDist = dist;
                     trapLocation = tileLocation;
                 }
             }
@@ -89,5 +92,8 @@ public class KingRat extends RobotPlayer {
         } else {
             Movement.doRandomMove();
         }
+        // if (symmetry == -1 && Clock.getBytecodesLeft() >= 10000) {
+        // Symmetry.checkSymmetry();
+        // }
     }
 }

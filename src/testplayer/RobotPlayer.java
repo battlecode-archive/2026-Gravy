@@ -33,6 +33,9 @@ public class RobotPlayer {
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
 
+    public static int symmetry = -1; // -1 = unknown, 0 = diagonal, 1 = vertical, 2 = horizontal
+    public static int midX1, midX2, midY1, midY2;
+
     public static int myId;
     public static Team myTeam;
     public static Team opponentTeam;
@@ -45,6 +48,10 @@ public class RobotPlayer {
 
         mapWidth = rc.getMapWidth();
         mapHeight = rc.getMapHeight();
+        midX1 = (mapWidth - 1) / 2;
+        midX2 = (mapWidth) / 2;
+        midY1 = (mapHeight - 1) / 2;
+        midY2 = (mapHeight) / 2;
 
         myId = rc.getID();
         myTeam = rc.getTeam();
@@ -57,8 +64,8 @@ public class RobotPlayer {
         int y = kingLoc.y;
         int val = x * 60 + y;
         int idx = readGlobalArray(0, 2);
-        writeGlobalArray(3+idx*12, 14+idx*12, val);
-        writeGlobalArray(0, 2, (idx+1)%5);
+        writeGlobalArray(3 + idx * 12, 14 + idx * 12, val);
+        writeGlobalArray(0, 2, (idx + 1) % 5);
 
         kingRatLocation = kingLoc;
     }
@@ -123,6 +130,9 @@ public class RobotPlayer {
     private static void turn() throws GameActionException {
         turnCount = rc.getRoundNum();
         updateGlobals();
+        if (symmetry == -1) {
+            Symmetry.fetchSymmetry();
+        }
 
         // Try/catch blocks stop unhandled exceptions, which cause your robot to
         // explode.
@@ -155,11 +165,13 @@ public class RobotPlayer {
     }
 
     public static void tryToBreakDirt() throws GameActionException {
-        for(MapInfo tile : nearbyTiles) {
+        for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
 
-            if(!tile.isDirt()) continue;
-            if(!rc.canRemoveDirt(tileLocation)) continue;
+            if (!tile.isDirt())
+                continue;
+            if (!rc.canRemoveDirt(tileLocation))
+                continue;
 
             rc.removeDirt(tileLocation);
             return;

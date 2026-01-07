@@ -76,6 +76,10 @@ public class BabyRat extends RobotPlayer {
         } else if (ratStatus == RatState.BAITING) {
             Baiting();
         }
+
+        // if (symmetry == -1 && Clock.getBytecodesLeft() >= 10000) {
+        // Symmetry.checkSymmetry();
+        // }
     }
 
     private static boolean isCatNearby() throws GameActionException {
