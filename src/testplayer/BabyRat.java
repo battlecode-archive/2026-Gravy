@@ -56,7 +56,7 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
-        if (ratStatus == RatState.BAITING && nearbySqueaks.length > 0) {
+        if (ratStatus == RatState.BAITING && nearbySqueaks.length > 1) {
             // If there are other rats already squeaking, switch back to searching
             ratStatus = RatState.SEARCHING;
         }

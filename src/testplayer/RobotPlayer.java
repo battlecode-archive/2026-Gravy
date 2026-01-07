@@ -144,7 +144,7 @@ public class RobotPlayer {
         // Global behavior here
         // Movement.pingPong();
         nearbyTiles = rc.senseNearbyMapInfos();
-        nearbySqueaks = rc.readSqueaks(-1);
+        nearbySqueaks = rc.readSqueaks(curRound - 1); // Read squeaks from last round
     }
 
     public static void run(RobotController rc) throws GameActionException {
