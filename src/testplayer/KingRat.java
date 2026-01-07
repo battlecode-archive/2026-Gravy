@@ -18,6 +18,7 @@ public class KingRat extends RobotPlayer {
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
 
     public static void run() throws GameActionException {
+        writeKingLocation();
         boolean needCatTrap = false;
         MapLocation attackLocation = null;
         MapLocation catLocation = null;
@@ -77,6 +78,7 @@ public class KingRat extends RobotPlayer {
 
         rc.setIndicatorString("" + globalCheeseAmount);
         if (catLocation != null) {
+            // Run away from cat if there is one nearby
             Direction oppToCat = rc.getLocation().directionTo(catLocation).opposite();
             if (rc.canMove(oppToCat)) {
                 rc.move(oppToCat);

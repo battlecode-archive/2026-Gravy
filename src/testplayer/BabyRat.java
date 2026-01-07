@@ -4,6 +4,7 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
+import battlecode.common.RobotInfo;
 
 public class BabyRat extends RobotPlayer {
 
@@ -16,21 +17,25 @@ public class BabyRat extends RobotPlayer {
         SEARCHING,
         RETURNING,
         CAMPING,
-        ATTACKING
+        ATTACKING,
+        BAITING
     }
 
-    // Status 0 values
+    // SEARCHING values
 
-    // Status 1 values
+    // RETURNING values
 
-    // Status 2 values
+    // CAMPING values
     private static boolean gettingCheese = false;
     private static MapLocation targetCheeseLocation = null;
     private static MapLocation cheeseCampLocation = null;
     private static MapLocation campingPosition = null;
     private static boolean isReturningToCamp = false;
 
-    // Status 3 values
+    // ATTACKING values
+
+    // BAITING values
+    private static MapLocation baitCatLocation = null;
 
     public static void run() throws GameActionException {
 
@@ -44,6 +49,18 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
+        if (ratStatus != RatState.ATTACKING) {
+            // If a cat is nearby, switch to attacking state
+            if (isCatNearby()) {
+                ratStatus = RatState.BAITING;
+            }
+        }
+
+        if (ratStatus == RatState.BAITING && nearbySqueaks.length > 0) {
+            // If there are other rats already squeaking, switch back to searching
+            ratStatus = RatState.SEARCHING;
+        }
+
         if (ratStatus == RatState.SEARCHING) {
             Searching();
         } else if (ratStatus == RatState.RETURNING) {
@@ -55,7 +72,22 @@ public class BabyRat extends RobotPlayer {
             Camping();
         } else if (ratStatus == RatState.ATTACKING) {
             Attacking();
+        } else if (ratStatus == RatState.BAITING) {
+            Baiting();
         }
+    }
+
+    private static boolean isCatNearby() throws GameActionException {
+        for (MapInfo tile : nearbyTiles) {
+            if (!rc.canSenseRobotAtLocation(tile.getMapLocation())) {
+                continue;
+            }
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tile.getMapLocation());
+            if (tileRobot.getType().isCatType()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static MapLocation findCampPosition(MapLocation cheeseMineLocation) throws GameActionException {
@@ -94,7 +126,6 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Searching() throws GameActionException {
-        Movement.doRandomMove();
 
         // Look for cheese mines to camp at
         for (MapInfo tile : nearbyTiles) {
@@ -109,6 +140,8 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
+
+        Movement.doRandomMove();
     }
 
     private static void Returning() throws GameActionException {
@@ -250,4 +283,31 @@ public class BabyRat extends RobotPlayer {
 
     }
 
+    private static void Baiting() throws GameActionException {
+        rc.setIndicatorDot(rc.getLocation(), 0, 124, 255);
+        if (baitCatLocation == null) {
+            MapLocation kingLocation = updateKingRatLocation();
+            if (kingLocation == null) {
+                // If we can't find the king rat, just pick a default location
+                baitCatLocation = new MapLocation(0, 0);
+            } else {
+                // Try each corners
+                int maxDistance = -1;
+
+                for (int x : new int[] { 0, mapWidth - 1 }) {
+                    for (int y : new int[] { 0, mapHeight - 1 }) {
+                        MapLocation corner = new MapLocation(x, y);
+                        int distance = corner.distanceSquaredTo(kingLocation);
+                        if (distance > maxDistance) {
+                            maxDistance = distance;
+                            baitCatLocation = corner;
+                        }
+                    }
+                }
+            }
+        }
+
+        rc.squeak(36);
+        BugNavigator.moveTo(baitCatLocation);
+    }
 }
