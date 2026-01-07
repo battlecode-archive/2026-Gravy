@@ -71,11 +71,23 @@ public class RobotPlayer {
 
     // Returns int that starts from bit start to bit end (0-indexed)
     public static int readGlobalArray(int start, int end) throws GameActionException {
-        int res = 0;
-        for (int i = start; i <= end; i++) {
-            int t = rc.readSharedArray(i / 10);
-            res = (res << 1) + ((t >> (9 - i % 10)) & 1); // Trust that this works
+        int res;
+
+        // same block
+        if (start/10 == end/10){
+            res = rc.readSharedArray(start/10);
+            end %= 10;
+            start %= 10;
+            res = (res >> (9-end)) & ((1 << (end-start+1))-1);
+            return res;
         }
+
+        res = rc.readSharedArray(start/10) & ((1 << (10-start%10))-1);
+        for (int i = start/10+1; i < end/10; i++) {
+            int t = rc.readSharedArray(i);
+            res = (res << 10) + t;
+        }
+        res = (res << (end%10+1)) + (rc.readSharedArray(end/10) >> (9-end%10));
         return res;
     }
 
