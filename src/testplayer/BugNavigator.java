@@ -8,154 +8,132 @@ public class BugNavigator extends RobotPlayer {
     private static MapLocation currentTarget;
 
     private static int minDistanceToTarget;
-    private static boolean obstacleOnRight;
-    private static MapLocation currentObstacle;
-    private static FastSet visitedStates;
+    private static Direction tracing_dir;
+    private static boolean tracing;
+    private static boolean side;
 
     public static void moveTo(MapLocation target) throws GameActionException {
+        if (!rc.isMovementReady()) return;
+        if (rc.getLocation() == target) return;
+        MapLocation loc = rc.getLocation();
+        if (loc == target) return;
         if (currentTarget == null || !currentTarget.equals(target)) {
-            reset();
+            reset(target);
         }
 
-        boolean hasOptions = false;
-        for (int i = directions.length; --i >= 0;) {
-            if (canMove(directions[i])) {
-                hasOptions = true;
-                break;
+        if (distance(loc, target) < minDistanceToTarget){
+            minDistanceToTarget = distance(loc, target);
+            tracing = false;
+        }
+
+        System.out.println("dist: " + distance(loc, target) + ", min dist: " + minDistanceToTarget);
+
+        if (!tracing){
+            Direction dir = dirTo(target);
+            if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)){
+                moveWithTurn(dir);
+                minDistanceToTarget = distance(loc, target);
+
+                return;
+            }
+            else {
+                System.out.println("blocked");
+                tracing = true;
+
+                Direction L = dir, R = dir;
+                int cntL = 0, cntR = 0;
+                while (!rc.canMove(R) || !rc.onTheMap(loc.add(R))){
+                    R = R.rotateRight();
+                    cntR++;
+                }
+                while (!rc.canMove(L) || !rc.onTheMap(loc.add(L))){
+                    L = L.rotateLeft();
+                    cntL++;
+                }
+                if (cntL < cntR){
+                    dir = L;
+                    side = true;
+                }
+                else {
+                    dir = R;
+                    side = false;
+                }
+                tracing_dir = dir;
+                System.out.println("Found dir: " + dir);
             }
         }
 
-        if (!hasOptions) {
-            return;
+        System.out.println("Tracing is actually false, tracing_dir: " + tracing_dir);
+
+        if (!side){
+            tracing_dir = tracing_dir.rotateLeft();
+            tracing_dir = tracing_dir.rotateLeft();
+            for (int i=0; i<8; i++){
+                System.out.println("Checking " + tracing_dir);
+                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))){
+                    moveWithTurn(tracing_dir);
+                    System.out.println("I moved in " + tracing_dir);
+                    return;
+                }
+                System.out.println("can't move in dir " + tracing_dir);
+                tracing_dir = tracing_dir.rotateRight();
+            }
+            tracing_dir = tracing_dir.rotateRight();
+            tracing_dir = tracing_dir.rotateRight();
         }
-
-        MapLocation myLocation = rc.getLocation();
-
-        int distanceToTarget = distance1d(myLocation, target);
-        if (distanceToTarget < minDistanceToTarget) {
-            reset();
-            minDistanceToTarget = distanceToTarget;
+        else {
+            tracing_dir = tracing_dir.rotateRight();
+            tracing_dir = tracing_dir.rotateRight();
+            for (int i=0; i<8; i++){
+                System.out.println("Checking " + tracing_dir);
+                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))){
+                    moveWithTurn(tracing_dir);
+                    System.out.println("I moved in " + tracing_dir);
+                    return;
+                }
+                System.out.println("can't move in dir " + tracing_dir);
+                tracing_dir = tracing_dir.rotateLeft();
+            }
+            tracing_dir = tracing_dir.rotateLeft();
+            tracing_dir = tracing_dir.rotateLeft();
         }
+    }
 
-        if (currentObstacle != null && rc.canSenseLocation(currentObstacle) && rc.sensePassability(currentObstacle)) {
-            reset();
-        }
-
-        if (!visitedStates.add(getState(target))) {
-            reset();
-        }
-
+    public static void reset(MapLocation target) {
         currentTarget = target;
-
-        if (currentObstacle == null) {
-            Direction forward = myLocation.directionTo(target);
-            if (canMove(forward)) {
-                moveWithoutFill(forward);
-                return;
-            }
-
-            setInitialDirection();
-        }
-
-        followWall(true);
+        minDistanceToTarget = distance(rc.getLocation(), target);
+        tracing_dir = null;
+        tracing = false;
     }
 
-    public static void reset() {
-        currentTarget = null;
-        minDistanceToTarget = Integer.MAX_VALUE;
-        obstacleOnRight = true;
-        currentObstacle = null;
-        visitedStates = new FastSet();
+    private static int sign(int n){
+        if (n > 0) return 1;
+        if (n < 0) return -1;
+        return 0;
     }
 
-    private static void setInitialDirection() throws GameActionException {
-        MapLocation myLocation = rc.getLocation();
-        Direction forward = myLocation.directionTo(currentTarget);
-
-        Direction left = forward.rotateLeft();
-        for (int i = 8; --i >= 0;) {
-            MapLocation location = rc.adjacentLocation(left);
-            if (rc.onTheMap(location) && rc.sensePassability(location)) {
-                break;
-            }
-
-            left = left.rotateLeft();
-        }
-
-        Direction right = forward.rotateRight();
-        for (int i = 8; --i >= 0;) {
-            MapLocation location = rc.adjacentLocation(right);
-            if (rc.onTheMap(location) && rc.sensePassability(location)) {
-                break;
-            }
-
-            right = right.rotateRight();
-        }
-
-        MapLocation leftLocation = rc.adjacentLocation(left);
-        MapLocation rightLocation = rc.adjacentLocation(right);
-
-        int leftDistance = distance1d(leftLocation, currentTarget);
-        int rightDistance = distance1d(rightLocation, currentTarget);
-
-        if (leftDistance < rightDistance) {
-            obstacleOnRight = true;
-        } else if (rightDistance < leftDistance) {
-            obstacleOnRight = false;
-        } else {
-            obstacleOnRight = myLocation.distanceSquaredTo(leftLocation) < myLocation.distanceSquaredTo(rightLocation);
-        }
-
-        if (obstacleOnRight) {
-            currentObstacle = rc.adjacentLocation(left.rotateRight());
-        } else {
-            currentObstacle = rc.adjacentLocation(right.rotateLeft());
-        }
+    private static Direction dirTo(MapLocation target){
+        MapLocation loc = rc.getLocation();
+        return Direction.fromDelta(sign(target.x - loc.x), sign(target.y - loc.y));
     }
 
-    private static void followWall(boolean canRotate) throws GameActionException {
-        Direction direction = rc.getLocation().directionTo(currentObstacle);
-
-        for (int i = 8; --i >= 0;) {
-            direction = obstacleOnRight ? direction.rotateLeft() : direction.rotateRight();
-            if (canMove(direction)) {
-                moveWithoutFill(direction);
-                return;
-            }
-
-            MapLocation location = rc.adjacentLocation(direction);
-            if (canRotate && !rc.onTheMap(location)) {
-                obstacleOnRight = !obstacleOnRight;
-                followWall(false);
-                return;
-            }
-
-            if (rc.onTheMap(location) && !rc.sensePassability(location)) {
-                currentObstacle = location;
-            }
-        }
-    }
-
-    private static char getState(MapLocation target) {
-        MapLocation myLocation = rc.getLocation();
-        Direction direction = myLocation.directionTo(currentObstacle != null ? currentObstacle : target);
-        int rotation = obstacleOnRight ? 1 : 0;
-
-        return (char) ((((myLocation.x << 6) | myLocation.y) << 4) | (direction.ordinal() << 1) | rotation);
-    }
-
-    private static int distance1d(MapLocation a, MapLocation b) {
+    private static int distance(MapLocation a, MapLocation b) {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     }
 
-    private static boolean canMove(Direction direction) {
-        return rc.canMove(direction);
-    }
-
-    private static void moveWithoutFill(Direction direction) throws GameActionException {
-
-        if (rc.canMove(direction)) {
-            rc.move(direction);
+    private static void moveWithTurn(Direction dir) throws GameActionException{
+        if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)){
+            rc.turn(dir);
+            System.out.println("turn " + dir);
+            rc.move(dir);
+        }
+        if (distance(rc.getLocation(), currentTarget) < minDistanceToTarget){
+            minDistanceToTarget = distance(rc.getLocation(), currentTarget);
+            System.out.println("New best");
+            tracing = false;
+        }
+        else {
+            tracing = true;
         }
     }
 }
