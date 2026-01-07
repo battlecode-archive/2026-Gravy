@@ -7,6 +7,7 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
+import battlecode.common.Message;
 import battlecode.common.RobotController;
 import battlecode.common.Team;
 
@@ -28,7 +29,7 @@ public class RobotPlayer {
     public static int mapHeight;
 
     public static boolean coopStatus;
-    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount;
+    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, curRound;
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
 
@@ -37,6 +38,7 @@ public class RobotPlayer {
     public static Team opponentTeam;
 
     public static MapInfo[] nearbyTiles;
+    public static Message[] nearbySqueaks;
 
     public static void init(RobotController robotController) {
         rc = robotController;
@@ -59,14 +61,12 @@ public class RobotPlayer {
     }
 
     public static void updateGlobals() throws GameActionException {
-        if (rc.getType().isRatKingType()) {
-            writeKingLocation();
-        }
         coopStatus = rc.isCooperation();
         dirtAmount = rc.getDirt();
         globalCheeseAmount = rc.getGlobalCheese();
         rawCheeseAmount = rc.getRawCheese();
         curLocation = rc.getLocation();
+        curRound = rc.getRoundNum();
     }
 
     // Returns int that starts from bit start to bit end (0-indexed)
@@ -74,20 +74,20 @@ public class RobotPlayer {
         int res;
 
         // same block
-        if (start/10 == end/10){
-            res = rc.readSharedArray(start/10);
+        if (start / 10 == end / 10) {
+            res = rc.readSharedArray(start / 10);
             end %= 10;
             start %= 10;
-            res = (res >> (9-end)) & ((1 << (end-start+1))-1);
+            res = (res >> (9 - end)) & ((1 << (end - start + 1)) - 1);
             return res;
         }
 
-        res = rc.readSharedArray(start/10) & ((1 << (10-start%10))-1);
-        for (int i = start/10+1; i < end/10; i++) {
+        res = rc.readSharedArray(start / 10) & ((1 << (10 - start % 10)) - 1);
+        for (int i = start / 10 + 1; i < end / 10; i++) {
             int t = rc.readSharedArray(i);
             res = (res << 10) + t;
         }
-        res = (res << (end%10+1)) + (rc.readSharedArray(end/10) >> (9-end%10));
+        res = (res << (end % 10 + 1)) + (rc.readSharedArray(end / 10) >> (9 - end % 10));
         return res;
     }
 
@@ -144,6 +144,7 @@ public class RobotPlayer {
         // Global behavior here
         // Movement.pingPong();
         nearbyTiles = rc.senseNearbyMapInfos();
+        nearbySqueaks = rc.readSqueaks(-1);
     }
 
     public static void run(RobotController rc) throws GameActionException {

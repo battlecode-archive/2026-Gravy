@@ -77,6 +77,7 @@ public class RobotPlayer {
             // do.
 
             turnCount += 1; // We have now been alive for one more turn!
+            rc.setIndicatorString("" + rc.getGlobalCheese());
 
             // Try/catch blocks stop unhandled exceptions, which cause your robot to
             // explode.
