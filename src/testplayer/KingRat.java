@@ -12,10 +12,11 @@ public class KingRat extends RobotPlayer {
     public static void run() throws GameActionException {
         int globalCheese = rc.getGlobalCheese();
         boolean needCatTrap = false;
+        MapLocation catLocation = null;
 
         for (MapInfo tile : rc.senseNearbyMapInfos()) {
             MapLocation tileLocation = tile.getMapLocation();
-            if (globalCheese >= 500 && rc.canBuildRat(tileLocation)) {
+            if (globalCheese >= 1000 && rc.canBuildRat(tileLocation)) {
                 rc.buildRat(tileLocation);
             }
             if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(tileLocation)) {
@@ -24,7 +25,7 @@ public class KingRat extends RobotPlayer {
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             if (tileRobot == null)
                 continue;
-            
+
             Team tileTeam = tileRobot.getTeam();
             UnitType tileType = tileRobot.getType();
 
@@ -35,17 +36,24 @@ public class KingRat extends RobotPlayer {
             // Anticipate nearby cat
             if (tileType.isCatType() && rc.getGlobalCheese() >= 200) {
                 needCatTrap = true;
+                catLocation = tileLocation;
                 break;
             }
         }
 
         // Lay trap fortress to anticipate nearby cat
-        if (needCatTrap == true) {
+        if (needCatTrap == true && catLocation != null) {
+            int minDist = 1000000000;
+            MapLocation trapLocation = null;
             for (MapInfo tile : rc.senseNearbyMapInfos()) {
-                if (rc.canPlaceCatTrap(tile.getMapLocation())) {
-                    rc.placeCatTrap(tile.getMapLocation());
-                    break;
+                MapLocation tileLocation = tile.getMapLocation();
+                if (rc.canPlaceCatTrap(tileLocation) && catLocation.distanceSquaredTo(tileLocation) < minDist) {
+                    minDist = catLocation.distanceSquaredTo(tileLocation);
+                    trapLocation = tileLocation;
                 }
+            }
+            if (trapLocation != null) {
+                rc.placeCatTrap(trapLocation);
             }
         }
     }
