@@ -24,9 +24,6 @@ public class RobotPlayer {
             Direction.NORTHWEST,
     };
 
-    // Thresholds:
-    public static int cheeseReturnThresh = 10;
-
     public static int mapWidth;
     public static int mapHeight;
 

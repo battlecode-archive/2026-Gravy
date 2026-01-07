@@ -7,6 +7,9 @@ import battlecode.common.MapLocation;
 
 public class BabyRat extends RobotPlayer {
 
+    // Thresholds:
+    public static int cheeseReturnThresh = 10;
+
     private static RatState ratStatus = RatState.SEARCHING;
 
     public static enum RatState {
@@ -91,7 +94,7 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Searching() throws GameActionException {
-        Movement.pingPong();
+        Movement.doRandomMove();
 
         // Look for cheese mines to camp at
         for (MapInfo tile : rc.senseNearbyMapInfos()) {

@@ -68,6 +68,6 @@ public class KingRat extends RobotPlayer {
             rc.attack(attackLocation, rc.getGlobalCheese() / portionOnAttack); // Attack opponent rat
 
         rc.setIndicatorString("" + globalCheese);
-        Movement.pingPong();
+        Movement.doRandomMove();
     }
 }

@@ -13,48 +13,49 @@ public class BugNavigator extends RobotPlayer {
     private static boolean side;
 
     public static void moveTo(MapLocation target) throws GameActionException {
-        if (!rc.isMovementReady()) return;
-        if (rc.getLocation() == target) return;
+        if (!rc.isMovementReady())
+            return;
+        if (rc.getLocation() == target)
+            return;
         MapLocation loc = rc.getLocation();
-        if (loc == target) return;
+        if (loc == target)
+            return;
         if (currentTarget == null || !currentTarget.equals(target)) {
             reset(target);
         }
 
-        if (distance(loc, target) < minDistanceToTarget){
+        if (distance(loc, target) < minDistanceToTarget) {
             minDistanceToTarget = distance(loc, target);
             tracing = false;
         }
 
         System.out.println("dist: " + distance(loc, target) + ", min dist: " + minDistanceToTarget);
 
-        if (!tracing){
+        if (!tracing) {
             Direction dir = dirTo(target);
-            if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)){
+            if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
                 moveWithTurn(dir);
                 minDistanceToTarget = distance(loc, target);
 
                 return;
-            }
-            else {
+            } else {
                 System.out.println("blocked");
                 tracing = true;
 
                 Direction L = dir, R = dir;
                 int cntL = 0, cntR = 0;
-                while (!rc.canMove(R) || !rc.onTheMap(loc.add(R))){
+                while (!rc.canMove(R) || !rc.onTheMap(loc.add(R))) {
                     R = R.rotateRight();
                     cntR++;
                 }
-                while (!rc.canMove(L) || !rc.onTheMap(loc.add(L))){
+                while (!rc.canMove(L) || !rc.onTheMap(loc.add(L))) {
                     L = L.rotateLeft();
                     cntL++;
                 }
-                if (cntL < cntR){
+                if (cntL < cntR) {
                     dir = L;
                     side = true;
-                }
-                else {
+                } else {
                     dir = R;
                     side = false;
                 }
@@ -65,12 +66,12 @@ public class BugNavigator extends RobotPlayer {
 
         System.out.println("Tracing is actually false, tracing_dir: " + tracing_dir);
 
-        if (!side){
+        if (!side) {
             tracing_dir = tracing_dir.rotateLeft();
             tracing_dir = tracing_dir.rotateLeft();
-            for (int i=0; i<8; i++){
+            for (int i = 0; i < 8; i++) {
                 System.out.println("Checking " + tracing_dir);
-                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))){
+                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))) {
                     moveWithTurn(tracing_dir);
                     System.out.println("I moved in " + tracing_dir);
                     return;
@@ -80,13 +81,12 @@ public class BugNavigator extends RobotPlayer {
             }
             tracing_dir = tracing_dir.rotateRight();
             tracing_dir = tracing_dir.rotateRight();
-        }
-        else {
+        } else {
             tracing_dir = tracing_dir.rotateRight();
             tracing_dir = tracing_dir.rotateRight();
-            for (int i=0; i<8; i++){
+            for (int i = 0; i < 8; i++) {
                 System.out.println("Checking " + tracing_dir);
-                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))){
+                if (rc.canMove(tracing_dir) && rc.onTheMap(loc.add(tracing_dir))) {
                     moveWithTurn(tracing_dir);
                     System.out.println("I moved in " + tracing_dir);
                     return;
@@ -106,13 +106,15 @@ public class BugNavigator extends RobotPlayer {
         tracing = false;
     }
 
-    private static int sign(int n){
-        if (n > 0) return 1;
-        if (n < 0) return -1;
+    private static int sign(int n) {
+        if (n > 0)
+            return 1;
+        if (n < 0)
+            return -1;
         return 0;
     }
 
-    private static Direction dirTo(MapLocation target){
+    private static Direction dirTo(MapLocation target) {
         MapLocation loc = rc.getLocation();
         return Direction.fromDelta(sign(target.x - loc.x), sign(target.y - loc.y));
     }
@@ -121,18 +123,17 @@ public class BugNavigator extends RobotPlayer {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     }
 
-    private static void moveWithTurn(Direction dir) throws GameActionException{
-        if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)){
+    private static void moveWithTurn(Direction dir) throws GameActionException {
+        if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
             rc.turn(dir);
             System.out.println("turn " + dir);
             rc.move(dir);
         }
-        if (distance(rc.getLocation(), currentTarget) < minDistanceToTarget){
+        if (distance(rc.getLocation(), currentTarget) < minDistanceToTarget) {
             minDistanceToTarget = distance(rc.getLocation(), currentTarget);
             System.out.println("New best");
             tracing = false;
-        }
-        else {
+        } else {
             tracing = true;
         }
     }
