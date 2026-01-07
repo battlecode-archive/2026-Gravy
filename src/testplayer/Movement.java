@@ -11,13 +11,13 @@ public class Movement extends RobotPlayer {
 
     public static Direction getNewDir() {
         curLocation = rc.getLocation();
-        int cur_x = curLocation.x;
-        int cur_y = curLocation.y;
+        int curX = curLocation.x;
+        int curY = curLocation.y;
         int[] dist = new int[8];
-        dist[0] = (mapHeight - cur_y + 1) >= 5 ? (mapHeight - cur_y + 1) : 0; // NORTH
-        dist[2] = (mapWidth - cur_x + 1) >= 5 ? (mapWidth - cur_x + 1) : 0; // EAST
-        dist[4] = cur_y >= 5 ? cur_y : 0; // SOUTH
-        dist[6] = cur_x >= 5 ? cur_x : 0; // WEST
+        dist[0] = (mapHeight - curY + 1) >= 5 ? (mapHeight - curY + 1) : 0; // NORTH
+        dist[2] = (mapWidth - curX + 1) >= 5 ? (mapWidth - curX + 1) : 0; // EAST
+        dist[4] = curY >= 5 ? curY : 0; // SOUTH
+        dist[6] = curX >= 5 ? curX : 0; // WEST
         dist[1] = (dist[0] + dist[2] + 1) / 2; // NORTHEAST
         dist[3] = (dist[2] + dist[4] + 1) / 2; // SOUTHEAST
         dist[5] = (dist[4] + dist[6] + 1) / 2; // SOUTHWEST
