@@ -13,6 +13,7 @@ src/*
 # But keep these two directories
 !src/examplefuncsplayer/
 !src/testplayer/
+!src/lectureplayer/
 
 # And keep their contents
 !src/examplefuncsplayer/**
