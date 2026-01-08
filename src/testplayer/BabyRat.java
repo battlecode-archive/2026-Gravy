@@ -1,6 +1,7 @@
 package testplayer;
 
 import battlecode.common.Direction;
+import battlecode.common.Message;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
@@ -39,6 +40,8 @@ public class BabyRat extends RobotPlayer {
     private static int scoutingTurns = 0;
 
     // ATTACKING values
+    private static boolean comingToEnemyKing = false;
+    private static boolean FoundEnemyKing = false;
     private static MapLocation enemyKingLocation = null;
     private static int lastRoundSinceRatTrap = -100;
 
@@ -122,6 +125,16 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation isEnemyKingNearby() throws GameActionException {
+        if(nearbySqueaks.length > 0){
+            for(Message msg : nearbySqueaks){
+                if(FoundEnemyKing || comingToEnemyKing) break;
+                if(msg.getBytes() == 67){
+                    BugNavigator.moveTo(msg.getSource());
+                    comingToEnemyKing = true;
+                    break;
+                }
+            }
+        }
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             if (!rc.canSenseRobotAtLocation(tileLocation)) {
@@ -129,6 +142,8 @@ public class BabyRat extends RobotPlayer {
             }
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             if (tileRobot.getType().isRatKingType() && tileRobot.getTeam() != myTeam) {
+                FoundEnemyKing = true;
+                comingToEnemyKing = false;
                 return tileLocation;
             }
         }
@@ -408,10 +423,13 @@ public class BabyRat extends RobotPlayer {
         enemyKingLocation = isEnemyKingNearby();
         if (enemyKingLocation != null) {
             rc.setIndicatorString("Enemy king rat location: " + enemyKingLocation.x + ", " + enemyKingLocation.y);
+            rc.setIndicatorDot(enemyKingLocation, 0, 0, 0);
         }
 
         // Check if enemy king rat location is known
         if (enemyKingLocation == null || !rc.canSenseLocation(enemyKingLocation)) {
+            FoundEnemyKing = false;
+            comingToEnemyKing = false;
             ratStatus = RatState.SEARCHING;
             return;
         }
@@ -445,6 +463,7 @@ public class BabyRat extends RobotPlayer {
         // If can attack enemy king rat, do so
         if (rc.canAttack(enemyKingLocation)) {
             rc.attack(enemyKingLocation);
+            rc.squeak(67);
         }
     }
 
