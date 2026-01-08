@@ -62,24 +62,24 @@ public class Movement extends RobotPlayer {
             int rngnum = rng.nextInt(8);
             if (rngnum > 0) {
                 if (rc.canMove(dir)) {
-                    rc.move(dir);
+                    moveWithTurn(dir);
                 } else {
                     dir = getNewDir();
-                    rc.move(dir);
+                    moveWithTurn(dir);
                 }
             } else {
                 updateDistribution();
                 dir = getNewDir();
-                rc.move(dir);
+                moveWithTurn(dir);
             }
             fixDir = dir;
         }
-        
-        // Rat spin
-        Direction looking = directions[lookdir * 2 + 1];
-        lookdir = (lookdir + 1) % 4;
-        if (rc.isTurningReady()) {
-            rc.turn(looking);
+    }
+
+    private static void moveWithTurn(Direction dir) throws GameActionException {
+        if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
+            if (rc.canTurn()) rc.turn(dir);
+            rc.move(dir);
         }
     }
 }
