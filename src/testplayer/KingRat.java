@@ -13,10 +13,30 @@ public class KingRat extends RobotPlayer {
     static int buildRatThreshold = 900; // Amount of cheese that building a rat is acceptable
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
     static int catTrapThreshold = 400; // If sense cat and cheese >= this, spam cat traps
-    static int maxTrapDistanceSqr = 3; // Will only place trap at place that's within this distance from cat
+    static int maxTrapDistanceSqr = 4; // Will only place trap at place that's within this distance from cat
     static int lastRoundSinceCatTrap = -100; // Last round we placed a trap
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
     static int ratTrapThreshold = 600; // Minimum cheese to build rat trap
+    static int catTrapDelay = 3; // Minimum rounds between cat traps
+
+    static int lowHealth = 150, mediumHealth = 300;
+
+    private static void updateThresholds() throws GameActionException {
+        int health = rc.getHealth();
+        if (health <= lowHealth) {
+            ratTrapThreshold = 400;
+            catTrapThreshold = 300;
+            catTrapDelay = 0;
+        } else if (health <= mediumHealth) {
+            ratTrapThreshold = 500;
+            catTrapThreshold = 350;
+            catTrapDelay = 1;
+        } else {
+            ratTrapThreshold = 600;
+            catTrapThreshold = 400;
+            catTrapDelay = 3;
+        }
+    }
 
     public static void writeKingLocation() throws GameActionException {
         MapLocation kingLoc = rc.getLocation();
@@ -76,9 +96,10 @@ public class KingRat extends RobotPlayer {
     }
 
     public static void run() throws GameActionException {
+        updateThresholds();
+
         writeKingLocation();
         boolean needCatTrap = false;
-        MapLocation ratTrapLocation = null;
         MapLocation enemyRatLocation = null;
         MapLocation catLocation = null;
         boolean hasBuiltRat = false;
@@ -126,6 +147,9 @@ public class KingRat extends RobotPlayer {
             }
         }
 
+        if (catLocation != null) {
+            rc.setIndicatorString("Cat spotted at " + catLocation.x + ", " + catLocation.y);
+        }
         // Prioritize trapping over attacking
         // System.out.print(curRound + " " + lastRoundSinceTrap + " ");
         if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= 3) {
@@ -146,18 +170,26 @@ public class KingRat extends RobotPlayer {
             }
         }
 
-        if (enemyRatLocation != null && globalCheeseAmount >= ratTrapThreshold) {
+        // Place rat trap near enemy rat if there is one and there are no cats nearby (prioritize cats)
+        if (enemyRatLocation != null && globalCheeseAmount >= ratTrapThreshold && !needCatTrap) {
             int radius = enemyType.isRatKingType() ? 8 : 2;
+            int minDist = 1000000000;
+            MapLocation trapLocation = null;
             for (MapInfo tile : rc.senseNearbyMapInfos(enemyRatLocation, radius)) {
                 MapLocation tileLocation = tile.getMapLocation();
-                if (rc.canPlaceRatTrap(tileLocation)) {
-                    rc.placeRatTrap(tileLocation);
-                    break;
+                int dist = enemyRatLocation.distanceSquaredTo(tileLocation);
+                if (dist < minDist && rc.canPlaceRatTrap(tileLocation)) {
+                    minDist = dist;
+                    trapLocation = tileLocation;
                 }
+            }
+            if (trapLocation != null) {
+                rc.placeRatTrap(trapLocation);
             }
         }
 
-        rc.setIndicatorString("" + globalCheeseAmount);
+        // rc.setIndicatorString("Current global cheese: " + globalCheeseAmount);
+
         if (catLocation != null) {
             // Run away from cat if there is one nearby
             Direction oppToCat = rc.getLocation().directionTo(catLocation).opposite();
