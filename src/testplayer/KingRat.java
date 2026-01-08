@@ -14,7 +14,7 @@ public class KingRat extends RobotPlayer {
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
     static int catTrapThreshold = 400; // If sense cat and cheese >= this, spam cat traps
     static int maxTrapDistanceSqr = 3; // Will only place trap at place that's within this distance from cat
-    static int lastRoundSinceTrap = -100; // Last round we placed a trap
+    static int lastRoundSinceCatTrap = -100; // Last round we placed a trap
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
 
     public static void writeKingLocation() throws GameActionException {
@@ -92,7 +92,7 @@ public class KingRat extends RobotPlayer {
 
         // Prioritize trapping over attacking
         // System.out.print(curRound + " " + lastRoundSinceTrap + " ");
-        if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceTrap) >= 3) {
+        if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= 3) {
             // Lay trap fortress to anticipate nearby cat
             int minDist = 1000000000;
             MapLocation trapLocation = null;
@@ -106,7 +106,7 @@ public class KingRat extends RobotPlayer {
             }
             if (minDist <= maxTrapDistanceSqr && trapLocation != null) {
                 rc.placeCatTrap(trapLocation);
-                lastRoundSinceTrap = curRound;
+                lastRoundSinceCatTrap = curRound;
             }
         } else if (attackLocation != null)
             rc.attack(attackLocation, rc.getGlobalCheese() / portionOnAttack); // Attack opponent rat

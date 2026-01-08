@@ -29,7 +29,7 @@ public class RobotPlayer {
     public static int mapHeight;
 
     public static boolean coopStatus;
-    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, curRound;
+    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, allCheeseAmount, curRound;
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
 
@@ -63,6 +63,7 @@ public class RobotPlayer {
         dirtAmount = rc.getDirt();
         globalCheeseAmount = rc.getGlobalCheese();
         rawCheeseAmount = rc.getRawCheese();
+        allCheeseAmount = rc.getAllCheese();
         curLocation = rc.getLocation();
         curRound = rc.getRoundNum();
     }
@@ -96,7 +97,7 @@ public class RobotPlayer {
 
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
-        rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
+        // rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
         turnCount = rc.getRoundNum();
         updateGlobals();
         if (symmetry == -1) {
