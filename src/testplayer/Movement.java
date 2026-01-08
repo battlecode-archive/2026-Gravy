@@ -4,6 +4,7 @@ import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 
 public class Movement extends RobotPlayer {
@@ -14,7 +15,6 @@ public class Movement extends RobotPlayer {
     static Direction fixDir = Direction.CENTER;
 
     private static void updateDistribution(){
-        curLocation = rc.getLocation();
         int curX = curLocation.x;
         int curY = curLocation.y;
         dist = new int[8];
@@ -31,16 +31,32 @@ public class Movement extends RobotPlayer {
         }
     }
 
-    private static Direction getNewDir() {
-        int sum = 0;
-        for (int i = 0; i < 8; ++i){
+    private static Direction getNewDir(boolean breakDirt) throws GameActionException {
+        boolean[] movable = new boolean[8];
+        for (int i = 0; i < 8; i++){
             if (rc.canMove(directions[i]) && rc.onTheMap(curLocation.add(directions[i]))){
+                movable[i] = true;
+            }
+        }
+        if (breakDirt){
+            for (int i = 0; i < 8; i++){
+                if (rc.canSenseLocation(curLocation.add(directions[i]))){
+                    MapInfo tile = rc.senseMapInfo(curLocation.add(directions[i]));
+                    if (tile.isDirt()) movable[i] = true;
+                }
+            }
+        }
+
+        int sum = 0;
+        for (int i = 0; i < 8; i++){
+            if (movable[i]){
                 sum += dist[i];
             }
         }
+        if (sum == 0) return Direction.CENTER;
         int pick = rng.nextInt(sum);
-        for (int i = 0; i < 8; ++i) {
-            if (!rc.canMove(directions[i]) || !rc.onTheMap(curLocation.add(directions[i]))) continue;
+        for (int i = 0; i < 8; i++) {
+            if (!movable[i]) continue;
             pick -= dist[i];
             if (pick <= 0) {
                 return directions[i];
@@ -49,37 +65,50 @@ public class Movement extends RobotPlayer {
         return Direction.CENTER;
     }
 
-    public static void doRandomMove() throws GameActionException {
+    public static void doRandomMove(boolean breakDirt) throws GameActionException {
         if (!flag){
             MapLocation curLocation = rc.getLocation();
             rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount*67);
             updateDistribution();
             flag = true;
-            fixDir = getNewDir();
+            fixDir = getNewDir(breakDirt);
         }
         if (rc.isMovementReady()) {
             Direction dir = fixDir;
+
             int rngnum = rng.nextInt(8);
             if (rngnum > 0) {
                 if (rc.canMove(dir)) {
-                    moveWithTurn(dir);
-                } else {
-                    dir = getNewDir();
-                    moveWithTurn(dir);
+                    moveWithTurn(dir, breakDirt);
+                } 
+                else if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
+                    moveWithTurn(dir, breakDirt);
+                }
+                else {
+                    dir = getNewDir(breakDirt);
+                    moveWithTurn(dir, breakDirt);
                 }
             } else {
                 updateDistribution();
-                dir = getNewDir();
-                moveWithTurn(dir);
+                dir = getNewDir(breakDirt);
+                moveWithTurn(dir, breakDirt);
             }
             fixDir = dir;
         }
     }
 
-    private static void moveWithTurn(Direction dir) throws GameActionException {
-        if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
+    public static void doRandomMove() throws GameActionException {
+        doRandomMove(false);
+    }
+
+    private static void moveWithTurn(Direction dir, boolean breakDirt) throws GameActionException {
+        if (dir == Direction.CENTER) return;
+        if (rc.onTheMap(rc.getLocation().add(dir))) {
             if (rc.canTurn()) rc.turn(dir);
-            rc.move(dir);
+            if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
+                rc.removeDirt(curLocation.add(dir));
+            }
+            if (rc.canMove(dir)) rc.move(dir);
         }
     }
 }
