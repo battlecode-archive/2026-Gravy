@@ -69,10 +69,9 @@ public class BabyRat extends RobotPlayer {
 
         if (ratStatus != RatState.CAMPING && ratStatus != RatState.RETURNING) {
             // Check for enemy king rat nearby
-            MapLocation enemyKing = isEnemyKingNearby();
-            if (enemyKing != null) {
+            enemyKingLocation = isEnemyKingNearby();
+            if (enemyKingLocation != null) {
                 ratStatus = RatState.ATTACKING;
-                enemyKingLocation = enemyKing;
             }
         }
 
@@ -121,12 +120,13 @@ public class BabyRat extends RobotPlayer {
 
     private static MapLocation isEnemyKingNearby() throws GameActionException {
         for (MapInfo tile : nearbyTiles) {
-            if (!rc.canSenseRobotAtLocation(tile.getMapLocation())) {
+            MapLocation tileLocation = tile.getMapLocation();
+            if (!rc.canSenseRobotAtLocation(tileLocation)) {
                 continue;
             }
-            RobotInfo tileRobot = rc.senseRobotAtLocation(tile.getMapLocation());
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             if (tileRobot.getType().isRatKingType() && tileRobot.getTeam() != myTeam) {
-                return tile.getMapLocation();
+                return tileLocation;
             }
         }
         return null;
@@ -394,7 +394,10 @@ public class BabyRat extends RobotPlayer {
 
     private static void Attacking() throws GameActionException {
         // Update enemy king rat location
-        enemyKingLocation = updateKingRatLocation();
+        enemyKingLocation = isEnemyKingNearby();
+        if (enemyKingLocation != null) {
+            rc.setIndicatorString("Enemy king rat location: " + enemyKingLocation.x + ", " + enemyKingLocation.y);
+        }
 
         // Check if enemy king rat location is known
         if (enemyKingLocation == null || !rc.canSenseLocation(enemyKingLocation)) {
