@@ -11,6 +11,8 @@ public class BabyRat extends RobotPlayer {
     // Thresholds:
     public static int cheeseReturnThresh = 40; // Amount of cheese to collect before returning to king
     public static int ratTrapThreshold = 800;
+    public static int cheeseReturnThreshA = 40;
+    public static int cheeseReturnThreshB = 5;
 
     private static RatState ratStatus = RatState.SEARCHING;
 
@@ -38,6 +40,7 @@ public class BabyRat extends RobotPlayer {
 
     // ATTACKING values
     private static MapLocation enemyKingLocation = null;
+    private static int lastRoundSinceRatTrap = -100;
 
     // BAITING values
     private static MapLocation baitCatLocation = null;
@@ -45,7 +48,7 @@ public class BabyRat extends RobotPlayer {
     public static void run() throws GameActionException {
         // The further the rat is from the king, the more cheese it will try to collect
         // before
-        cheeseReturnThresh = 40 + distanceToKing() / 5;
+        cheeseReturnThresh = cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB;
 
         // If the rat is searching / camping and it has reached the cheeseReturnThresh,
         // it will return to the king rat
@@ -406,7 +409,7 @@ public class BabyRat extends RobotPlayer {
         }
 
         // Find nearest trap position
-        if (allCheeseAmount >= ratTrapThreshold) {
+        if (allCheeseAmount >= ratTrapThreshold && (curRound - lastRoundSinceRatTrap) >= 3) {
             int minDist = 1000000000;
             MapLocation closestTrapPosition = null;
             for (MapInfo tile : nearbyTiles) {
@@ -420,6 +423,7 @@ public class BabyRat extends RobotPlayer {
 
             if (closestTrapPosition != null) {
                 rc.placeRatTrap(closestTrapPosition);
+                lastRoundSinceRatTrap = curRound;
             }
         }
 

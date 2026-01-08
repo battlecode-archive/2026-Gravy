@@ -56,6 +56,20 @@ public class RobotPlayer {
         myId = rc.getID();
         myTeam = rc.getTeam();
         opponentTeam = myTeam.opponent();
+
+        if (mapWidth * mapHeight <= 1200) {
+            KingRat.buildRatThreshold = 1000;
+            BabyRat.cheeseReturnThreshA = 40;
+            BabyRat.cheeseReturnThreshB = 5;
+        } else if (mapWidth * mapHeight <= 2000) {
+            KingRat.buildRatThreshold = 800;
+            BabyRat.cheeseReturnThreshA = 40;
+            BabyRat.cheeseReturnThreshB = 5;
+        } else {
+            KingRat.buildRatThreshold = 600;
+            BabyRat.cheeseReturnThreshA = 40;
+            BabyRat.cheeseReturnThreshB = 5;
+        }
     }
 
     public static void updateGlobals() throws GameActionException {
