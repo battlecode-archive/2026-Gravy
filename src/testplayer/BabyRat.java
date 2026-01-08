@@ -9,10 +9,12 @@ import battlecode.common.RobotInfo;
 public class BabyRat extends RobotPlayer {
 
     // Thresholds:
-    public static int cheeseReturnThresh = 40; // Amount of cheese to collect before returning to king
+    public static int cheeseReturnThresh; // Amount of cheese to collect before returning to king = A + (dist to king) / B
     public static int ratTrapThreshold = 800;
     public static int cheeseReturnThreshA = 40;
     public static int cheeseReturnThreshB = 5;
+    public static int baitingDistance = 36;
+    public static int minRoundsBetweenTraps = 3;
 
     private static RatState ratStatus = RatState.SEARCHING;
 
@@ -176,7 +178,7 @@ public class BabyRat extends RobotPlayer {
         // Transit SEARCHING -> ?
 
         // Bait cat away from king
-        if (isCatNearby() && distanceToKing() >= 36) ratStatus = RatState.BAITING;
+        if (isCatNearby() && distanceToKing() >= baitingDistance) ratStatus = RatState.BAITING;
         // Carrying too much cheese, return to king
         else if (rawCheeseAmount >= cheeseReturnThresh) ratStatus = RatState.RETURNING;
         else if (campingPosition != null) ratStatus = RatState.CAMPING; // Camp at mine
@@ -220,7 +222,7 @@ public class BabyRat extends RobotPlayer {
         // Transit RETURNING -> ?
 
         // DO NOT BAIT CAT OVER TO OUR HOME
-        if (isCatNearby() && distanceToKing() >= 36) ratStatus = RatState.BAITING;
+        if (isCatNearby() && distanceToKing() >= baitingDistance) ratStatus = RatState.BAITING;
         // Transfered, or cannot find king rat location (lmao get orphaned), switch back to searching
         else if (transferedCheese || kingRatLocation == null) ratStatus = RatState.SEARCHING;
         // Only -> SEARCHING for SEARCHING has transitions to all other states with the proper conditions
@@ -378,7 +380,7 @@ public class BabyRat extends RobotPlayer {
         // Transit CAMPING -> ?
 
         // We have some better things to do than camping
-        if (isCatNearby() && distanceToKing() >= 36) ratStatus = RatState.BAITING; // Cat baiting over camping
+        if (isCatNearby() && distanceToKing() >= baitingDistance) ratStatus = RatState.BAITING; // Cat baiting over camping
         // Carrying too much cheese, return to king
         else if (rawCheeseAmount >= cheeseReturnThresh) ratStatus = RatState.RETURNING;
         // Can no longer camp, return to searching
@@ -400,7 +402,7 @@ public class BabyRat extends RobotPlayer {
         }
 
         // Find nearest trap position
-        if (allCheeseAmount >= ratTrapThreshold && (curRound - lastRoundSinceRatTrap) >= 3) {
+        if (allCheeseAmount >= ratTrapThreshold && (curRound - lastRoundSinceRatTrap) >= minRoundsBetweenTraps) {
             MapLocation closestTrapPosition = nearestRatTrapTo(enemyKingLocation);
 
             if (closestTrapPosition != null) {
