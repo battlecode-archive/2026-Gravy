@@ -4,6 +4,7 @@ import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.MapLocation;
 
 public class Movement extends RobotPlayer {
     static Random rng = new Random(3663);
@@ -50,6 +51,8 @@ public class Movement extends RobotPlayer {
 
     public static void doRandomMove() throws GameActionException {
         if (!flag){
+            MapLocation curLocation = rc.getLocation();
+            rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount*67);
             updateDistribution();
             flag = true;
             fixDir = getNewDir();

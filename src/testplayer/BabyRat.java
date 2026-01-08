@@ -48,7 +48,7 @@ public class BabyRat extends RobotPlayer {
     public static void run() throws GameActionException {
         // The further the rat is from the king, the more cheese it will try to collect
         // before
-        cheeseReturnThresh = cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB;
+        cheeseReturnThresh = Math.min(cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB, 120);
 
         // If the rat is searching / camping and it has reached the cheeseReturnThresh,
         // it will return to the king rat
@@ -78,7 +78,7 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
-        rc.setIndicatorString("Current state is: " + ratStatus);
+        // rc.setIndicatorString("Current state is: " + ratStatus);
 
         if (ratStatus == RatState.SEARCHING) {
             Searching();
@@ -241,7 +241,8 @@ public class BabyRat extends RobotPlayer {
         // + ", " + kingRatLocation.y);
 
         Direction toKingRat = rc.getLocation().directionTo(kingRatLocation);
-        rc.turn(toKingRat);
+        if (rc.canTurn())
+            rc.turn(toKingRat);
 
         if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
             rc.transferCheese(kingRatLocation, rawCheeseAmount);
@@ -286,11 +287,13 @@ public class BabyRat extends RobotPlayer {
                     scoutingTurns = 0;
                     gettingCheese = false;
                     targetCheeseLocation = null;
-                    rc.turn(rc.getLocation().directionTo(cheeseCampLocation));
+                    if (rc.canTurn())
+                        rc.turn(rc.getLocation().directionTo(cheeseCampLocation));
                     ratStatus = RatState.SEARCHING;
                 } else {
                     // rotate left
-                    rc.turn(rc.getDirection().rotateLeft().rotateLeft());
+                    if (rc.canTurn())
+                        rc.turn(rc.getDirection().rotateLeft().rotateLeft());
                 }
                 return;
             }
@@ -303,7 +306,8 @@ public class BabyRat extends RobotPlayer {
 
                 // Turn to the direction of the cheese camp
                 Direction toCamp = rc.getLocation().directionTo(cheeseCampLocation);
-                rc.turn(toCamp);
+                if (rc.canTurn())
+                    rc.turn(toCamp);
 
                 // Find new cheese camp location if we don't have one yet
                 if (campingPosition == null
@@ -337,21 +341,23 @@ public class BabyRat extends RobotPlayer {
 
                 // Check if we are turning the wrong way
                 MapLocation ratLocation = rc.getLocation();
-                if (ratLocation.y == cheeseCampLocation.y + 1) { // We are above the mine
-                    if (rc.getDirection() != Direction.NORTHEAST) {
-                        rc.turn(Direction.NORTHEAST);
-                    }
-                } else if (ratLocation.y == cheeseCampLocation.y - 1) { // We are below the mine
-                    if (rc.getDirection() != Direction.SOUTHWEST) {
-                        rc.turn(Direction.SOUTHWEST);
-                    }
-                } else if (ratLocation.x == cheeseCampLocation.x + 1) { // We are to the right of the mine
-                    if (rc.getDirection() != Direction.SOUTHEAST) {
-                        rc.turn(Direction.SOUTHEAST);
-                    }
-                } else if (ratLocation.x == cheeseCampLocation.x - 1) { // We are to the left of the mine
-                    if (rc.getDirection() != Direction.NORTHWEST) {
-                        rc.turn(Direction.NORTHWEST);
+                if (rc.canTurn()) {
+                    if (ratLocation.y == cheeseCampLocation.y + 1) { // We are above the mine
+                        if (rc.getDirection() != Direction.NORTHEAST) {
+                            rc.turn(Direction.NORTHEAST);
+                        }
+                    } else if (ratLocation.y == cheeseCampLocation.y - 1) { // We are below the mine
+                        if (rc.getDirection() != Direction.SOUTHWEST) {
+                            rc.turn(Direction.SOUTHWEST);
+                        }
+                    } else if (ratLocation.x == cheeseCampLocation.x + 1) { // We are to the right of the mine
+                        if (rc.getDirection() != Direction.SOUTHEAST) {
+                            rc.turn(Direction.SOUTHEAST);
+                        }
+                    } else if (ratLocation.x == cheeseCampLocation.x - 1) { // We are to the left of the mine
+                        if (rc.getDirection() != Direction.NORTHWEST) {
+                            rc.turn(Direction.NORTHWEST);
+                        }
                     }
                 }
             }
@@ -372,8 +378,10 @@ public class BabyRat extends RobotPlayer {
 
             // Rotate around cheese mine if no cheese found
             if (gettingCheese == false) {
-                rc.turn(rc.getLocation().directionTo(cheeseCampLocation).rotateLeft());
-                rc.moveForward();
+                if (rc.canTurn() && rc.canMoveForward()) {
+                    rc.turn(rc.getLocation().directionTo(cheeseCampLocation).rotateLeft());
+                    rc.moveForward();
+                }
             }
         }
 

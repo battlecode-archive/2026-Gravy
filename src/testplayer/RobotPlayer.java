@@ -28,6 +28,10 @@ public class RobotPlayer {
     public static int mapWidth;
     public static int mapHeight;
 
+    public static int smallMapThreshold = 1200;
+    public static int mediumMapThreshold = 2000;
+    public static int largeMapThreshold = 3600;
+
     public static boolean coopStatus;
     public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, allCheeseAmount, curRound;
     public static MapLocation curLocation;
@@ -57,11 +61,11 @@ public class RobotPlayer {
         myTeam = rc.getTeam();
         opponentTeam = myTeam.opponent();
 
-        if (mapWidth * mapHeight <= 1200) {
+        if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 1000;
             BabyRat.cheeseReturnThreshA = 40;
             BabyRat.cheeseReturnThreshB = 5;
-        } else if (mapWidth * mapHeight <= 2000) {
+        } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 40;
             BabyRat.cheeseReturnThreshB = 5;
@@ -111,7 +115,7 @@ public class RobotPlayer {
 
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
-        // rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
+        rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
         turnCount = rc.getRoundNum();
         updateGlobals();
         if (symmetry == -1) {
