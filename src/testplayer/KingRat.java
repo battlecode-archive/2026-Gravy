@@ -13,7 +13,7 @@ public class KingRat extends RobotPlayer {
     static int buildRatThreshold = 900; // Amount of cheese that building a rat is acceptable
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
     static int catTrapThreshold = 400; // If sense cat and cheese >= this, spam cat traps
-    static int maxTrapDistanceSqr = 6; // Will only place trap at place that's within this distance from cat
+    static int maxTrapDistanceSqr = 3; // Will only place trap at place that's within this distance from cat
     static int lastRoundSinceTrap = -100; // Last round we placed a trap
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
 

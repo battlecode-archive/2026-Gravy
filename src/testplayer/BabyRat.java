@@ -32,6 +32,8 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation cheeseCampLocation = null;
     private static MapLocation campingPosition = null;
     private static boolean isReturningToCamp = false;
+    private static boolean isScoutingNearby = false;
+    private static int scoutingTurns = 0;
 
     // ATTACKING values
 
@@ -39,6 +41,10 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation baitCatLocation = null;
 
     public static void run() throws GameActionException {
+        // The further the rat is from the king, the more cheese it will try to collect
+        // before
+        cheeseReturnThresh = 10 + distanceToKing() / 10;
+
         // rc.setIndicatorString("Current state is: " + ratStatus);
 
         // If the rat is searching / camping and it has reached the cheeseReturnThresh,
@@ -51,12 +57,12 @@ public class BabyRat extends RobotPlayer {
 
         if (ratStatus != RatState.ATTACKING) {
             // If a cat is nearby, switch to attacking state
-            if (isCatNearby()) {
+            if (isCatNearby() && distanceToKing() >= 36) {
                 ratStatus = RatState.BAITING;
             }
         }
 
-        if (ratStatus == RatState.BAITING && nearbySqueaks.length > 1) {
+        if (ratStatus == RatState.BAITING && nearbySqueaks.length > 0) {
             // If there are other rats already squeaking, switch back to searching
             ratStatus = RatState.SEARCHING;
         }
@@ -81,6 +87,14 @@ public class BabyRat extends RobotPlayer {
         // }
     }
 
+    private static int distanceToKing() throws GameActionException {
+        MapLocation kingLocation = updateKingRatLocation();
+        if (kingLocation == null) {
+            return 1000000;
+        }
+        return rc.getLocation().distanceSquaredTo(kingLocation);
+    }
+
     private static boolean isCatNearby() throws GameActionException {
         for (MapInfo tile : nearbyTiles) {
             if (!rc.canSenseRobotAtLocation(tile.getMapLocation())) {
@@ -98,26 +112,45 @@ public class BabyRat extends RobotPlayer {
         System.out.println("Finding camp position near cheese at: " + cheeseMineLocation.x + ", "
                 + cheeseMineLocation.y);
         // Manually check 4 positions around the cheese mine
+        int countRats = 4;
+        boolean aboveClear = false, belowClear = false, leftClear = false, rightClear = false;
+
         MapLocation above = new MapLocation(cheeseMineLocation.x, cheeseMineLocation.y + 1);
         if (rc.canSenseLocation(above) && !rc.canSenseRobotAtLocation(above)) {
-            return above;
+            countRats--;
+            aboveClear = true;
         }
 
         MapLocation below = new MapLocation(cheeseMineLocation.x, cheeseMineLocation.y - 1);
         if (rc.canSenseLocation(below) && !rc.canSenseRobotAtLocation(below)) {
-            return below;
+            countRats--;
+            belowClear = true;
         }
 
         MapLocation left = new MapLocation(cheeseMineLocation.x - 1, cheeseMineLocation.y);
         if (rc.canSenseLocation(left) && !rc.canSenseRobotAtLocation(left)) {
-            return left;
+            countRats--;
+            leftClear = true;
         }
 
         MapLocation right = new MapLocation(cheeseMineLocation.x + 1, cheeseMineLocation.y);
         if (rc.canSenseLocation(right) && !rc.canSenseRobotAtLocation(right)) {
-            return right;
+            countRats--;
+            rightClear = true;
         }
 
+        if (countRats >= 2)
+            return null;
+
+        if (aboveClear) {
+            return above;
+        } else if (belowClear) {
+            return below;
+        } else if (leftClear) {
+            return left;
+        } else if (rightClear) {
+            return right;
+        }
         return null;
     }
 
@@ -140,6 +173,9 @@ public class BabyRat extends RobotPlayer {
                     gettingCheese = false;
                     isReturningToCamp = true;
                     cheeseCampLocation = tile.getMapLocation();
+                    targetCheeseLocation = null;
+                    scoutingTurns = 0;
+                    isScoutingNearby = false;
                     break;
                 }
             }
@@ -155,6 +191,16 @@ public class BabyRat extends RobotPlayer {
 
     private static void Returning() throws GameActionException {
         kingRatLocation = updateKingRatLocation();
+
+        // Try collecting cheese along the way
+        for (MapInfo tile : nearbyTiles) {
+            if (tile.getCheeseAmount() > 0) {
+                if (rc.canPickUpCheese(tile.getMapLocation())) {
+                    rc.pickUpCheese(tile.getMapLocation());
+                    break;
+                }
+            }
+        }
 
         if (kingRatLocation == null) {
             // rc.setIndicatorString("King rat location is null");
@@ -178,6 +224,8 @@ public class BabyRat extends RobotPlayer {
             campingPosition = null;
             cheeseCampLocation = null;
             isReturningToCamp = false;
+            isScoutingNearby = false;
+            scoutingTurns = 0;
             return;
         }
 
@@ -186,6 +234,40 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Camping() throws GameActionException {
+        // After getting a piece of cheese, scout nearby tiles for more cheese
+        if (isScoutingNearby == true) {
+            boolean foundCheese = false;
+            for (MapInfo tile : nearbyTiles) {
+                if (tile.getCheeseAmount() > 0) {
+                    foundCheese = true;
+                    targetCheeseLocation = tile.getMapLocation();
+                    break;
+                }
+            }
+            // If cheese is found, stop scouting and go pick it up
+            if (foundCheese == true) {
+                isScoutingNearby = false;
+                scoutingTurns = 0;
+                gettingCheese = true;
+            } else { // Continue scouting
+                scoutingTurns++;
+                // if after a full rotation no cheese is found, stop scouting and try to return
+                // to the original camp
+                if (scoutingTurns >= 5) {
+                    isScoutingNearby = false;
+                    scoutingTurns = 0;
+                    gettingCheese = false;
+                    targetCheeseLocation = null;
+                    rc.turn(rc.getLocation().directionTo(cheeseCampLocation));
+                    ratStatus = RatState.SEARCHING;
+                } else {
+                    // rotate left
+                    rc.turn(rc.getDirection().rotateLeft().rotateLeft());
+                }
+                return;
+            }
+        }
+
         if (gettingCheese == false) {
 
             // If we are not already at the cheese camp location, move there
@@ -259,10 +341,18 @@ public class BabyRat extends RobotPlayer {
                     }
                 }
             }
+
+            // Rotate around cheese mine if no cheese found
+            if (gettingCheese == false) {
+                rc.turn(rc.getLocation().directionTo(cheeseCampLocation).rotateLeft());
+                rc.moveForward();
+            }
         }
 
         // Pick up targeted cheese
         if (gettingCheese == true && targetCheeseLocation != null) {
+            if (rc.canTurn())
+                rc.turn(rc.getLocation().directionTo(targetCheeseLocation));
             if (rc.canSenseLocation(targetCheeseLocation)
                     && rc.senseMapInfo(targetCheeseLocation).getCheeseAmount() == 0) {
                 gettingCheese = false;
@@ -272,8 +362,7 @@ public class BabyRat extends RobotPlayer {
             BugNavigator.moveTo(targetCheeseLocation);
             if (rc.canPickUpCheese(targetCheeseLocation)) {
                 rc.pickUpCheese(targetCheeseLocation);
-                gettingCheese = false;
-                targetCheeseLocation = null;
+                isScoutingNearby = true;
             }
         }
     }
