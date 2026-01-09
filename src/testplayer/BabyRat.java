@@ -59,6 +59,7 @@ public class BabyRat extends RobotPlayer {
             case RatState.CAMPING -> { rc.setIndicatorDot(rc.getLocation(), 255, 0, 0); Camping(); }
             case RatState.ATTACKING -> Attacking();
             case RatState.BAITING -> Baiting();
+            case RatState.SCOUTING -> {}
         }
     }
 
@@ -523,19 +524,5 @@ public class BabyRat extends RobotPlayer {
             // If there are other rats already squeaking, switch back to searching
             ratStatus = RatState.SEARCHING;
         }
-    }
-
-    private static MapLocation nearestRatTrapTo(MapLocation referenceLocation) {
-        int minDist = 1000000000;
-        MapLocation closestTrapPosition = null;
-        for (MapInfo tile : nearbyTiles) {
-            MapLocation tileLocation = tile.getMapLocation();
-            int tileDist = tileLocation.distanceSquaredTo(referenceLocation);
-            if (minDist > tileDist && rc.canPlaceRatTrap(tileLocation)) {
-                minDist = tileDist;
-                closestTrapPosition = tileLocation;
-            }
-        }
-        return closestTrapPosition;
     }
 }

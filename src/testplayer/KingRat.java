@@ -240,25 +240,11 @@ public class KingRat extends RobotPlayer {
             }
         }
 
-        // if (catLocation != null) {
-        // rc.setIndicatorString("Cat spotted at " + catLocation.x + ", " +
-        // catLocation.y);
-        // }
         // Prioritize trapping over attacking
-        // System.out.print(curRound + " " + lastRoundSinceTrap + " ");
         if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
             // Lay trap fortress to anticipate nearby cat
-            int minDist = 1000000000;
-            MapLocation trapLocation = null;
-            for (MapInfo tile : nearbyTiles) {
-                MapLocation tileLocation = tile.getMapLocation();
-                int dist = catLocation.distanceSquaredTo(tileLocation);
-                if (rc.canPlaceCatTrap(tileLocation) && dist < minDist) {
-                    minDist = dist;
-                    trapLocation = tileLocation;
-                }
-            }
-            if (minDist <= maxTrapDistanceSqr && trapLocation != null) {
+            MapLocation trapLocation = nearestCatTrapTo(catLocation);
+            if (trapLocation != null) {
                 rc.placeCatTrap(trapLocation);
                 lastRoundSinceCatTrap = curRound;
             }
@@ -268,16 +254,7 @@ public class KingRat extends RobotPlayer {
         // (prioritize cats)
         if (enemyRatLocation != null && globalCheeseAmount >= ratTrapThreshold && !needCatTrap) {
             if (enemyType.isRatKingType()) {
-                int minDist = 1000000000;
-                MapLocation trapLocation = null;
-                for (MapInfo tile : rc.senseNearbyMapInfos(enemyRatLocation, 8)) {
-                    MapLocation tileLocation = tile.getMapLocation();
-                    int dist = enemyRatLocation.distanceSquaredTo(tileLocation);
-                    if (dist < minDist && rc.canPlaceRatTrap(tileLocation)) {
-                        minDist = dist;
-                        trapLocation = tileLocation;
-                    }
-                }
+                MapLocation trapLocation = nearestRatTrapTo(enemyRatLocation, 8);
                 if (trapLocation != null) {
                     rc.placeRatTrap(trapLocation);
                 }
@@ -317,8 +294,22 @@ public class KingRat extends RobotPlayer {
         } else {
             Movement.doRandomMove();
         }
-        // if (symmetry == -1 && Clock.getBytecodesLeft() >= 10000) {
-        // Symmetry.checkSymmetry();
-        // }
+    }
+
+    // Returns nearest square to cat we can build cat trap on. Return null if distance >= maxTrapDist
+    private static MapLocation nearestCatTrapTo(MapLocation referenceLocation) {
+        int minDist = 1000000000;
+        MapLocation closestTrapPosition = null;
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+            int tileDist = tileLocation.distanceSquaredTo(referenceLocation);
+            if (minDist > tileDist && rc.canPlaceCatTrap(tileLocation)) {
+                minDist = tileDist;
+                closestTrapPosition = tileLocation;
+            }
+        }
+
+        if(minDist > maxTrapDistanceSqr) closestTrapPosition = null;
+        return closestTrapPosition;
     }
 }
