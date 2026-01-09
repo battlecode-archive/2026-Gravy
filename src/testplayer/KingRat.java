@@ -1,5 +1,7 @@
 package testplayer;
 
+import java.util.Random;
+
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -19,9 +21,96 @@ public class KingRat extends RobotPlayer {
     static int ratTrapThreshold = 600; // Minimum cheese to build rat trap
     static int catTrapDelay = 3; // Minimum rounds between cat traps
 
+    public static Random rng = new Random(6767);
+
+    // Positional spawn rates to avoid spawning too many rats on one side
+    static int aboveSpawnRate = 25, belowSpawnRate = 25, leftSpawnRate = 25, rightSpawnRate = 25;
+
     static int lowHealth = 150, mediumHealth = 300;
 
+    private static int getSpawnPosition() throws GameActionException {
+        int pick = rng.nextInt(100);
+        // rc.setIndicatorString("Current pick: " + pick);
+        if (pick < aboveSpawnRate) {
+            return 0; // Above
+        } else if (pick < aboveSpawnRate + belowSpawnRate) {
+            return 1; // Below
+        } else if (pick < aboveSpawnRate + belowSpawnRate + leftSpawnRate) {
+            return 2; // Left
+        } else {
+            return 3; // Right
+        }
+    }
+
+    private static boolean checkPosition(MapLocation loc, int spawnPosition) throws GameActionException {
+        switch (spawnPosition) {
+            case 0: // Above
+                return loc.y > curLocation.y;
+            case 1: // Below
+                return loc.y < curLocation.y;
+            case 2: // Left
+                return loc.x < curLocation.x;
+            case 3: // Right
+                return loc.x > curLocation.x;
+            default:
+                return false;
+        }
+    }
+
     private static void updateThresholds() throws GameActionException {
+        rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount * 67);
+
+        // Divide the map into 9 sections and adjust spawn rates accordingly
+        if (curLocation.x < mapWidth / 3 && curLocation.y > 2 * mapHeight / 3) { // Top-left
+            aboveSpawnRate = 10;
+            leftSpawnRate = 10;
+            belowSpawnRate = 40;
+            rightSpawnRate = 40;
+        } else if (curLocation.x > 2 * mapWidth / 3 && curLocation.y > 2 * mapHeight / 3) { // Top-right
+            aboveSpawnRate = 10;
+            rightSpawnRate = 10;
+            belowSpawnRate = 40;
+            leftSpawnRate = 40;
+        } else if (curLocation.x < mapWidth / 3 && curLocation.y < mapHeight / 3) { // Bottom-left
+            belowSpawnRate = 10;
+            leftSpawnRate = 10;
+            aboveSpawnRate = 40;
+            rightSpawnRate = 40;
+        } else if (curLocation.x > 2 * mapWidth / 3 && curLocation.y < mapHeight / 3) { // Bottom-right
+            belowSpawnRate = 10;
+            rightSpawnRate = 10;
+            aboveSpawnRate = 40;
+            leftSpawnRate = 40;
+        } else if (curLocation.x < mapWidth / 3) { // Middle-left
+            leftSpawnRate = 13;
+            aboveSpawnRate = 29;
+            belowSpawnRate = 29;
+            rightSpawnRate = 29;
+        } else if (curLocation.x > 2 * mapWidth / 3) { // Middle-right
+            rightSpawnRate = 13;
+            aboveSpawnRate = 29;
+            belowSpawnRate = 29;
+            leftSpawnRate = 29;
+        } else if (curLocation.y > 2 * mapHeight / 3) { // Middle-top
+            aboveSpawnRate = 13;
+            leftSpawnRate = 29;
+            rightSpawnRate = 29;
+            belowSpawnRate = 29;
+        } else if (curLocation.y < mapHeight / 3) { // Middle-bottom
+            belowSpawnRate = 13;
+            leftSpawnRate = 29;
+            rightSpawnRate = 29;
+            aboveSpawnRate = 29;
+        } else { // Center
+            aboveSpawnRate = 25;
+            belowSpawnRate = 25;
+            leftSpawnRate = 25;
+            rightSpawnRate = 25;
+        }
+
+        // rc.setIndicatorString("Spawn rate is: " + aboveSpawnRate + ", " +
+        // belowSpawnRate + ", " + leftSpawnRate + ", " + rightSpawnRate);
+
         int health = rc.getHealth();
         if (health <= lowHealth) {
             ratTrapThreshold = 400;
@@ -32,7 +121,7 @@ public class KingRat extends RobotPlayer {
             catTrapThreshold = 350;
             catTrapDelay = 1;
         } else {
-            ratTrapThreshold = 600;
+            ratTrapThreshold = 800;
             catTrapThreshold = 400;
             catTrapDelay = 3;
         }
@@ -70,7 +159,8 @@ public class KingRat extends RobotPlayer {
         }
     }
 
-    // Currently useless function that evaluates how good a rat trap would be at a location
+    // Currently useless function that evaluates how good a rat trap would be at a
+    // location
     public static int ratTrapMacro(MapLocation trapLocation) throws GameActionException {
         if (globalCheeseAmount < ratTrapThreshold) {
             return -1;
@@ -105,12 +195,15 @@ public class KingRat extends RobotPlayer {
         boolean hasBuiltRat = false;
         UnitType enemyType = null;
 
+        int spawnPosition = getSpawnPosition();
+        // rc.setIndicatorString("Spawn position: " + spawnPosition);
+
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             // Build rat if we're rich
             // Slightly controlled reproduction because we are not animals
-            if (hasBuiltRat == false && globalCheeseAmount >= buildRatThreshold && curRound - lastRoundSinceSpawn >= 2
-                    && rc.canBuildRat(tileLocation)) {
+            if (hasBuiltRat == false && globalCheeseAmount >= buildRatThreshold
+                    && checkPosition(tileLocation, spawnPosition) && rc.canBuildRat(tileLocation)) {
                 rc.buildRat(tileLocation);
                 lastRoundSinceSpawn = curRound;
                 hasBuiltRat = true;
@@ -147,12 +240,13 @@ public class KingRat extends RobotPlayer {
             }
         }
 
-        if (catLocation != null) {
-            rc.setIndicatorString("Cat spotted at " + catLocation.x + ", " + catLocation.y);
-        }
+        // if (catLocation != null) {
+        // rc.setIndicatorString("Cat spotted at " + catLocation.x + ", " +
+        // catLocation.y);
+        // }
         // Prioritize trapping over attacking
         // System.out.print(curRound + " " + lastRoundSinceTrap + " ");
-        if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= 3) {
+        if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
             // Lay trap fortress to anticipate nearby cat
             int minDist = 1000000000;
             MapLocation trapLocation = null;
@@ -170,25 +264,35 @@ public class KingRat extends RobotPlayer {
             }
         }
 
-        // Place rat trap near enemy rat if there is one and there are no cats nearby (prioritize cats)
+        // Place rat trap near enemy rat if there is one and there are no cats nearby
+        // (prioritize cats)
         if (enemyRatLocation != null && globalCheeseAmount >= ratTrapThreshold && !needCatTrap) {
-            int radius = enemyType.isRatKingType() ? 8 : 2;
-            int minDist = 1000000000;
-            MapLocation trapLocation = null;
-            for (MapInfo tile : rc.senseNearbyMapInfos(enemyRatLocation, radius)) {
-                MapLocation tileLocation = tile.getMapLocation();
-                int dist = enemyRatLocation.distanceSquaredTo(tileLocation);
-                if (dist < minDist && rc.canPlaceRatTrap(tileLocation)) {
-                    minDist = dist;
-                    trapLocation = tileLocation;
+            if (enemyType.isRatKingType()) {
+                int minDist = 1000000000;
+                MapLocation trapLocation = null;
+                for (MapInfo tile : rc.senseNearbyMapInfos(enemyRatLocation, 8)) {
+                    MapLocation tileLocation = tile.getMapLocation();
+                    int dist = enemyRatLocation.distanceSquaredTo(tileLocation);
+                    if (dist < minDist && rc.canPlaceRatTrap(tileLocation)) {
+                        minDist = dist;
+                        trapLocation = tileLocation;
+                    }
                 }
-            }
-            if (trapLocation != null) {
-                rc.placeRatTrap(trapLocation);
+                if (trapLocation != null) {
+                    rc.placeRatTrap(trapLocation);
+                }
+            } else {
+                for (Direction dir : Direction.values()) {
+                    MapLocation trapLocation = enemyRatLocation.add(dir);
+                    if (rc.canPlaceRatTrap(trapLocation)) {
+                        rc.placeRatTrap(trapLocation);
+                        break;
+                    }
+                }
             }
         }
 
-        // rc.setIndicatorString("Current global cheese: " + globalCheeseAmount);
+        rc.setIndicatorString("Current global cheese: " + globalCheeseAmount);
 
         if (catLocation != null) {
             // Run away from cat if there is one nearby

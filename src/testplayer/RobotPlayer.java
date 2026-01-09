@@ -62,7 +62,7 @@ public class RobotPlayer {
         opponentTeam = myTeam.opponent();
 
         if (mapWidth * mapHeight <= smallMapThreshold) {
-            KingRat.buildRatThreshold = 1000;
+            KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 40;
             BabyRat.cheeseReturnThreshB = 5;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
@@ -70,7 +70,7 @@ public class RobotPlayer {
             BabyRat.cheeseReturnThreshA = 40;
             BabyRat.cheeseReturnThreshB = 5;
         } else {
-            KingRat.buildRatThreshold = 600;
+            KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 40;
             BabyRat.cheeseReturnThreshB = 5;
         }
@@ -111,11 +111,11 @@ public class RobotPlayer {
         return res;
     }
 
-    static final Random rng = new Random(6147);
+    public static Random rng = new Random(6767);
 
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
-        rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
+        // rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
         turnCount = rc.getRoundNum();
         updateGlobals();
         if (symmetry == -1) {

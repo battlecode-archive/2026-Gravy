@@ -10,11 +10,11 @@ public class BabyRat extends RobotPlayer {
 
     // Thresholds:
     public static int cheeseReturnThresh; // Amount of cheese to collect before returning to king = A + (dist to king) / B
-    public static int ratTrapThreshold = 800;
+    public static int ratTrapThreshold = 500;
     public static int cheeseReturnThreshA = 40;
     public static int cheeseReturnThreshB = 5;
     public static int baitingDistance = 36;
-    public static int minRoundsBetweenTraps = 3;
+    public static int minRoundsBetweenTraps = 1;
 
     private static RatState ratStatus = RatState.SEARCHING;
 
@@ -75,8 +75,9 @@ public class BabyRat extends RobotPlayer {
             if (!rc.canSenseRobotAtLocation(tile.getMapLocation())) {
                 continue;
             }
-            RobotInfo tileRobot = rc.senseRobotAtLocation(tile.getMapLocation());
-            if (tileRobot.getType().isCatType()) {
+            MapLocation tileLocation = tile.getMapLocation();
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
+            if (tileRobot.getType().isCatType() && tileLocation.distanceSquaredTo(rc.getLocation()) <= 16) {
                 return true;
             }
         }
@@ -143,6 +144,61 @@ public class BabyRat extends RobotPlayer {
         return null;
     }
 
+    // Try to attack and trap nearby enemy baby rats
+    private static void tryAttackingEnemyRats() throws GameActionException {
+        if (rc.getCarrying() != null && rc.canThrowRat()) {
+            rc.throwRat();
+        }
+
+        MapLocation enemyLocation = null;
+
+        curLocation = rc.getLocation();
+
+        // Try attacking any nearby enemys
+        boolean hasAttacked = false, hasThrown = false;
+
+        for (Direction dir : directions) {
+            MapLocation tileLocation = curLocation.add(dir);
+            if (!rc.canSenseRobotAtLocation(tileLocation)) {
+                continue;
+            }
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
+            if (tileRobot.getType().isBabyRatType() && tileRobot.getTeam() != myTeam) {
+                enemyLocation = tileLocation;
+                rc.setIndicatorString("I see an enemy at " + tileLocation.x + ", " + tileLocation.y);
+                if (!hasThrown) {
+                    if (rc.canCarryRat(tileLocation)) {
+                        rc.carryRat(tileLocation);
+                        if (rc.canThrowRat()) {
+                            rc.throwRat();
+                        }
+                        hasThrown = true;
+                    }
+                }
+
+                if (!hasAttacked) {
+                    if (rc.canAttack(tileLocation)) {
+                        rc.attack(tileLocation);
+                        hasAttacked = true;
+                    }
+                }
+            }
+        }
+
+
+
+        if (enemyLocation != null && allCheeseAmount >= ratTrapThreshold && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
+            for (Direction dir : directions) {
+                MapLocation trapLocation = enemyLocation.add(dir);
+                if (rc.canPlaceRatTrap(trapLocation)) {
+                    rc.placeRatTrap(trapLocation);
+                    lastRoundSinceRatTrap = curRound;
+                    break;
+                }
+            }
+        }
+    }
+
     private static MapLocation updateKingRatLocation() throws GameActionException {
         // Read king rat location from shared array
         int kingValue = readGlobalArray(3, 14);
@@ -174,6 +230,8 @@ public class BabyRat extends RobotPlayer {
         }
 
         Movement.doRandomMove();
+
+        tryAttackingEnemyRats();
 
         // Transit SEARCHING -> ?
 
@@ -218,6 +276,8 @@ public class BabyRat extends RobotPlayer {
 
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
         BugNavigator.moveTo(kingRatLocation);
+
+        tryAttackingEnemyRats();
 
         // Transit RETURNING -> ?
 
@@ -376,6 +436,8 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         } while(false);
+
+        tryAttackingEnemyRats();
         
         // Transit CAMPING -> ?
 
@@ -451,11 +513,13 @@ public class BabyRat extends RobotPlayer {
         rc.squeak(36);
         BugNavigator.moveTo(baitCatLocation);
 
+        tryAttackingEnemyRats();
+
         // Transit BAITING -> ?
         if (isEnemyKingNearby() != null) {
             ratStatus = RatState.ATTACKING; // Go attack enemy king, cat will hopefully follow us to the enemy king.
         }
-        else if (nearbySqueaks.length > 0) {
+        else if (nearbySqueaks.length > 1 || rc.getLocation().distanceSquaredTo(baitCatLocation) <= 16) {
             // If there are other rats already squeaking, switch back to searching
             ratStatus = RatState.SEARCHING;
         }
