@@ -113,7 +113,7 @@ public class KingRat extends RobotPlayer {
 
         int health = rc.getHealth();
         if (health <= lowHealth) {
-            ratTrapThreshold = 400;
+            ratTrapThreshold = 300;
             catTrapThreshold = 300;
             catTrapDelay = 0;
         } else if (health <= mediumHealth) {
@@ -259,12 +259,19 @@ public class KingRat extends RobotPlayer {
                     rc.placeRatTrap(trapLocation);
                 }
             } else {
+                int minDist = 1000000;
+                MapLocation trapLocation = null;
+                // Find the trap placement closest to the king (more optimal i guess)
                 for (Direction dir : Direction.values()) {
-                    MapLocation trapLocation = enemyRatLocation.add(dir);
-                    if (rc.canPlaceRatTrap(trapLocation)) {
-                        rc.placeRatTrap(trapLocation);
-                        break;
+                    MapLocation tileLocation = enemyRatLocation.add(dir);
+                    int dist = tileLocation.distanceSquaredTo(curLocation);
+                    if (rc.canPlaceRatTrap(tileLocation) && dist < minDist) {
+                        minDist = dist;
+                        trapLocation = tileLocation;
                     }
+                }
+                if (trapLocation != null) {
+                    rc.placeRatTrap(trapLocation);
                 }
             }
         }

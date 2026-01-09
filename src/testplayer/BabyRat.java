@@ -1,10 +1,10 @@
 package testplayer;
 
 import battlecode.common.Direction;
-import battlecode.common.Message;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
+import battlecode.common.Message;
 import battlecode.common.RobotInfo;
 
 public class BabyRat extends RobotPlayer {
@@ -29,13 +29,14 @@ public class BabyRat extends RobotPlayer {
         SCOUTING
     }
 
+    private static MapLocation targetCheeseLocation = null;
+
     // SEARCHING values
 
     // RETURNING values
 
     // CAMPING values
     private static boolean gettingCheese = false;
-    private static MapLocation targetCheeseLocation = null;
     private static MapLocation cheeseCampLocation = null;
     private static MapLocation campingPosition = null;
     private static boolean isReturningToCamp = false;
@@ -55,6 +56,7 @@ public class BabyRat extends RobotPlayer {
         // The further the rat is from the king, the more cheese it will try to collect
         // before
         cheeseReturnThresh = Math.min(cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB, 120);
+        rc.setIndicatorString("Cheese return threshold is " + cheeseReturnThresh + " Current raw cheese amount is " + rawCheeseAmount);
 
         // The functions also contain transitions
         switch (ratStatus) {
@@ -66,7 +68,8 @@ public class BabyRat extends RobotPlayer {
             }
             case RatState.ATTACKING -> Attacking();
             case RatState.BAITING -> Baiting();
-            case RatState.SCOUTING -> {}
+            case RatState.SCOUTING -> {
+            }
         }
     }
 
@@ -93,10 +96,11 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation isEnemyKingNearby() throws GameActionException {
-        if(nearbySqueaks.length > 0){
-            for(Message msg : nearbySqueaks){
-                if(FoundEnemyKing || comingToEnemyKing) break;
-                if(msg.getBytes() == 67){
+        if (nearbySqueaks.length > 0) {
+            for (Message msg : nearbySqueaks) {
+                if (FoundEnemyKing || comingToEnemyKing)
+                    break;
+                if (msg.getBytes() == 67) {
                     BugNavigator.moveTo(msg.getSource());
                     comingToEnemyKing = true;
                     break;
@@ -209,7 +213,7 @@ public class BabyRat extends RobotPlayer {
         }
 
         if (closestEnemyLocation != null) {
-            rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ", " + closestEnemyLocation.y);
+            // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ", " + closestEnemyLocation.y);
             Direction enemyDirection = enemyInfo.getDirection();
 
             // Prioritize throwing over trapping
@@ -229,8 +233,8 @@ public class BabyRat extends RobotPlayer {
                             break;
                         }
                     }
-                    rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ", "
-                            + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
+                    // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ", "
+                    //         + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
                     rc.move(moveDirection);
                 } else {
                     if (isWithinSight(curLocation, closestEnemyLocation, enemyDirection)) {
@@ -289,14 +293,32 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Searching() throws GameActionException {
+
+        // If there is no cheese at target anymore, reset targetCheeseLocation
+        if (targetCheeseLocation != null) {
+            if (rc.canSenseLocation(targetCheeseLocation)) {
+                MapInfo tileInfo = rc.senseMapInfo(targetCheeseLocation);
+                if (tileInfo.getCheeseAmount() == 0) {
+                    targetCheeseLocation = null;
+                }
+            } 
+        }
+
+        // Pick up cheese at targetCheeseLocation and reset to null
+        if (targetCheeseLocation != null && rc.canPickUpCheese(targetCheeseLocation)) {
+            rc.pickUpCheese(targetCheeseLocation);
+            targetCheeseLocation = null;
+        }
+
         // Look for cheese mines to camp at
         for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
             if (tile.hasCheeseMine()) {
-                campingPosition = findCampPosition(tile.getMapLocation());
+                campingPosition = findCampPosition(tileLocation);
                 if (campingPosition != null) {
                     gettingCheese = false;
                     isReturningToCamp = true;
-                    cheeseCampLocation = tile.getMapLocation();
+                    cheeseCampLocation = tileLocation;
                     targetCheeseLocation = null;
                     scoutingTurns = 0;
                     isScoutingNearby = false;
@@ -304,15 +326,21 @@ public class BabyRat extends RobotPlayer {
                 }
             }
             if (tile.getCheeseAmount() > 0) {
-                if (rc.canPickUpCheese(tile.getMapLocation())) {
-                    rc.pickUpCheese(tile.getMapLocation());
+                if (rc.canPickUpCheese(tileLocation)) {
+                    rc.pickUpCheese(tileLocation);
+                } else if (targetCheeseLocation == null) {
+                    targetCheeseLocation = tileLocation;
                 }
             }
         }
 
         tryAttackingEnemyRats();
 
-        Movement.doRandomMove();
+        if (targetCheeseLocation == null) {
+            Movement.doRandomMove();
+        } else {
+            BugNavigator.moveTo(targetCheeseLocation, true);
+        }
 
         // Transit SEARCHING -> ?
 
