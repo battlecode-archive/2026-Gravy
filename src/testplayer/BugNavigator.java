@@ -13,6 +13,10 @@ public class BugNavigator extends RobotPlayer {
     private static boolean side;
 
     public static void moveTo(MapLocation target) throws GameActionException {
+        moveTo(target, false);
+    }
+
+    public static void moveTo(MapLocation target, boolean breakDirt) throws GameActionException {
         if (!rc.isMovementReady())
             return;
         if (rc.getLocation().equals(target))
@@ -33,9 +37,11 @@ public class BugNavigator extends RobotPlayer {
         if (!tracing) {
             Direction dir = dirTo(target);
             if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
-                moveWithTurn(dir);
-                minDistanceToTarget = distance(loc, target);
-
+                moveWithTurn(dir, breakDirt);
+                return;
+            }
+            if (rc.canRemoveDirt(rc.getLocation().add(dir)) && breakDirt){
+                moveWithTurn(dir, breakDirt);
                 return;
             }
             tracing = true;
@@ -68,7 +74,7 @@ public class BugNavigator extends RobotPlayer {
             tracingDir = tracingDir.rotateLeft();
             for (int i = 0; i < 8; i++) {
                 if (rc.canMove(tracingDir) && rc.onTheMap(loc.add(tracingDir))) {
-                    moveWithTurn(tracingDir);
+                    moveWithTurn(tracingDir, false);
                     return;
                 }
                 tracingDir = tracingDir.rotateRight();
@@ -80,7 +86,7 @@ public class BugNavigator extends RobotPlayer {
             tracingDir = tracingDir.rotateRight();
             for (int i = 0; i < 8; i++) {
                 if (rc.canMove(tracingDir) && rc.onTheMap(loc.add(tracingDir))) {
-                    moveWithTurn(tracingDir);
+                    moveWithTurn(tracingDir, false);
                     return;
                 }
                 tracingDir = tracingDir.rotateLeft();
@@ -114,10 +120,11 @@ public class BugNavigator extends RobotPlayer {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     }
 
-    private static void moveWithTurn(Direction dir) throws GameActionException {
-        if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
+    private static void moveWithTurn(Direction dir, boolean breakDirt) throws GameActionException {
+        if (dir == Direction.CENTER) return;
+        if (rc.onTheMap(rc.getLocation().add(dir))) {
             if (rc.canTurn()) rc.turn(dir);
-            rc.move(dir);
+            move(dir, breakDirt);
         }
         if (distance(rc.getLocation(), currentTarget) < minDistanceToTarget) {
             minDistanceToTarget = distance(rc.getLocation(), currentTarget);

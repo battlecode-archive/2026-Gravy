@@ -98,7 +98,7 @@ public class Movement extends RobotPlayer {
     }
 
     public static void doRandomMove() throws GameActionException {
-        doRandomMove(false);
+        doRandomMove(true);
     }
 
     private static void moveWithTurn(Direction dir, boolean breakDirt) throws GameActionException {
