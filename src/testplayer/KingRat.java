@@ -20,6 +20,7 @@ public class KingRat extends RobotPlayer {
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
     static int ratTrapThreshold = 600; // Minimum cheese to build rat trap
     static int catTrapDelay = 3; // Minimum rounds between cat traps
+    static int ratCostCap = 60;
 
     public static Random rng = new Random(6767);
 
@@ -203,7 +204,7 @@ public class KingRat extends RobotPlayer {
             // Build rat if we're rich
             // Slightly controlled reproduction because we are not animals
             if (hasBuiltRat == false && globalCheeseAmount >= buildRatThreshold
-                    && checkPosition(tileLocation, spawnPosition) && rc.canBuildRat(tileLocation)) {
+                    && checkPosition(tileLocation, spawnPosition) && rc.canBuildRat(tileLocation) && rc.getCurrentRatCost() <= ratCostCap) {
                 rc.buildRat(tileLocation);
                 lastRoundSinceSpawn = curRound;
                 hasBuiltRat = true;
