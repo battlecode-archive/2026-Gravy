@@ -102,7 +102,7 @@ public class BabyRat extends RobotPlayer {
                     if(msg.getBytes() == 67){
                         MapLocation callerPos = msg.getSource();
                         Direction toCaller = curLocation.directionTo(callerPos);
-                        if(rc.canTurn(toCaller)) rc.turn(toCaller);
+                        if(rc.canTurn()) rc.turn(toCaller);
                         if(rc.canMove(toCaller)) rc.move(toCaller);
                         comingToEnemyKing = true;
                         break;
