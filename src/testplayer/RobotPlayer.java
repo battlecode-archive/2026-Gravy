@@ -113,6 +113,17 @@ public class RobotPlayer {
         return res;
     }
 
+    public static void move(Direction dir) throws GameActionException {
+        move(dir, false);
+    }
+
+    public static void move(Direction dir, boolean breakDirt) throws GameActionException {
+        if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
+            rc.removeDirt(curLocation.add(dir));
+        }
+        if (rc.canMove(dir)) rc.move(dir);
+    }
+
     // Return location of nearest rat trap possible.
     public static MapLocation nearestRatTrapTo(MapLocation referenceLocation) {
         int minDist = 1000000000;
