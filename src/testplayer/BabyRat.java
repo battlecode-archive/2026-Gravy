@@ -90,15 +90,21 @@ public class BabyRat extends RobotPlayer {
 
     private static MapLocation isEnemyKingNearby() throws GameActionException {
         if(nearbySqueaks.length > 0){
-            for(Message msg : nearbySqueaks){
-                if(FoundEnemyKing || comingToEnemyKing) break;
-                if(msg.getBytes() == 67){
-                    BugNavigator.moveTo(msg.getSource());
-                    comingToEnemyKing = true;
-                    break;
+            if(!FoundEnemyKing){
+                for(Message msg : nearbySqueaks){
+                    if(msg.getBytes() == 67){
+                        MapLocation callerPos = msg.getSource();
+                        Direction toCaller = curLocation.directionTo(callerPos);
+                        if(rc.canTurn(toCaller)) rc.turn(toCaller);
+                        if(rc.canMove(toCaller)) rc.move(toCaller);
+                        comingToEnemyKing = true;
+                        break;
+                    }
                 }
             }
         }
+        int minDist = 1000000;
+        MapLocation nearestKing = null;
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             if (!rc.canSenseRobotAtLocation(tileLocation)) {
@@ -106,12 +112,16 @@ public class BabyRat extends RobotPlayer {
             }
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             if (tileRobot.getType().isRatKingType() && tileRobot.getTeam() != myTeam) {
+                int dist = tileLocation.distanceSquaredTo(curLocation);
+                if(dist < minDist){
+                    minDist = dist;
+                    nearestKing = tileLocation;
+                }
                 FoundEnemyKing = true;
                 comingToEnemyKing = false;
-                return tileLocation;
             }
         }
-        return null;
+        return nearestKing;
     }
 
     private static MapLocation findCampPosition(MapLocation cheeseMineLocation) throws GameActionException {
@@ -489,6 +499,7 @@ public class BabyRat extends RobotPlayer {
             if (closestTrapPosition != null) {
                 rc.placeRatTrap(closestTrapPosition);
                 lastRoundSinceRatTrap = curRound;
+                rc.squeak(67);
             }
         }
 
@@ -497,7 +508,7 @@ public class BabyRat extends RobotPlayer {
             BugNavigator.moveTo(enemyKingLocation);
         }
         if (rc.canTurn())
-            rc.turn(rc.getLocation().directionTo(enemyKingLocation));
+            rc.turn(curLocation.directionTo(enemyKingLocation));
 
         // If can attack enemy king rat, do so
         if (rc.canAttack(enemyKingLocation)) {
