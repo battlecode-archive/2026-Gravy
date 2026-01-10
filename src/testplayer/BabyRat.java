@@ -706,29 +706,6 @@ public class BabyRat extends RobotPlayer {
         rc.squeak(36);
 
         boolean catGotBoredAndRanAway = true;
-
-        // if (!hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak) {
-        //     turnsCatDidNotGetRizzedAndILostAllMyAura++;
-        //     for (MapInfo tile : nearbyTiles) {
-        //         if (!rc.canSenseRobotAtLocation(tile.getMapLocation())) {
-        //             continue;
-        //         }
-        //         MapLocation tileLocation = tile.getMapLocation();
-        //         RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
-        //         if (tileRobot.getType().isCatType() && tileLocation.distanceSquaredTo(rc.getLocation()) <= 16) {
-        //             catGotBoredAndRanAway = false;
-        //             if (isWithinSight(rc.getLocation(), tileLocation, tileRobot.getDirection())) {
-        //                 hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = true;
-        //                 turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
-        //             }
-        //         }
-        //     }
-        // }
-
-        // if (hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak) {
-        //     BugNavigator.moveTo(baitCatLocation);
-        // }
-
         BugNavigator.moveTo(baitCatLocation);
 
         // Transit BAITING -> ?
@@ -736,8 +713,15 @@ public class BabyRat extends RobotPlayer {
             ratStatus = RatState.ATTACKING; // Go attack enemy king, cat will hopefully follow us to the enemy king.
         } else if (nearbySqueaks.length > 1 || rc.getLocation().distanceSquaredTo(baitCatLocation) <= 16
                 || turnsCatDidNotGetRizzedAndILostAllMyAura >= 5 || catGotBoredAndRanAway) {
+                    
             // If there are other rats already squeaking, switch back to searching
-            ratStatus = RatState.SEARCHING;
+            int minId = 1_000_000_000;
+            for (Message message : nearbySqueaks) {
+                if (message.getSenderID() < minId) minId = message.getSenderID();
+            }
+
+            // We leave only the rat with minimum id to bait
+            if (rc.getID() != minId) ratStatus = RatState.SEARCHING;
         }
     }
 }
