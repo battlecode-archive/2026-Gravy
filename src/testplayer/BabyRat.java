@@ -12,11 +12,11 @@ public class BabyRat extends RobotPlayer {
     // Thresholds:
     public static int cheeseReturnThresh; // Amount of cheese to collect before returning to king = A + (dist to king) /
                                           // B
-    public static int ratTrapThreshold = 700;
+    public static int ratTrapThreshold = 800;
     public static int cheeseReturnThreshA = 40;
     public static int cheeseReturnThreshB = 5;
     public static int baitingDistance = 36;
-    public static int minRoundsBetweenTraps = 1;
+    public static int minRoundsBetweenTraps = 2;
 
     private static RatState ratStatus = RatState.SEARCHING;
 
@@ -204,7 +204,6 @@ public class BabyRat extends RobotPlayer {
         MapLocation closestEnemyLocation = null;
         RobotInfo enemyInfo = null;
         int minDist = 1000000;
-        MapLocation kingLocation = updateKingRatLocation();
 
         curLocation = rc.getLocation();
 
@@ -275,6 +274,11 @@ public class BabyRat extends RobotPlayer {
 
             // Try attacking & throwing if enemy rat is close
             curLocation = rc.getLocation();
+            if (!rc.canSenseLocation(closestEnemyLocation)) {
+                if (rc.canTurn()) {
+                    rc.turn(curLocation.directionTo(closestEnemyLocation));
+                }
+            }
 
             if (curLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
                 if (rc.canCarryRat(closestEnemyLocation)) {
@@ -391,7 +395,7 @@ public class BabyRat extends RobotPlayer {
         }
 
         Direction toKingRat = rc.getLocation().directionTo(kingRatLocation);
-        if (rc.canTurn())
+        if (rc.getDirection() != toKingRat && rc.canTurn())
             rc.turn(toKingRat);
 
         boolean transferedCheese = false;
@@ -422,7 +426,7 @@ public class BabyRat extends RobotPlayer {
         }
         // Transfered, or cannot find king rat location (lmao get orphaned), switch back
         // to searching
-        else if (transferedCheese || kingRatLocation == null)
+        else if (transferedCheese || kingRatLocation == null || rc.getRawCheese() == 0)
             ratStatus = RatState.SEARCHING;
         // Only -> SEARCHING for SEARCHING has transitions to all other states with the
         // proper conditions

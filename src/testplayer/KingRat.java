@@ -21,6 +21,8 @@ public class KingRat extends RobotPlayer {
     static int ratTrapThreshold = 600; // Minimum cheese to build rat trap
     static int catTrapDelay = 3; // Minimum rounds between cat traps
     static int ratCostCap = 60;
+    static int lowRatNumber = 30;
+    static int midRatNumber = 60;
 
     public static Random rng = new Random(6767);
 
@@ -109,6 +111,25 @@ public class KingRat extends RobotPlayer {
             rightSpawnRate = 25;
         }
 
+        // Build more mid-game to explode
+        if (curRound > earlyGameThresh) {
+            buildRatThreshold = 750;
+            ratCostCap = 150;
+        } 
+
+        int ratCost = rc.getCurrentRatCost();
+        if (ratCost <= lowRatNumber) {
+            buildRatThreshold = Math.min(buildRatThreshold, 400);
+        } else if (ratCost <= midRatNumber) {
+            // if (curRound <= earlyGameThresh)
+            //     buildRatThreshold = Math.min(buildRatThreshold, 800);
+            // else 
+            //     buildRatThreshold = Math.min(buildRatThreshold, 600);
+            buildRatThreshold = Math.min(buildRatThreshold, 600);
+        } else {
+            buildRatThreshold = Math.min(buildRatThreshold, 800);
+        }
+
         // rc.setIndicatorString("Spawn rate is: " + aboveSpawnRate + ", " +
         // belowSpawnRate + ", " + leftSpawnRate + ", " + rightSpawnRate);
 
@@ -122,7 +143,7 @@ public class KingRat extends RobotPlayer {
             catTrapThreshold = 350;
             catTrapDelay = 1;
         } else {
-            ratTrapThreshold = 800;
+            ratTrapThreshold = 700;
             catTrapThreshold = 400;
             catTrapDelay = 3;
         }
@@ -198,6 +219,7 @@ public class KingRat extends RobotPlayer {
 
         int spawnPosition = getSpawnPosition();
         // rc.setIndicatorString("Spawn position: " + spawnPosition);
+        rc.setIndicatorString("buildRatThreshold = " + buildRatThreshold + ", ratCostCap = " + ratCostCap + ", global cheese = " + globalCheeseAmount + ", current rat cost = " + rc.getCurrentRatCost());
 
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
@@ -205,6 +227,7 @@ public class KingRat extends RobotPlayer {
             // Slightly controlled reproduction because we are not animals
             if (hasBuiltRat == false && globalCheeseAmount >= buildRatThreshold
                     && checkPosition(tileLocation, spawnPosition) && rc.canBuildRat(tileLocation) && rc.getCurrentRatCost() <= ratCostCap) {
+                rc.setIndicatorString("I am trying to build rat at " + tileLocation.x + ", " + tileLocation.y + " Current money is " + globalCheeseAmount);
                 rc.buildRat(tileLocation);
                 lastRoundSinceSpawn = curRound;
                 hasBuiltRat = true;
@@ -277,7 +300,7 @@ public class KingRat extends RobotPlayer {
             }
         }
 
-        rc.setIndicatorString("Current global cheese: " + globalCheeseAmount);
+        // rc.setIndicatorString("Current global cheese: " + globalCheeseAmount);
 
         if (catLocation != null) {
             // Run away from cat if there is one nearby
@@ -298,9 +321,13 @@ public class KingRat extends RobotPlayer {
                 rc.move(toEnemyRat.rotateLeft());
             } else if (rc.canMove(toEnemyRat.rotateRight())) {
                 rc.move(toEnemyRat.rotateRight());
+            } else if (rc.canMove(toEnemyRat.rotateLeft().rotateLeft())) {
+                rc.move(toEnemyRat.rotateLeft().rotateLeft());
+            } else if (rc.canMove(toEnemyRat.rotateRight().rotateRight())) {
+                rc.move(toEnemyRat.rotateRight().rotateRight());
             }
         } else {
-            Movement.doRandomMove();
+            // Movement.doRandomMove();
         }
     }
 

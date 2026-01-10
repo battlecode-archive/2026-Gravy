@@ -31,6 +31,8 @@ public class RobotPlayer {
     public static int smallMapThreshold = 1200;
     public static int mediumMapThreshold = 2000;
     public static int largeMapThreshold = 3600;
+    static int earlyGameThresh = 150;
+    static int midGameThresh = 350;
 
     public static boolean coopStatus;
     public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, allCheeseAmount, curRound;
@@ -66,15 +68,15 @@ public class RobotPlayer {
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 5;
-            BabyRat.cheeseReturnThreshB = 5;
+            BabyRat.cheeseReturnThreshB = 8;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 5;
-            BabyRat.cheeseReturnThreshB = 5;
+            BabyRat.cheeseReturnThreshB = 8;
         } else {
             KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 5;
-            BabyRat.cheeseReturnThreshB = 5;
+            BabyRat.cheeseReturnThreshB = 8;
         }
     }
 
