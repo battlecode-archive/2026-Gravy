@@ -69,14 +69,17 @@ public class RobotPlayer {
             KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
+            BabyRat.campTrapRadiusSqr = 35;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
+            BabyRat.campTrapRadiusSqr = 70;
         } else {
             KingRat.buildRatThreshold = 800;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
+            BabyRat.campTrapRadiusSqr = 115;
         }
     }
 
