@@ -12,7 +12,7 @@ import battlecode.common.UnitType;
 
 public class KingRat extends RobotPlayer {
 
-    static int buildRatThreshold = 900; // Amount of cheese that building a rat is acceptable
+    static int buildRatThreshold = 1100; // Amount of cheese that building a rat is acceptable
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
     static int catTrapThreshold = 400; // If sense cat and cheese >= this, spam cat traps
     static int maxTrapDistanceSqr = 4; // Will only place trap at place that's within this distance from cat
@@ -116,9 +116,9 @@ public class KingRat extends RobotPlayer {
         // Build more mid-game to explode
         if (midGameThresh > curRound && curRound > earlyGameThresh) {
             buildRatThreshold = 750;
-            ratCostCap = 150;
+            ratCostCap = 100;
         } else if (curRound > midGameThresh) {
-            ratCostCap = 1000;
+            ratCostCap = 150;
         }
 
         int ratCost = rc.getCurrentRatCost();
@@ -211,6 +211,26 @@ public class KingRat extends RobotPlayer {
         return trapValue;
     }
 
+    public static void blockCatWithDirt(MapLocation catLocation) throws GameActionException {
+        if (catLocation == null) return;
+
+        MapLocation optimalLocation = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (MapInfo tile : nearbyTiles){
+            int dist = curLocation.distanceSquaredTo(tile.getMapLocation());
+            if (dist < 4 || dist > 8) continue;
+            if (!rc.canPlaceDirt(tile.getMapLocation())) continue;
+            dist = curLocation.distanceSquaredTo(tile.getMapLocation()) + catLocation.distanceSquaredTo(tile.getMapLocation());
+            if (dist < bestDist){
+                bestDist = dist;
+                optimalLocation = tile.getMapLocation();
+            }
+        }
+        if (optimalLocation == null) return;
+        rc.setIndicatorDot(optimalLocation, 255, 0, 0);
+        rc.placeDirt(optimalLocation);
+    }
+
     public static void run() throws GameActionException {
         updateThresholds();
 
@@ -296,10 +316,12 @@ public class KingRat extends RobotPlayer {
         // Place rat trap near enemy rat if there is one and there are no cats nearby
         handleEnemy(enemyRatLocation, enemyType);
 
+        blockCatWithDirt(catLocation);
+
         // Finally, handle movement
         handleMovement(catLocation, enemyRatLocation);
         
-        // rc.setIndicatorString("Current global cheese: " + rc.getGlobalCheese());
+        rc.setIndicatorString("Current global cheese: " + rc.getGlobalCheese());
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation) throws GameActionException {
