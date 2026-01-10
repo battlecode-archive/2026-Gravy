@@ -17,6 +17,7 @@ public class BugNavigator extends RobotPlayer {
     }
 
     public static void moveTo(MapLocation target, boolean breakDirt) throws GameActionException {
+        rc.setIndicatorString("Is moving to " + target.x + ", " + target.y);
         if (!rc.isMovementReady())
             return;
         rc.setIndicatorDot(target, 0, 0, 255);
