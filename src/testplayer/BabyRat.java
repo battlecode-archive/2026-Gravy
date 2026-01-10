@@ -108,7 +108,7 @@ public class BabyRat extends RobotPlayer {
                         if (rc.canTurn())
                             rc.turn(toCaller);
                         if (rc.canMove(toCaller))
-                            rc.move(toCaller);
+                            move(toCaller);
                         comingToEnemyKing = true;
                         break;
                     }
@@ -268,7 +268,7 @@ public class BabyRat extends RobotPlayer {
                     // "
                     // + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
                     if (rc.canMove(moveDirection))
-                        rc.move(moveDirection);
+                        move(moveDirection);
                 } else {
                     if (isWithinSight(curLocation, closestEnemyLocation, enemyDirection)) {
                         Direction moveDirection = null;
@@ -284,7 +284,7 @@ public class BabyRat extends RobotPlayer {
                             // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ",
                             // "
                             // + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
-                            rc.move(moveDirection);
+                            move(moveDirection);
                         }
                     }
                 }
@@ -389,7 +389,7 @@ public class BabyRat extends RobotPlayer {
         // Transit SEARCHING -> ?
 
         // Bait cat away from king
-        if (true == false && isCatNearby() && distanceToKing() >= baitingDistance) {
+        if (isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING;
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
@@ -443,7 +443,7 @@ public class BabyRat extends RobotPlayer {
         // Transit RETURNING -> ?
 
         // DO NOT BAIT CAT OVER TO OUR HOME
-        if (true == false && isCatNearby() && distanceToKing() >= baitingDistance) {
+        if (isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING;
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
@@ -618,7 +618,7 @@ public class BabyRat extends RobotPlayer {
         // Transit CAMPING -> ?
 
         // We have some better things to do than camping
-        if (true == false && isCatNearby() && distanceToKing() >= baitingDistance) {
+        if (isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING; // Cat baiting over camping
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;

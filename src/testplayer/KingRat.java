@@ -20,9 +20,11 @@ public class KingRat extends RobotPlayer {
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
     static int ratTrapThreshold = 600; // Minimum cheese to build rat trap
     static int catTrapDelay = 3; // Minimum rounds between cat traps
-    static int ratCostCap = 40;
+    static int ratCostCap = 30; // Maximum rat cost (early game)
     static int lowRatNumber = 30;
     static int midRatNumber = 60;
+    static int catTrapsPlaced = 0;
+    static Direction curCatTrapDirection = Direction.NORTH;
 
     public static Random rng = new Random(6767);
 
@@ -112,10 +114,12 @@ public class KingRat extends RobotPlayer {
         }
 
         // Build more mid-game to explode
-        if (curRound > earlyGameThresh) {
+        if (midGameThresh > curRound && curRound > earlyGameThresh) {
             buildRatThreshold = 750;
             ratCostCap = 150;
-        } 
+        } else if (curRound > midGameThresh) {
+            ratCostCap = 1000;
+        }
 
         int ratCost = rc.getCurrentRatCost();
         if (ratCost <= lowRatNumber) {
@@ -262,7 +266,7 @@ public class KingRat extends RobotPlayer {
         }
 
         // Prioritize trapping over attacking
-        if (needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
+        if (coopStatus == true && needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
             // Lay trap fortress to anticipate nearby cat
             MapLocation trapLocation = nearestCatTrapTo(catLocation);
             if (trapLocation != null) {
@@ -271,11 +275,31 @@ public class KingRat extends RobotPlayer {
             }
         }
 
+        // Try placing cat traps around rat king to defend 
+        if (coopStatus == true && catTrapsPlaced < 16) {
+            MapLocation trapLocation1 = curLocation.add(curCatTrapDirection).add(curCatTrapDirection);
+            
+            rc.setIndicatorString("Trying trap location " + trapLocation1.x + ", " + trapLocation1.y + " Current direction is " + curCatTrapDirection);
+            if (rc.canPlaceCatTrap(trapLocation1)) {
+                rc.placeCatTrap(trapLocation1);
+                catTrapsPlaced++;
+            } else {
+                MapLocation trapLocation2 = trapLocation1.add(curCatTrapDirection);
+                if (rc.canPlaceCatTrap(trapLocation2)) {
+                    rc.placeCatTrap(trapLocation2);
+                    catTrapsPlaced++;
+                }
+            }
+            curCatTrapDirection = curCatTrapDirection.rotateLeft();
+        }
+
         // Place rat trap near enemy rat if there is one and there are no cats nearby
         handleEnemy(enemyRatLocation, enemyType);
 
         // Finally, handle movement
         handleMovement(catLocation, enemyRatLocation);
+        
+        // rc.setIndicatorString("Current global cheese: " + rc.getGlobalCheese());
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation) throws GameActionException {
@@ -283,25 +307,25 @@ public class KingRat extends RobotPlayer {
             // Run away from cat if there is one nearby
             Direction oppToCat = rc.getLocation().directionTo(catLocation).opposite();
             if (rc.canMove(oppToCat)) {
-                rc.move(oppToCat);
+                move(oppToCat);
             } else if (rc.canMove(oppToCat.rotateLeft())) {
-                rc.move(oppToCat.rotateLeft());
+                move(oppToCat.rotateLeft());
             } else if (rc.canMove(oppToCat.rotateRight())) {
-                rc.move(oppToCat.rotateRight());
+                move(oppToCat.rotateRight());
             }
         } else if (enemyRatLocation != null) {
             // Move towards enemy rat if there is one nearby
             Direction toEnemyRat = rc.getLocation().directionTo(enemyRatLocation).opposite();
             if (rc.canMove(toEnemyRat)) {
-                rc.move(toEnemyRat);
+                move(toEnemyRat);
             } else if (rc.canMove(toEnemyRat.rotateLeft())) {
-                rc.move(toEnemyRat.rotateLeft());
+                move(toEnemyRat.rotateLeft());
             } else if (rc.canMove(toEnemyRat.rotateRight())) {
-                rc.move(toEnemyRat.rotateRight());
+                move(toEnemyRat.rotateRight());
             } else if (rc.canMove(toEnemyRat.rotateLeft().rotateLeft())) {
-                rc.move(toEnemyRat.rotateLeft().rotateLeft());
+                move(toEnemyRat.rotateLeft().rotateLeft());
             } else if (rc.canMove(toEnemyRat.rotateRight().rotateRight())) {
-                rc.move(toEnemyRat.rotateRight().rotateRight());
+                move(toEnemyRat.rotateRight().rotateRight());
             }
         } else {
             // Movement.doRandomMove();
