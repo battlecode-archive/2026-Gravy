@@ -218,8 +218,6 @@ public class KingRat extends RobotPlayer {
         UnitType enemyType = null;
 
         int spawnPosition = getSpawnPosition();
-        // rc.setIndicatorString("Spawn position: " + spawnPosition);
-        rc.setIndicatorString("buildRatThreshold = " + buildRatThreshold + ", ratCostCap = " + ratCostCap + ", global cheese = " + globalCheeseAmount + ", current rat cost = " + rc.getCurrentRatCost());
 
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
@@ -227,7 +225,6 @@ public class KingRat extends RobotPlayer {
             // Slightly controlled reproduction because we are not animals
             if (hasBuiltRat == false && globalCheeseAmount >= buildRatThreshold
                     && checkPosition(tileLocation, spawnPosition) && rc.canBuildRat(tileLocation) && rc.getCurrentRatCost() <= ratCostCap) {
-                rc.setIndicatorString("I am trying to build rat at " + tileLocation.x + ", " + tileLocation.y + " Current money is " + globalCheeseAmount);
                 rc.buildRat(tileLocation);
                 lastRoundSinceSpawn = curRound;
                 hasBuiltRat = true;
@@ -275,33 +272,13 @@ public class KingRat extends RobotPlayer {
         }
 
         // Place rat trap near enemy rat if there is one and there are no cats nearby
-        // (prioritize cats)
-        if (enemyRatLocation != null && globalCheeseAmount >= ratTrapThreshold && !needCatTrap) {
-            if (enemyType.isRatKingType()) {
-                MapLocation trapLocation = nearestRatTrapTo(enemyRatLocation, 8);
-                if (trapLocation != null) {
-                    rc.placeRatTrap(trapLocation);
-                }
-            } else {
-                int minDist = 1000000;
-                MapLocation trapLocation = null;
-                // Find the trap placement closest to the king (more optimal i guess)
-                for (Direction dir : Direction.values()) {
-                    MapLocation tileLocation = enemyRatLocation.add(dir);
-                    int dist = tileLocation.distanceSquaredTo(curLocation);
-                    if (rc.canPlaceRatTrap(tileLocation) && dist < minDist) {
-                        minDist = dist;
-                        trapLocation = tileLocation;
-                    }
-                }
-                if (trapLocation != null) {
-                    rc.placeRatTrap(trapLocation);
-                }
-            }
-        }
+        handleEnemy(enemyRatLocation, enemyType);
 
-        // rc.setIndicatorString("Current global cheese: " + globalCheeseAmount);
+        // Finally, handle movement
+        handleMovement(catLocation, enemyRatLocation);
+    }
 
+    private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation) throws GameActionException {
         if (catLocation != null) {
             // Run away from cat if there is one nearby
             Direction oppToCat = rc.getLocation().directionTo(catLocation).opposite();
@@ -329,6 +306,43 @@ public class KingRat extends RobotPlayer {
         } else {
             // Movement.doRandomMove();
         }
+    }
+
+    private static void handleEnemy(MapLocation enemyRatLocation, UnitType enemyType) throws GameActionException {
+        if (enemyRatLocation == null) return;
+
+        boolean placedTrap = false;
+        if (globalCheeseAmount >= ratTrapThreshold) {
+            // Try to place trap
+            if (enemyType.isRatKingType()) {
+                MapLocation trapLocation = nearestRatTrapTo(enemyRatLocation, 8);
+                if (trapLocation != null) {
+                    rc.placeRatTrap(trapLocation);
+                    placedTrap = true;
+                }
+            } else {
+                int minDist = 1000000;
+                MapLocation trapLocation = null;
+                // Find the trap placement closest to the king (more optimal i guess)
+                for (Direction dir : Direction.values()) {
+                    MapLocation tileLocation = enemyRatLocation.add(dir);
+                    int dist = tileLocation.distanceSquaredTo(curLocation);
+                    if (rc.canPlaceRatTrap(tileLocation) && dist < minDist) {
+                        minDist = dist;
+                        trapLocation = tileLocation;
+                    }
+                }
+                if (trapLocation != null) {
+                    rc.placeRatTrap(trapLocation);
+                    placedTrap = true;
+                }
+            }
+        }
+
+        // Placed trap, can't do anything else
+        if (placedTrap) return;
+        // Try to attack instead
+        if (rc.canAttack(enemyRatLocation)) rc.attack(enemyRatLocation);
     }
 
     // Returns nearest square to cat we can build cat trap on. Return null if distance >= maxTrapDist
