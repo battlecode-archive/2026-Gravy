@@ -329,25 +329,25 @@ public class KingRat extends RobotPlayer {
             // Run away from cat if there is one nearby
             Direction oppToCat = rc.getLocation().directionTo(catLocation).opposite();
             if (rc.canMove(oppToCat)) {
-                move(oppToCat);
+                move(oppToCat, true);
             } else if (rc.canMove(oppToCat.rotateLeft())) {
-                move(oppToCat.rotateLeft());
+                move(oppToCat.rotateLeft(), true);
             } else if (rc.canMove(oppToCat.rotateRight())) {
-                move(oppToCat.rotateRight());
+                move(oppToCat.rotateRight(), true);
             }
         } else if (enemyRatLocation != null) {
             // Move towards enemy rat if there is one nearby
             Direction toEnemyRat = rc.getLocation().directionTo(enemyRatLocation).opposite();
             if (rc.canMove(toEnemyRat)) {
-                move(toEnemyRat);
+                move(toEnemyRat, true);
             } else if (rc.canMove(toEnemyRat.rotateLeft())) {
-                move(toEnemyRat.rotateLeft());
+                move(toEnemyRat.rotateLeft(), true);
             } else if (rc.canMove(toEnemyRat.rotateRight())) {
-                move(toEnemyRat.rotateRight());
+                move(toEnemyRat.rotateRight(), true);
             } else if (rc.canMove(toEnemyRat.rotateLeft().rotateLeft())) {
-                move(toEnemyRat.rotateLeft().rotateLeft());
+                move(toEnemyRat.rotateLeft().rotateLeft(), true);
             } else if (rc.canMove(toEnemyRat.rotateRight().rotateRight())) {
-                move(toEnemyRat.rotateRight().rotateRight());
+                move(toEnemyRat.rotateRight().rotateRight(), true);
             }
         } else {
             // Movement.doRandomMove();

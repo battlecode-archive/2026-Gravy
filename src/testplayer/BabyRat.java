@@ -311,7 +311,8 @@ public class BabyRat extends RobotPlayer {
                     if (rc.canThrowRat() && !isAllyWithinThrowingRange())
                         rc.throwRat();
                 } else {
-                    rc.attack(closestEnemyLocation);
+                    if (rc.canAttack(closestEnemyLocation))
+                        rc.attack(closestEnemyLocation);
                 }
             }
 
@@ -383,7 +384,8 @@ public class BabyRat extends RobotPlayer {
         tryAttackingEnemyRats();
 
         if (targetCheeseLocation == null) {
-            Movement.doRandomMove();
+            boolean breakDirt = (rc.getDirt() < 30 && globalCheeseAmount > 1000);
+            Movement.doRandomMove(breakDirt);
         } else {
             BugNavigator.moveTo(targetCheeseLocation, true);
         }
@@ -527,7 +529,7 @@ public class BabyRat extends RobotPlayer {
                         }
                     }
 
-                    BugNavigator.moveTo(campingPosition);
+                    BugNavigator.moveTo(campingPosition, true);
 
                     // Try to pick up any cheese on the way
                     for (MapInfo tile : nearbyTiles) {
@@ -541,7 +543,7 @@ public class BabyRat extends RobotPlayer {
                     break outer;
                 } else {
                     if (isReturningToCamp == true && rc.getLocation().distanceSquaredTo(campingPosition) > 0) {
-                        BugNavigator.moveTo(campingPosition);
+                        BugNavigator.moveTo(campingPosition, true);
                         break outer;
                     }
                     // We have reached the cheese camp location
@@ -614,7 +616,7 @@ public class BabyRat extends RobotPlayer {
                     targetCheeseLocation = null;
                     break outer;
                 }
-                BugNavigator.moveTo(targetCheeseLocation);
+                BugNavigator.moveTo(targetCheeseLocation, true);
                 if (rc.canPickUpCheese(targetCheeseLocation)) {
                     rc.pickUpCheese(targetCheeseLocation);
                     isScoutingNearby = true;
@@ -672,7 +674,7 @@ public class BabyRat extends RobotPlayer {
 
         if (curLocation.distanceSquaredTo(enemyKingLocation) > 2) {
             // Move closer to enemy king rat
-            BugNavigator.moveTo(enemyKingLocation);
+            BugNavigator.moveTo(enemyKingLocation, true);
         }
         if (rc.canTurn())
             rc.turn(curLocation.directionTo(enemyKingLocation));
