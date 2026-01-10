@@ -19,12 +19,11 @@ public class BugNavigator extends RobotPlayer {
     public static void moveTo(MapLocation target, boolean breakDirt) throws GameActionException {
         if (!rc.isMovementReady())
             return;
-        if (rc.getLocation().equals(target))
-            return;
         rc.setIndicatorDot(target, 0, 0, 255);
         MapLocation loc = rc.getLocation();
-        if (loc == target)
+        if (loc.equals(target)){
             return;
+        }
         if (currentTarget == null || !currentTarget.equals(target)) {
             reset(target);
         }
@@ -48,11 +47,11 @@ public class BugNavigator extends RobotPlayer {
 
             Direction L = dir, R = dir;
             int cntL = 0, cntR = 0;
-            while ((!rc.canMove(R) || !rc.onTheMap(loc.add(R))) && cntR <= 8) {
+            while ((!rc.canMove(R) || !rc.onTheMap(loc.add(R))) && cntR <= 7) {
                 R = R.rotateRight();
                 cntR++;
             }
-            while ((!rc.canMove(L) || !rc.onTheMap(loc.add(L))) && cntL <= 8) {
+            while ((!rc.canMove(L) || !rc.onTheMap(loc.add(L))) && cntL <= 7) {
                 L = L.rotateLeft();
                 cntL++;
             }
@@ -65,9 +64,11 @@ public class BugNavigator extends RobotPlayer {
             }
             tracingDir = dir;
         }
-        
-        // If surrounded, we wait a turn.
-        if (tracingDir == null) return;
+
+        if (tracingDir == null){
+            tracing = false;
+            return;
+        }
 
         if (!side) {
             tracingDir = tracingDir.rotateLeft();
@@ -122,6 +123,10 @@ public class BugNavigator extends RobotPlayer {
 
     private static void moveWithTurn(Direction dir, boolean breakDirt) throws GameActionException {
         if (dir == Direction.CENTER) return;
+        if (dir == null){
+            tracing = false;
+            return;
+        }
         if (rc.onTheMap(rc.getLocation().add(dir))) {
             if (rc.canTurn()) rc.turn(dir);
             move(dir, breakDirt);
