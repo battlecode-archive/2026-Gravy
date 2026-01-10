@@ -195,13 +195,26 @@ public class BabyRat extends RobotPlayer {
                 || dirToCur == enemyDirection.rotateRight();
     }
 
-    private static boolean isAllyWithinThrowingRange() {
+    // Check if there is an ally within throwing range
+    private static boolean isAllyWithinThrowingRange() throws GameActionException {
+        MapLocation loc = rc.getLocation();
+        Direction dir = rc.getDirection();
+        while (true) {
+            loc = loc.add(dir);
+            if (!rc.canSenseLocation(loc)) break;
+            if (rc.canSenseRobotAtLocation(loc)) {
+                RobotInfo locInfo = rc.senseRobotAtLocation(loc);
+                if (locInfo.getTeam() == myTeam) {
+                    return true;
+                }
+            }
+        }
         return false;
     }
 
     // Try to attack and trap nearby enemy baby rats
     private static void tryAttackingEnemyRats() throws GameActionException {
-        if (rc.getCarrying() != null && rc.canThrowRat()) {
+        if (rc.getCarrying() != null && rc.canThrowRat() && !isAllyWithinThrowingRange()) {
             rc.throwRat();
         }
 
@@ -293,7 +306,7 @@ public class BabyRat extends RobotPlayer {
             if (curLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
                 if (rc.canCarryRat(closestEnemyLocation)) {
                     rc.carryRat(closestEnemyLocation);
-                    if (rc.canThrowRat())
+                    if (rc.canThrowRat() && !isAllyWithinThrowingRange())
                         rc.throwRat();
                 } else {
                     rc.attack(closestEnemyLocation);
@@ -376,7 +389,7 @@ public class BabyRat extends RobotPlayer {
         // Transit SEARCHING -> ?
 
         // Bait cat away from king
-        if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        if (true == false && isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING;
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
@@ -404,8 +417,8 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
-        Direction toKingRat = rc.getLocation().directionTo(kingRatLocation);
-        if (rc.getDirection() != toKingRat && rc.canTurn()) {
+        Direction toKingRat = curLocation.directionTo(kingRatLocation);
+        if (curLocation.distanceSquaredTo(kingRatLocation) <= 8 && rc.getDirection() != toKingRat && rc.canTurn()) {
             rc.turn(toKingRat);
         }
         boolean transferedCheese = false;
@@ -430,7 +443,7 @@ public class BabyRat extends RobotPlayer {
         // Transit RETURNING -> ?
 
         // DO NOT BAIT CAT OVER TO OUR HOME
-        if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        if (true == false && isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING;
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
@@ -605,7 +618,7 @@ public class BabyRat extends RobotPlayer {
         // Transit CAMPING -> ?
 
         // We have some better things to do than camping
-        if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        if (true == false && isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING; // Cat baiting over camping
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
