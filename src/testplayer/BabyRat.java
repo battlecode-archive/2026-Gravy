@@ -6,6 +6,7 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotInfo;
+import battlecode.common.TrapType;
 
 public class BabyRat extends RobotPlayer {
 
@@ -36,6 +37,7 @@ public class BabyRat extends RobotPlayer {
     // RETURNING values
 
     // CAMPING values
+    public static int campTrapRadiusSqr; // If camp is this distance from center, place traps there. Init at RobotPlayer
     private static boolean gettingCheese = false;
     private static MapLocation cheeseCampLocation = null;
     private static MapLocation campingPosition = null;
@@ -568,6 +570,12 @@ public class BabyRat extends RobotPlayer {
                             }
                         }
                     }
+
+                    // Spam traps because we are colonists
+                    if (trappableCamp(cheeseCampLocation) && rc.getRawCheese() + rc.getGlobalCheese() >= ratTrapThreshold) {
+                        MapLocation nearestTrap = nearestRatTrapTo(cheeseCampLocation);
+                        if (nearestTrap != null) rc.placeRatTrap(nearestTrap);
+                    } 
                 }
 
                 // Find cheese to pick up
@@ -708,29 +716,6 @@ public class BabyRat extends RobotPlayer {
         rc.squeak(36);
 
         boolean catGotBoredAndRanAway = true;
-
-        // if (!hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak) {
-        //     turnsCatDidNotGetRizzedAndILostAllMyAura++;
-        //     for (MapInfo tile : nearbyTiles) {
-        //         if (!rc.canSenseRobotAtLocation(tile.getMapLocation())) {
-        //             continue;
-        //         }
-        //         MapLocation tileLocation = tile.getMapLocation();
-        //         RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
-        //         if (tileRobot.getType().isCatType() && tileLocation.distanceSquaredTo(rc.getLocation()) <= 16) {
-        //             catGotBoredAndRanAway = false;
-        //             if (isWithinSight(rc.getLocation(), tileLocation, tileRobot.getDirection())) {
-        //                 hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = true;
-        //                 turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
-        //             }
-        //         }
-        //     }
-        // }
-
-        // if (hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak) {
-        //     BugNavigator.moveTo(baitCatLocation);
-        // }
-
         BugNavigator.moveTo(baitCatLocation);
 
         // Transit BAITING -> ?
@@ -738,8 +723,31 @@ public class BabyRat extends RobotPlayer {
             ratStatus = RatState.ATTACKING; // Go attack enemy king, cat will hopefully follow us to the enemy king.
         } else if (nearbySqueaks.length > 1 || rc.getLocation().distanceSquaredTo(baitCatLocation) <= 16
                 || turnsCatDidNotGetRizzedAndILostAllMyAura >= 5 || catGotBoredAndRanAway) {
+
             // If there are other rats already squeaking, switch back to searching
-            ratStatus = RatState.SEARCHING;
+            int minId = 1_000_000_000;
+            for (Message message : nearbySqueaks) {
+                if (message.getSenderID() < minId) minId = message.getSenderID();
+            }
+
+            // We leave only the rat with minimum id to bait
+            if (rc.getID() != minId) ratStatus = RatState.SEARCHING;
         }
+    }
+
+    // Determine if this camp is good enough to place traps at
+    private static boolean trappableCamp(MapLocation campLocation) throws GameActionException {
+        // Not center enough
+        MapLocation centerLocation = new MapLocation(mapWidth /2, mapHeight / 2);
+        int distToCenter = centerLocation.distanceSquaredTo(campLocation);
+
+        if (distToCenter > campTrapRadiusSqr) return false;
+
+        for (MapInfo tile : rc.senseNearbyMapInfos()) {
+            if (tile.getTrap() == TrapType.RAT_TRAP) {
+                return false; // Already has trap
+            }
+        }
+        return true;
     }
 }
