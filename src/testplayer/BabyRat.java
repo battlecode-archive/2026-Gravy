@@ -195,6 +195,10 @@ public class BabyRat extends RobotPlayer {
                 || dirToCur == enemyDirection.rotateRight();
     }
 
+    private static boolean isAllyWithinThrowingRange() {
+        return false;
+    }
+
     // Try to attack and trap nearby enemy baby rats
     private static void tryAttackingEnemyRats() throws GameActionException {
         if (rc.getCarrying() != null && rc.canThrowRat()) {
