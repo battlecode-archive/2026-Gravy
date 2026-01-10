@@ -12,11 +12,11 @@ public class BabyRat extends RobotPlayer {
     // Thresholds:
     public static int cheeseReturnThresh; // Amount of cheese to collect before returning to king = A + (dist to king) /
                                           // B
-    public static int ratTrapThreshold = 800;
+    public static int ratTrapThreshold = 700;
     public static int cheeseReturnThreshA = 40;
     public static int cheeseReturnThreshB = 5;
     public static int baitingDistance = 36;
-    public static int minRoundsBetweenTraps = 2;
+    public static int minRoundsBetweenTraps = 1;
 
     private static RatState ratStatus = RatState.SEARCHING;
 
@@ -207,7 +207,7 @@ public class BabyRat extends RobotPlayer {
 
         curLocation = rc.getLocation();
 
-        // Try attacking any nearby enemys
+        // Find nearest enemy
 
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
@@ -250,7 +250,8 @@ public class BabyRat extends RobotPlayer {
                     // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ",
                     // "
                     // + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
-                    rc.move(moveDirection);
+                    if (rc.canMove(moveDirection))
+                        rc.move(moveDirection);
                 } else {
                     if (isWithinSight(curLocation, closestEnemyLocation, enemyDirection)) {
                         Direction moveDirection = null;
@@ -262,7 +263,7 @@ public class BabyRat extends RobotPlayer {
                                 break;
                             }
                         }
-                        if (moveDirection != null) {
+                        if (moveDirection != null && rc.canMove(moveDirection)) {
                             // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ",
                             // "
                             // + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
@@ -270,6 +271,11 @@ public class BabyRat extends RobotPlayer {
                         }
                     }
                 }
+            }
+
+            // If strafing didn't work out
+            if (rc.isMovementReady()) {
+                BugNavigator.moveTo(closestEnemyLocation, true);
             }
 
             // Try attacking & throwing if enemy rat is close
@@ -395,9 +401,9 @@ public class BabyRat extends RobotPlayer {
         }
 
         Direction toKingRat = rc.getLocation().directionTo(kingRatLocation);
-        if (rc.getDirection() != toKingRat && rc.canTurn())
+        if (rc.getDirection() != toKingRat && rc.canTurn()) {
             rc.turn(toKingRat);
-
+        }
         boolean transferedCheese = false;
         if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
             rc.transferCheese(kingRatLocation, rawCheeseAmount);
@@ -412,7 +418,8 @@ public class BabyRat extends RobotPlayer {
         }
 
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
-        BugNavigator.moveTo(kingRatLocation);
+        // rc.setIndicatorString("returning to king at " + kingRatLocation.x + ", " + kingRatLocation.y);
+        BugNavigator.moveTo(kingRatLocation, true);
 
         tryAttackingEnemyRats();
 
@@ -608,6 +615,8 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Attacking() throws GameActionException {
+        tryAttackingEnemyRats();
+
         // Update enemy king rat location
         enemyKingLocation = isEnemyKingNearby();
         if (enemyKingLocation != null) {

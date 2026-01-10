@@ -20,7 +20,7 @@ public class KingRat extends RobotPlayer {
     static int lastRoundSinceSpawn = -100; // Last round we spawned a baby rat
     static int ratTrapThreshold = 600; // Minimum cheese to build rat trap
     static int catTrapDelay = 3; // Minimum rounds between cat traps
-    static int ratCostCap = 60;
+    static int ratCostCap = 40;
     static int lowRatNumber = 30;
     static int midRatNumber = 60;
 
@@ -119,15 +119,15 @@ public class KingRat extends RobotPlayer {
 
         int ratCost = rc.getCurrentRatCost();
         if (ratCost <= lowRatNumber) {
-            buildRatThreshold = Math.min(buildRatThreshold, 400);
+            buildRatThreshold = 400;
         } else if (ratCost <= midRatNumber) {
             // if (curRound <= earlyGameThresh)
             //     buildRatThreshold = Math.min(buildRatThreshold, 800);
             // else 
             //     buildRatThreshold = Math.min(buildRatThreshold, 600);
-            buildRatThreshold = Math.min(buildRatThreshold, 600);
+            buildRatThreshold = 600;
         } else {
-            buildRatThreshold = Math.min(buildRatThreshold, 800);
+            buildRatThreshold = 800;
         }
 
         // rc.setIndicatorString("Spawn rate is: " + aboveSpawnRate + ", " +
