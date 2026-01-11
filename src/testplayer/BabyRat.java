@@ -231,7 +231,8 @@ public class BabyRat extends RobotPlayer {
     }
     private static boolean willThrowRat() throws GameActionException {
         if (!rc.canThrowRat()) return false;
-        if (turnsCarrying > 5) {
+        if (turnsCarrying >= 9) {
+            rc.dropRat();
             return true;
         }
         else {
