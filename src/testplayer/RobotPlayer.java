@@ -39,6 +39,9 @@ public class RobotPlayer {
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
 
+    public static MapLocation[] targets = new MapLocation[9];
+    public static boolean[] visitedTargets = new boolean[9];
+
     public static int symmetry = -1; // -1 = unknown, 0 = diagonal, 1 = vertical, 2 = horizontal
     public static int midX1, midX2, midY1, midY2;
 
@@ -65,21 +68,30 @@ public class RobotPlayer {
         myTeam = rc.getTeam();
         opponentTeam = myTeam.opponent();
 
+        int id = 0;
+        for (int x : new int[] {2, mapWidth / 2, mapWidth - 3}) {
+            for (int y : new int[] {2, mapHeight / 2, mapHeight - 3}) {
+                targets[id] = new MapLocation(x, y);
+                visitedTargets[id] = false;
+                id++;
+            }
+        }
+
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
-            KingRat.ratCostCap = 40;
+            KingRat.ratCostCap = 30;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 35;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
-            KingRat.ratCostCap = 40;
+            KingRat.ratCostCap = 30;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 70;
         } else {
             KingRat.buildRatThreshold = 800;
-            KingRat.ratCostCap = 40;
+            KingRat.ratCostCap = 30;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 115;
@@ -158,14 +170,14 @@ public class RobotPlayer {
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             int tileDist = tileLocation.distanceSquaredTo(referenceLocation);
-            if (minDist > tileDist && rc.canPlaceRatTrap(tileLocation)) {
+            if (minDist >= tileDist && rc.canPlaceRatTrap(tileLocation)) {
                 minDist = tileDist;
                 closestTrapPosition = tileLocation;
             }
         }
         return closestTrapPosition;
     }
-
+    
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
         // rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
