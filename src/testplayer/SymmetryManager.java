@@ -105,6 +105,7 @@ public class SymmetryManager extends RobotPlayer{
         if (base == null) return;
         if (Clock.getBytecodesLeft() < 400) return;
         if (getSym() != 0) return;
+        
         MapInfo[] infos = rc.senseNearbyMapInfos();
         for (MapInfo m : infos){
             if (Clock.getBytecodesLeft() < 400) return;

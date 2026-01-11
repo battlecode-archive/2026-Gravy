@@ -358,6 +358,17 @@ public class BabyRat extends RobotPlayer {
                 rc.turn(dirToEnemy);
             }
 
+            if (curLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
+                if (rc.canCarryRat(closestEnemyLocation)) {
+                    rc.carryRat(closestEnemyLocation);
+                    turnsCarrying = 0;
+                    if (rc.canThrowRat() && willThrowRat()) {
+                        rc.throwRat();
+                        turnsCarrying = 0;
+                    }
+                } 
+            }
+
             // Try to trap if possible
             if (allCheeseAmount >= ratTrapThreshold && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
                 for (Direction dir : directions) {
@@ -370,18 +381,8 @@ public class BabyRat extends RobotPlayer {
                 }
             }
 
-            if (curLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
-                if (rc.canCarryRat(closestEnemyLocation)) {
-                    rc.carryRat(closestEnemyLocation);
-                    turnsCarrying = 0;
-                    if (rc.canThrowRat() && willThrowRat()) {
-                        rc.throwRat();
-                        turnsCarrying = 0;
-                    }
-                } else {
-                    if (rc.canAttack(closestEnemyLocation))
-                        rc.attack(closestEnemyLocation);
-                }
+            if (rc.canAttack(closestEnemyLocation)) {
+                rc.attack(closestEnemyLocation);
             }
         }
 
