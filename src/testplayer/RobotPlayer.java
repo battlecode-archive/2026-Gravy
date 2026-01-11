@@ -73,16 +73,20 @@ public class RobotPlayer {
             BabyRat.campTrapRadiusSqr = 35;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
-            KingRat.ratCostCap = 30;
+            KingRat.ratCostCap = 40;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 70;
         } else {
             KingRat.buildRatThreshold = 800;
-            KingRat.ratCostCap = 30;
+            KingRat.ratCostCap = 40;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 115;
+        }
+
+        if (rc.getType().isBabyRatType()) {
+            BabyRat.init();
         }
     }
 
@@ -168,7 +172,7 @@ public class RobotPlayer {
         turnCount = rc.getRoundNum();
         updateGlobals();
         if (symmetry == -1) {
-            Symmetry.fetchSymmetry();
+            SymmetryManager.fetchSymmetry();
         }
 
         // Try/catch blocks stop unhandled exceptions, which cause your robot to

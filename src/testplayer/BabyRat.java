@@ -28,7 +28,7 @@ public class BabyRat extends RobotPlayer {
         CAMPING,
         ATTACKING,
         BAITING,
-        SCOUTING
+        AGGRESSIVE
     }
 
     private static MapLocation targetCheeseLocation = null;
@@ -60,6 +60,16 @@ public class BabyRat extends RobotPlayer {
     private static boolean hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
     private static int turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
 
+    // AGGRESSIVE values
+    private static MapLocation targetLocation = null;
+
+    public static void init() {
+        if (myId % 2 == 0)
+            ratStatus = RatState.AGGRESSIVE;
+        else
+            ratStatus = RatState.SEARCHING;
+    }
+
     public static void run() throws GameActionException {
         // The further the rat is from the king, the more cheese it will try to collect
         // before
@@ -83,9 +93,12 @@ public class BabyRat extends RobotPlayer {
             }
             case RatState.ATTACKING -> Attacking();
             case RatState.BAITING -> Baiting();
-            case RatState.SCOUTING -> {
+            case RatState.AGGRESSIVE -> {
             }
         }
+
+        if (symmetry == -1)
+            SymmetryManager.checkSym();
     }
 
     private static int distanceToKing() throws GameActionException {
@@ -213,7 +226,8 @@ public class BabyRat extends RobotPlayer {
         Direction dir = rc.getDirection();
         while (true) {
             loc = loc.add(dir);
-            if (!rc.canSenseLocation(loc)) break;
+            if (!rc.canSenseLocation(loc))
+                break;
             if (rc.canSenseRobotAtLocation(loc)) {
                 RobotInfo locInfo = rc.senseRobotAtLocation(loc);
                 if (locInfo.getTeam() == myTeam) {
@@ -223,19 +237,23 @@ public class BabyRat extends RobotPlayer {
                 }
             } else {
                 MapInfo locInfo = rc.senseMapInfo(loc);
-                if (!locInfo.isPassable()) return true;
+                if (!locInfo.isPassable())
+                    return true;
             }
         }
         return false;
     }
+
     private static boolean willThrowRat() throws GameActionException {
-        if (!rc.canThrowRat()) return false;
+        if (!rc.canThrowRat())
+            return false;
         if (turnsCarrying > 5) {
             return true;
-        }
-        else {
-            if (isGoodThrowingAngle()) return true;
-            else return false;
+        } else {
+            if (isGoodThrowingAngle())
+                return true;
+            else
+                return false;
         }
     }
 
@@ -324,15 +342,14 @@ public class BabyRat extends RobotPlayer {
 
             // If strafing didn't work out
             // if (rc.isMovementReady()) {
-            //     BugNavigator.moveTo(closestEnemyLocation, true);
+            // BugNavigator.moveTo(closestEnemyLocation, true);
             // }
 
             // Try attacking & throwing if enemy rat is close
             curLocation = rc.getLocation();
-            if (!rc.canSenseLocation(closestEnemyLocation)) {
-                if (rc.canTurn()) {
-                    rc.turn(curLocation.directionTo(closestEnemyLocation));
-                }
+            Direction dirToEnemy = curLocation.directionTo(closestEnemyLocation);
+            if (!rc.canSenseLocation(closestEnemyLocation) && rc.canTurn() && rc.getDirection() != dirToEnemy) {
+                rc.turn(dirToEnemy);
             }
 
             if (curLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
@@ -464,6 +481,11 @@ public class BabyRat extends RobotPlayer {
         boolean transferedCheese = false;
         if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
             rc.transferCheese(kingRatLocation, rawCheeseAmount);
+            if (!SymmetryManager.hasFoundSymmetryGlobally()) {
+                int symSqueak = SymmetryManager.writeBrokenSymmetry();
+                rc.squeak(symSqueak);
+            }
+
             transferedCheese = true;
             gettingCheese = false;
             targetCheeseLocation = null;
@@ -475,7 +497,8 @@ public class BabyRat extends RobotPlayer {
         }
 
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
-        // rc.setIndicatorString("returning to king at " + kingRatLocation.x + ", " + kingRatLocation.y);
+        // rc.setIndicatorString("returning to king at " + kingRatLocation.x + ", " +
+        // kingRatLocation.y);
         BugNavigator.moveTo(kingRatLocation, true);
 
         tryAttackingEnemies();
@@ -608,10 +631,12 @@ public class BabyRat extends RobotPlayer {
                     }
 
                     // Spam traps because we are colonists
-                    if (trappableCamp(cheeseCampLocation) && rc.getRawCheese() + rc.getGlobalCheese() >= ratTrapThreshold) {
+                    if (trappableCamp(cheeseCampLocation)
+                            && rc.getRawCheese() + rc.getGlobalCheese() >= ratTrapThreshold) {
                         MapLocation nearestTrap = nearestRatTrapTo(cheeseCampLocation);
-                        if (nearestTrap != null) rc.placeRatTrap(nearestTrap);
-                    } 
+                        if (nearestTrap != null)
+                            rc.placeRatTrap(nearestTrap);
+                    }
                 }
 
                 // Find cheese to pick up
@@ -693,7 +718,10 @@ public class BabyRat extends RobotPlayer {
         if (enemyKingLocation == null || !rc.canSenseLocation(enemyKingLocation)) {
             FoundEnemyKing = false;
             comingToEnemyKing = false;
-            ratStatus = RatState.SEARCHING;
+            if (myId % 2 == 0)
+                ratStatus = RatState.AGGRESSIVE;
+            else
+                ratStatus = RatState.SEARCHING;
             return;
         }
 
@@ -763,21 +791,54 @@ public class BabyRat extends RobotPlayer {
             // If there are other rats already squeaking, switch back to searching
             int minId = 1_000_000_000;
             for (Message message : nearbySqueaks) {
-                if (message.getSenderID() < minId) minId = message.getSenderID();
+                if (message.getSenderID() < minId)
+                    minId = message.getSenderID();
             }
 
             // We leave only the rat with minimum id to bait
-            if (rc.getID() != minId) ratStatus = RatState.SEARCHING;
+            if (myId != minId) {
+                if (myId % 2 == 0)
+                    ratStatus = RatState.AGGRESSIVE;
+                else
+                    ratStatus = RatState.SEARCHING;
+            }
+        }
+    }
+
+    private static void Aggressive() throws GameActionException {
+        // If symmetry is not found
+        if (symmetry == -1) {
+            if (targetLocation == null) {
+                if (myId % 3 == 0) { // Move rotationally
+
+                } else if (myId % 3 == 1) { // Move vertically
+
+                } else { // Move horizontally
+
+                }
+            }
+        } else {
+
+        }
+
+        // Transition to other states
+        if (isCatNearby() && distanceToKing() >= baitingDistance) {
+            ratStatus = RatState.BAITING;
+            hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
+            turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+        } else if (isEnemyKingNearby() != null) {
+            ratStatus = RatState.ATTACKING;
         }
     }
 
     // Determine if this camp is good enough to place traps at
     private static boolean trappableCamp(MapLocation campLocation) throws GameActionException {
         // Not center enough
-        MapLocation centerLocation = new MapLocation(mapWidth /2, mapHeight / 2);
+        MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
         int distToCenter = centerLocation.distanceSquaredTo(campLocation);
 
-        if (distToCenter > campTrapRadiusSqr) return false;
+        if (distToCenter > campTrapRadiusSqr)
+            return false;
 
         for (MapInfo tile : rc.senseNearbyMapInfos()) {
             if (tile.getTrap() == TrapType.RAT_TRAP) {
