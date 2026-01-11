@@ -234,7 +234,6 @@ public class KingRat extends RobotPlayer {
     public static void run() throws GameActionException {
         updateThresholds();
 
-        writeKingLocation();
         boolean needCatTrap = false;
         MapLocation enemyRatLocation = null;
         MapLocation catLocation = null;
@@ -322,6 +321,7 @@ public class KingRat extends RobotPlayer {
         handleMovement(catLocation, enemyRatLocation);
         
         rc.setIndicatorString("Current global cheese: " + rc.getGlobalCheese());
+        writeKingLocation();
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation) throws GameActionException {
