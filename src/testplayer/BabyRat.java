@@ -6,6 +6,7 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotInfo;
+import battlecode.common.TrapType;
 
 public class BabyRat extends RobotPlayer {
 
@@ -419,7 +420,6 @@ public class BabyRat extends RobotPlayer {
         }
 
         tryAttackingEnemies();
-        findCampAndPlaceTraps();
 
         if (targetCheeseLocation == null) {
             boolean breakDirt = globalCheeseAmount > breakDirtThresh;
@@ -480,11 +480,10 @@ public class BabyRat extends RobotPlayer {
 
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
         // rc.setIndicatorString("returning to king at " + kingRatLocation.x + ", " + kingRatLocation.y);
-        
-        tryAttackingEnemies();
-        findCampAndPlaceTraps();
-        
         BugNavigator.moveTo(kingRatLocation, true);
+
+        tryAttackingEnemies();
+
         // Transit RETURNING -> ?
         boolean transitionedToBait = false;
         if(rc.getRawCheese() < hypercheese) {
@@ -583,6 +582,7 @@ public class BabyRat extends RobotPlayer {
                             }
                         }
                     }
+
                     break outer;
                 } else {
                     if (isReturningToCamp == true && rc.getLocation().distanceSquaredTo(campingPosition) > 0) {
@@ -613,6 +613,12 @@ public class BabyRat extends RobotPlayer {
                             }
                         }
                     }
+
+                    // Spam traps because we are colonists
+                    if (trappableCamp(cheeseCampLocation) && rc.getRawCheese() + rc.getGlobalCheese() >= ratTrapThreshold) {
+                        MapLocation nearestTrap = nearestRatTrapTo(cheeseCampLocation);
+                        if (nearestTrap != null) rc.placeRatTrap(nearestTrap);
+                    } 
                 }
 
                 // Find cheese to pick up
@@ -657,9 +663,6 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         } while (false);
-
-        // Spam traps because we are colonists
-        placeTrapsAroundCamp(cheeseCampLocation);
 
         // Transit CAMPING -> ?
 
@@ -727,7 +730,6 @@ public class BabyRat extends RobotPlayer {
     private static void Baiting() throws GameActionException {
         // Try attacking first
         tryAttackingEnemies();
-        findCampAndPlaceTraps(); // Last resort
 
         rc.setIndicatorDot(rc.getLocation(), 0, 124, 255);
         if (baitCatLocation == null) {
@@ -776,43 +778,19 @@ public class BabyRat extends RobotPlayer {
         }
     }
 
-    // Find a mine in view, and place traps around it
-    private static void findCampAndPlaceTraps() throws GameActionException {
-        for(MapInfo tile : nearbyTiles) {
-            if (!tile.hasCheeseMine()) continue;
-            if (placeTrapsAroundCamp(tile.getMapLocation())) return;
-        }
-    }
-
-    // Attempt to place traps around camp
-    private static boolean placeTrapsAroundCamp(MapLocation campLocation) throws GameActionException {
-        if (rc.getRawCheese() + rc.getGlobalCheese() < ratTrapThreshold) return false;
-        if (campLocation == null) return false;
-        if (!trappableCamp(campLocation)) return false;
-
-        MapLocation nearestTrap = nearestRatTrapToMine(campLocation);
-        if (nearestTrap == null) return false;
-
-        rc.placeRatTrap(nearestTrap);
-        return true;
-    }
-
     // Determine if this camp is good enough to place traps at
     private static boolean trappableCamp(MapLocation campLocation) throws GameActionException {
         // Not center enough
-        MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
+        MapLocation centerLocation = new MapLocation(mapWidth /2, mapHeight / 2);
         int distToCenter = centerLocation.distanceSquaredTo(campLocation);
 
-        return distToCenter <= campTrapRadiusSqr;
-    }
+        if (distToCenter > campTrapRadiusSqr) return false;
 
-    // Specialized for camp assuming placing distance = sqrt(8)
-    public static MapLocation nearestRatTrapToMine(MapLocation campLoc) {
-        Direction[] diagonals = { Direction.NORTHEAST, Direction.NORTHWEST, Direction.SOUTHEAST, Direction.SOUTHWEST };
-        for (Direction dir : diagonals) {
-            MapLocation ratTrapLoc = campLoc.add(dir).add(dir);
-            if (rc.canPlaceRatTrap(ratTrapLoc)) return ratTrapLoc;
+        for (MapInfo tile : rc.senseNearbyMapInfos()) {
+            if (tile.getTrap() == TrapType.RAT_TRAP) {
+                return false; // Already has trap
+            }
         }
-        return null;
+        return true;
     }
 }
