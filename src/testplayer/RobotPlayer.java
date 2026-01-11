@@ -170,14 +170,14 @@ public class RobotPlayer {
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             int tileDist = tileLocation.distanceSquaredTo(referenceLocation);
-            if (minDist >= tileDist && rc.canPlaceRatTrap(tileLocation)) {
+            if (minDist > tileDist && rc.canPlaceRatTrap(tileLocation)) {
                 minDist = tileDist;
                 closestTrapPosition = tileLocation;
             }
         }
         return closestTrapPosition;
     }
-    
+
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
         // rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
