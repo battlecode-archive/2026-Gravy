@@ -1,8 +1,5 @@
 package testplayer;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -36,6 +33,7 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation targetCheeseLocation = null;
+    private static MapLocation targetLocation = null;
 
     // RATNAPPING values
     private static int turnsCarrying = 0;
@@ -65,19 +63,19 @@ public class BabyRat extends RobotPlayer {
     private static int turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
 
     // AGGRESSIVE values
-    private static MapLocation targetLocation = null;
+    private static int targetIndex = -1;
     private static boolean hasGoneToSymLoc = false;
     private static int turnsMovingToTarget = 0;
 
     public static void init() {
-        if (myId % 4 == 0)
+        if (myId % 2 == 3)
             ratStatus = RatState.AGGRESSIVE;
         else
             ratStatus = RatState.SEARCHING;
     }
 
     public static void run() throws GameActionException {
-        rc.setIndicatorString("Current symmetric state: " + SymmetryManager.discardedSyms);
+        rc.setIndicatorString("Current state: " + ratStatus);
         // The further the rat is from the king, the more cheese it will try to collect
         // before
         cheeseReturnThresh = Math.min(cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB, 120);
@@ -251,16 +249,13 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static boolean willThrowRat() throws GameActionException {
-        if (!rc.canThrowRat())
-            return false;
-        if (turnsCarrying >= 9) {
-            rc.dropRat(curLocation.directionTo(kingRatLocation).opposite());
+        if (!rc.canThrowRat()) return false;
+        if (turnsCarrying > 5) {
             return true;
-        } else {
-            if (isGoodThrowingAngle())
-                return true;
-            else
-                return false;
+        }
+        else {
+            if (isGoodThrowingAngle()) return true;
+            else return false;
         }
     }
 
@@ -300,8 +295,7 @@ public class BabyRat extends RobotPlayer {
         // boolean hasStrafed = false;
 
         if (closestEnemyLocation != null) {
-            // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ",
-            // " + closestEnemyLocation.y);
+            rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + "," + closestEnemyLocation.y);
             Direction enemyDirection = enemyInfo.getDirection();
 
             // Prioritize throwing over trapping
@@ -451,6 +445,8 @@ public class BabyRat extends RobotPlayer {
             BugNavigator.moveTo(targetCheeseLocation, true);
         }
 
+        curLocation = rc.getLocation();
+
         // Transit SEARCHING -> ?
 
         // TOO Too much cheese, ABSOLUTE RETURN
@@ -569,8 +565,10 @@ public class BabyRat extends RobotPlayer {
                         scoutingTurns = 0;
                         gettingCheese = false;
                         targetCheeseLocation = null;
-                        if (rc.canTurn())
-                            rc.turn(rc.getLocation().directionTo(cheeseCampLocation));
+                        curLocation = rc.getLocation();
+                        Direction toCamp = curLocation.directionTo(cheeseCampLocation);
+                        if (rc.canTurn() && toCamp != Direction.CENTER)
+                            rc.turn(curLocation.directionTo(cheeseCampLocation));
                         cantFindCheese = true;
                     } else {
                         // rotate left
@@ -588,7 +586,7 @@ public class BabyRat extends RobotPlayer {
 
                     // Turn to the direction of the cheese camp
                     Direction toCamp = rc.getLocation().directionTo(cheeseCampLocation);
-                    if (rc.canTurn())
+                    if (rc.canTurn() && toCamp != Direction.CENTER)
                         rc.turn(toCamp);
 
                     // Find new cheese camp location if we don't have one yet
@@ -667,7 +665,7 @@ public class BabyRat extends RobotPlayer {
                 // Rotate around cheese mine if no cheese found
                 if (gettingCheese == false) {
                     Direction dir = rc.getLocation().directionTo(cheeseCampLocation).rotateLeft();
-                    if (rc.canTurn() && rc.canMove(dir)) {
+                    if (rc.canTurn() && rc.canMove(dir) && dir != Direction.CENTER) {
                         rc.turn(dir);
                         rc.moveForward();
                     }
@@ -676,8 +674,9 @@ public class BabyRat extends RobotPlayer {
 
             // Pick up targeted cheese
             if (gettingCheese == true && targetCheeseLocation != null) {
-                if (rc.getLocation().distanceSquaredTo(targetCheeseLocation) > 0 && rc.canTurn())
-                    rc.turn(rc.getLocation().directionTo(targetCheeseLocation));
+                Direction toTargetCheese = rc.getLocation().directionTo(targetCheeseLocation);
+                if (toTargetCheese != Direction.CENTER && rc.canTurn())
+                    rc.turn(toTargetCheese);
                 if (rc.canSenseLocation(targetCheeseLocation)
                         && rc.senseMapInfo(targetCheeseLocation).getCheeseAmount() == 0) {
                     gettingCheese = false;
@@ -728,7 +727,7 @@ public class BabyRat extends RobotPlayer {
         if (enemyKingLocation == null || !rc.canSenseLocation(enemyKingLocation)) {
             FoundEnemyKing = false;
             comingToEnemyKing = false;
-            if (myId % 2 == 0)
+            if (myId % 2 == 3)
                 ratStatus = RatState.AGGRESSIVE;
             else
                 ratStatus = RatState.SEARCHING;
@@ -810,7 +809,7 @@ public class BabyRat extends RobotPlayer {
 
             // We leave only the rat with minimum id to bait
             if (myId != minId) {
-                if (myId % 2 == 0)
+                if (myId % 2 == 3)
                     ratStatus = RatState.AGGRESSIVE;
                 else
                     ratStatus = RatState.SEARCHING;
@@ -825,13 +824,15 @@ public class BabyRat extends RobotPlayer {
                 if (hasGoneToSymLoc == false) { // Distribute to symmetric locations evenly
                     targetLocation = SymmetryManager.getSymmetricLocation(ratKingLocation, myId % 3);
                 } else { // After visiting symmetric location, manually search other positions
-                    targetLocation = getNewTarget();
+                    targetIndex = Movement.getNewTarget();
+                    targetLocation = targets[targetIndex];
                 }
             } else {
                 if (hasGoneToSymLoc == false) { // Go to symmetric location
                     targetLocation = SymmetryManager.getSymmetric(ratKingLocation);
                 } else { // Search other positions
-                    targetLocation = getNewTarget();
+                    targetIndex = Movement.getNewTarget();
+                    targetLocation = targets[targetIndex];
                 }
             }
             // Reset counter;
@@ -858,6 +859,8 @@ public class BabyRat extends RobotPlayer {
         curLocation = rc.getLocation();
         // rc.setIndicatorString("current distance to target: " + curLocation.distanceSquaredTo(targetLocation));
         if (curLocation.distanceSquaredTo(targetLocation) <= 2 || turnsMovingToTarget >= 100 || (rc.canSenseLocation(targetLocation) && rc.senseMapInfo(targetLocation).isWall())) {
+            if (targetIndex != -1) visitedTargets[targetIndex] = true;
+            targetIndex = -1;
             targetLocation = null;
             hasGoneToSymLoc = true;
         }
