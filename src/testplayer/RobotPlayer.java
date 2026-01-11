@@ -79,7 +79,7 @@ public class RobotPlayer {
 
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
-            KingRat.ratCostCap = 30;
+            KingRat.ratCostCap = 40;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 35;
@@ -184,8 +184,9 @@ public class RobotPlayer {
         turnCount = rc.getRoundNum();
         updateGlobals();
         if (symmetry == -1) {
-            SymmetryManager.fetchSymmetry();
+            Symmetry.fetchSymmetry();
         }
+        // rc.setIndicatorString("Symmetry is " + symmetry);
 
         // Try/catch blocks stop unhandled exceptions, which cause your robot to
         // explode.

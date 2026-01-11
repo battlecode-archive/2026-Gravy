@@ -6,6 +6,7 @@ import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
+import battlecode.common.Message;
 import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 import battlecode.common.UnitType;
@@ -126,9 +127,9 @@ public class KingRat extends RobotPlayer {
             buildRatThreshold = 400;
         } else if (ratCost <= midRatNumber) {
             // if (curRound <= earlyGameThresh)
-            //     buildRatThreshold = Math.min(buildRatThreshold, 800);
-            // else 
-            //     buildRatThreshold = Math.min(buildRatThreshold, 600);
+            // buildRatThreshold = Math.min(buildRatThreshold, 800);
+            // else
+            // buildRatThreshold = Math.min(buildRatThreshold, 600);
             buildRatThreshold = 600;
         } else {
             buildRatThreshold = 800;
@@ -150,6 +151,26 @@ public class KingRat extends RobotPlayer {
             ratTrapThreshold = 700;
             catTrapThreshold = 400;
             catTrapDelay = 3;
+        }
+    }
+
+    private static void updateSymmetryBroken() throws GameActionException {
+        for (Message message : nearbySqueaks) {
+            int value = message.getBytes();
+            if (value > 10) continue;
+            System.out.println(value);
+            if ((readGlobalArray(63+0, 63+0) == 0) && (value & 1) != 0) {
+                writeGlobalArray(63 + 0, 63 + 0, 1);
+                System.out.println("King received broken symmetry 0");
+            }
+            if ((readGlobalArray(63+1, 63+1) == 0) && (value & 2) != 0) {
+                writeGlobalArray(63 + 1, 63 + 1, 1);
+                System.out.println("King received broken symmetry 1");
+            }
+            if ((readGlobalArray(63+2, 63+2) == 0) && (value & 4) != 0) {
+                writeGlobalArray(63 + 2, 63 + 2, 1);
+                System.out.println("King received broken symmetry 2");
+            }
         }
     }
 
@@ -212,27 +233,33 @@ public class KingRat extends RobotPlayer {
     }
 
     public static void blockCatWithDirt(MapLocation catLocation) throws GameActionException {
-        if (catLocation == null) return;
+        if (catLocation == null)
+            return;
 
         MapLocation optimalLocation = null;
         int bestDist = Integer.MAX_VALUE;
-        for (MapInfo tile : nearbyTiles){
+        for (MapInfo tile : nearbyTiles) {
             int dist = curLocation.distanceSquaredTo(tile.getMapLocation());
-            if (dist < 4 || dist > 8) continue;
-            if (!rc.canPlaceDirt(tile.getMapLocation())) continue;
-            dist = curLocation.distanceSquaredTo(tile.getMapLocation()) + catLocation.distanceSquaredTo(tile.getMapLocation());
-            if (dist < bestDist){
+            if (dist < 4 || dist > 8)
+                continue;
+            if (!rc.canPlaceDirt(tile.getMapLocation()))
+                continue;
+            dist = curLocation.distanceSquaredTo(tile.getMapLocation())
+                    + catLocation.distanceSquaredTo(tile.getMapLocation());
+            if (dist < bestDist) {
                 bestDist = dist;
                 optimalLocation = tile.getMapLocation();
             }
         }
-        if (optimalLocation == null) return;
+        if (optimalLocation == null)
+            return;
         rc.setIndicatorDot(optimalLocation, 255, 0, 0);
         rc.placeDirt(optimalLocation);
     }
 
     public static void run() throws GameActionException {
         updateThresholds();
+        updateSymmetryBroken();
 
         writeKingLocation();
         boolean needCatTrap = false;
@@ -248,7 +275,8 @@ public class KingRat extends RobotPlayer {
             // Build rat if we're rich
             // Slightly controlled reproduction because we are not animals
             if (hasBuiltRat == false && globalCheeseAmount >= buildRatThreshold
-                    && checkPosition(tileLocation, spawnPosition) && rc.canBuildRat(tileLocation) && rc.getCurrentRatCost() <= ratCostCap) {
+                    && checkPosition(tileLocation, spawnPosition) && rc.canBuildRat(tileLocation)
+                    && rc.getCurrentRatCost() <= ratCostCap) {
                 rc.buildRat(tileLocation);
                 lastRoundSinceSpawn = curRound;
                 hasBuiltRat = true;
@@ -286,7 +314,8 @@ public class KingRat extends RobotPlayer {
         }
 
         // Prioritize trapping over attacking
-        if (coopStatus == true && needCatTrap == true && catLocation != null && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
+        if (coopStatus == true && needCatTrap == true && catLocation != null
+                && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
             // Lay trap fortress to anticipate nearby cat
             MapLocation trapLocation = nearestCatTrapTo(catLocation);
             if (trapLocation != null) {
@@ -295,11 +324,11 @@ public class KingRat extends RobotPlayer {
             }
         }
 
-        // Try placing cat traps around rat king to defend 
+        // Try placing cat traps around rat king to defend
         if (coopStatus == true && catTrapsPlaced < 16) {
             MapLocation trapLocation1 = curLocation.add(curCatTrapDirection).add(curCatTrapDirection);
-            
-            rc.setIndicatorString("Trying trap location " + trapLocation1.x + ", " + trapLocation1.y + " Current direction is " + curCatTrapDirection);
+
+            // rc.setIndicatorString("Trying trap location " + trapLocation1.x + ", " + trapLocation1.y + " Current direction is " + curCatTrapDirection);
             if (rc.canPlaceCatTrap(trapLocation1)) {
                 rc.placeCatTrap(trapLocation1);
                 catTrapsPlaced++;
@@ -320,11 +349,12 @@ public class KingRat extends RobotPlayer {
 
         // Finally, handle movement
         handleMovement(catLocation, enemyRatLocation);
-        
+
         rc.setIndicatorString("Current global cheese: " + rc.getGlobalCheese());
     }
 
-    private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation) throws GameActionException {
+    private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation)
+            throws GameActionException {
         if (catLocation != null) {
             // Run away from cat if there is one nearby
             Direction oppToCat = rc.getLocation().directionTo(catLocation).opposite();
@@ -355,7 +385,8 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void handleEnemy(MapLocation enemyRatLocation, UnitType enemyType) throws GameActionException {
-        if (enemyRatLocation == null) return;
+        if (enemyRatLocation == null)
+            return;
 
         boolean placedTrap = false;
         if (globalCheeseAmount >= ratTrapThreshold) {
@@ -386,12 +417,15 @@ public class KingRat extends RobotPlayer {
         }
 
         // Placed trap, can't do anything else
-        if (placedTrap) return;
+        if (placedTrap)
+            return;
         // Try to attack instead
-        if (rc.canAttack(enemyRatLocation)) rc.attack(enemyRatLocation);
+        if (rc.canAttack(enemyRatLocation))
+            rc.attack(enemyRatLocation);
     }
 
-    // Returns nearest square to cat we can build cat trap on. Return null if distance >= maxTrapDist
+    // Returns nearest square to cat we can build cat trap on. Return null if
+    // distance >= maxTrapDist
     private static MapLocation nearestCatTrapTo(MapLocation referenceLocation) {
         int minDist = 1000000000;
         MapLocation closestTrapPosition = null;
@@ -404,7 +438,8 @@ public class KingRat extends RobotPlayer {
             }
         }
 
-        if(minDist > maxTrapDistanceSqr) closestTrapPosition = null;
+        if (minDist > maxTrapDistanceSqr)
+            closestTrapPosition = null;
         return closestTrapPosition;
     }
 }
