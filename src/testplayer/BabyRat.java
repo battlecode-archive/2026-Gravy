@@ -19,6 +19,7 @@ public class BabyRat extends RobotPlayer {
     public static int baitingDistance = 36;
     public static int minRoundsBetweenTraps = 1;
     public static int breakDirtThresh = 800;
+    public static int hypercheese = 140; // Above this much cheese, RETURN, don't do anything else.
 
     private static RatState ratStatus = RatState.SEARCHING;
 
@@ -428,8 +429,10 @@ public class BabyRat extends RobotPlayer {
 
         // Transit SEARCHING -> ?
 
+        // TOO Too much cheese, ABSOLUTE RETURN
+        if(rc.getRawCheese() >= hypercheese) ratStatus = RatState.RETURNING;
         // Bait cat away from king
-        if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        else if (isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING;
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
@@ -481,16 +484,19 @@ public class BabyRat extends RobotPlayer {
         tryAttackingEnemies();
 
         // Transit RETURNING -> ?
-
-        // DO NOT BAIT CAT OVER TO OUR HOME
-        if (isCatNearby() && distanceToKing() >= baitingDistance) {
-            ratStatus = RatState.BAITING;
-            hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
-            turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+        boolean transitionedToBait = false;
+        if(rc.getRawCheese() < hypercheese) {
+            // DO NOT BAIT CAT OVER TO OUR HOME, except when we have a fuck ton of cheese
+            if (isCatNearby() && distanceToKing() >= baitingDistance) {
+                ratStatus = RatState.BAITING;
+                hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
+                turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+                transitionedToBait = true;
+            }
         }
         // Transfered, or cannot find king rat location (lmao get orphaned), switch back
         // to searching
-        else if (transferedCheese || kingRatLocation == null || rc.getRawCheese() == 0)
+        if (!transitionedToBait && transferedCheese || kingRatLocation == null || rc.getRawCheese() == 0)
             ratStatus = RatState.SEARCHING;
         // Only -> SEARCHING for SEARCHING has transitions to all other states with the
         // proper conditions
@@ -640,10 +646,6 @@ public class BabyRat extends RobotPlayer {
 
             // Pick up targeted cheese
             if (gettingCheese == true && targetCheeseLocation != null) {
-                // rc.setIndicatorString("Picking up cheese at " + targetCheeseLocation.x + ", "
-                // + targetCheeseLocation.y + " can pick up cheese " +
-                // rc.canPickUpCheese(targetCheeseLocation) + " cheese amount = " +
-                // rc.senseMapInfo(targetCheeseLocation).getCheeseAmount());
                 if (rc.getLocation().distanceSquaredTo(targetCheeseLocation) > 0 && rc.canTurn())
                     rc.turn(rc.getLocation().directionTo(targetCheeseLocation));
                 if (rc.canSenseLocation(targetCheeseLocation)
@@ -663,8 +665,10 @@ public class BabyRat extends RobotPlayer {
 
         // Transit CAMPING -> ?
 
+        // TOO Too much cheese, ABSOLUTE RETURN
+        if(rc.getRawCheese() >= hypercheese) ratStatus = RatState.RETURNING;
         // We have some better things to do than camping
-        if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        else if (isCatNearby() && distanceToKing() >= baitingDistance) {
             ratStatus = RatState.BAITING; // Cat baiting over camping
             hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
             turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
@@ -755,7 +759,9 @@ public class BabyRat extends RobotPlayer {
         BugNavigator.moveTo(baitCatLocation);
 
         // Transit BAITING -> ?
-        if (isEnemyKingNearby() != null) {
+        // TOO Too much cheese, ABSOLUTE RETURN
+        if(rc.getRawCheese() >= hypercheese) ratStatus = RatState.RETURNING;
+        else if (isEnemyKingNearby() != null) {
             ratStatus = RatState.ATTACKING; // Go attack enemy king, cat will hopefully follow us to the enemy king.
         } else if (nearbySqueaks.length > 1 || rc.getLocation().distanceSquaredTo(baitCatLocation) <= 16
                 || turnsCatDidNotGetRizzedAndILostAllMyAura >= 5 || catGotBoredAndRanAway) {
