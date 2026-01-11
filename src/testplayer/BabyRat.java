@@ -67,6 +67,7 @@ public class BabyRat extends RobotPlayer {
         cheeseReturnThresh = Math.min(cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB, 120);
         // rc.setIndicatorString("Cheese return threshold is " + cheeseReturnThresh + "
         // Current raw cheese amount is " + rawCheeseAmount);
+        kingRatLocation = updateKingRatLocation();
         if (rc.getCarrying() != null) {
             turnsCarrying++;
             if (willThrowRat()) {
@@ -215,6 +216,10 @@ public class BabyRat extends RobotPlayer {
         while (true) {
             loc = loc.add(dir);
             if (!rc.canSenseLocation(loc)) break;
+            MapInfo tile = rc.senseMapInfo(loc);
+            if (!tile.isPassable()){
+                return true;
+            }
             if (rc.canSenseRobotAtLocation(loc)) {
                 RobotInfo locInfo = rc.senseRobotAtLocation(loc);
                 if (locInfo.getTeam() == myTeam) {
@@ -227,12 +232,74 @@ public class BabyRat extends RobotPlayer {
                 if (!locInfo.isPassable()) return true;
             }
         }
+        dir = dir.rotateLeft();
+        loc = rc.getLocation();
+        while (true) {
+            loc = loc.add(dir);
+            if (!rc.canSenseLocation(loc)) break;
+            MapInfo tile = rc.senseMapInfo(loc);
+            if (!tile.isPassable()){
+                if (rc.canTurn()){
+                    rc.turn(dir);
+                    Movement.fixDir = dir;
+                    return true;
+                }
+                else return false;
+            }
+            if (rc.canSenseRobotAtLocation(loc)) {
+                RobotInfo locInfo = rc.senseRobotAtLocation(loc);
+                if (locInfo.getTeam() == myTeam) {
+                    return false;
+                } else {
+                    if (rc.canTurn()){
+                        rc.turn(dir);
+                        Movement.fixDir = dir;
+                        return true;
+                    }
+                    else return false;
+                }
+            } else {
+                MapInfo locInfo = rc.senseMapInfo(loc);
+                if (!locInfo.isPassable()) return true;
+            }
+        }
+        dir = dir.rotateRight().rotateRight();
+        loc = rc.getLocation();
+        while (true) {
+            loc = loc.add(dir);
+            if (!rc.canSenseLocation(loc)) break;
+            MapInfo tile = rc.senseMapInfo(loc);
+            if (!tile.isPassable()){
+                if (rc.canTurn()){
+                    rc.turn(dir);
+                    Movement.fixDir = dir;
+                    return true;
+                }
+                else return false;
+            }
+            if (rc.canSenseRobotAtLocation(loc)) {
+                RobotInfo locInfo = rc.senseRobotAtLocation(loc);
+                if (locInfo.getTeam() == myTeam) {
+                    return false;
+                } else {
+                    if (rc.canTurn()){
+                        rc.turn(dir);
+                        Movement.fixDir = dir;
+                        return true;
+                    }
+                    else return false;
+                }
+            } else {
+                MapInfo locInfo = rc.senseMapInfo(loc);
+                if (!locInfo.isPassable()) return true;
+            }
+        }
+
         return false;
     }
     private static boolean willThrowRat() throws GameActionException {
         if (!rc.canThrowRat()) return false;
         if (turnsCarrying >= 9) {
-            rc.dropRat(curLocation.directionTo(kingRatLocation).opposite());
             return true;
         }
         else {
