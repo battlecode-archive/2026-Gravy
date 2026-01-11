@@ -232,7 +232,7 @@ public class BabyRat extends RobotPlayer {
     private static boolean willThrowRat() throws GameActionException {
         if (!rc.canThrowRat()) return false;
         if (turnsCarrying >= 9) {
-            rc.dropRat();
+            rc.dropRat(curLocation.directionTo(kingRatLocation).opposite());
             return true;
         }
         else {
