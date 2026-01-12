@@ -211,85 +211,87 @@ public class BabyRat extends RobotPlayer {
 
     // Check if there is an ally within throwing range
     private static boolean isGoodThrowingAngle() throws GameActionException {
+        MapLocation loc = rc.getLocation();
         Direction dir = rc.getDirection();
-        MapLocation loc = rc.getLocation().add(dir);
-        MapInfo check1 = rc.senseMapInfo(loc);
-        if (check1.isPassable() && !rc.canSenseRobotAtLocation(loc)){
-            while (true) {
-                loc = loc.add(dir);
-                if (!rc.canSenseLocation(loc)) break;
-                MapInfo tile = rc.senseMapInfo(loc);
-                if (!tile.isPassable()){
+        while (true) {
+            loc = loc.add(dir);
+            if (!rc.canSenseLocation(loc)) break;
+            MapInfo tile = rc.senseMapInfo(loc);
+            if (!tile.isPassable()){
+                return true;
+            }
+            if (rc.canSenseRobotAtLocation(loc)) {
+                RobotInfo locInfo = rc.senseRobotAtLocation(loc);
+                if (locInfo.getTeam() == myTeam) {
+                    return false;
+                } else {
                     return true;
                 }
-                if (rc.canSenseRobotAtLocation(loc)) {
-                    RobotInfo locInfo = rc.senseRobotAtLocation(loc);
-                    if (locInfo.getTeam() == myTeam) {
-                        return false;
-                    } else {
-                        return true;
-                    }
-                }
+            } else {
+                MapInfo locInfo = rc.senseMapInfo(loc);
+                if (!locInfo.isPassable()) return true;
             }
         }
-        
         dir = dir.rotateLeft();
-        loc = rc.getLocation().add(dir);
-        check1 = rc.senseMapInfo(loc);
-        if (check1.isPassable() && !rc.canSenseRobotAtLocation(loc)){
-           while (true) {
-                loc = loc.add(dir);
-                if (!rc.canSenseLocation(loc)) break;
-                MapInfo tile = rc.senseMapInfo(loc);
-                if (!tile.isPassable()){
+        loc = rc.getLocation();
+        while (true) {
+            loc = loc.add(dir);
+            if (!rc.canSenseLocation(loc)) break;
+            MapInfo tile = rc.senseMapInfo(loc);
+            if (!tile.isPassable()){
+                if (rc.canTurn()){
+                    rc.turn(dir);
+                    Movement.fixDir = dir;
+                    return true;
+                }
+                else return false;
+            }
+            if (rc.canSenseRobotAtLocation(loc)) {
+                RobotInfo locInfo = rc.senseRobotAtLocation(loc);
+                if (locInfo.getTeam() == myTeam) {
+                    return false;
+                } else {
                     if (rc.canTurn()){
                         rc.turn(dir);
                         Movement.fixDir = dir;
                         return true;
                     }
+                    else return false;
                 }
-                if (rc.canSenseRobotAtLocation(loc)) {
-                    RobotInfo locInfo = rc.senseRobotAtLocation(loc);
-                    if (locInfo.getTeam() == myTeam) {
-                        return false;
-                    } else {
-                        if (rc.canTurn()){
-                            rc.turn(dir);
-                            Movement.fixDir = dir;
-                            return true;
-                        }
-                    }
-                }
+            } else {
+                MapInfo locInfo = rc.senseMapInfo(loc);
+                if (!locInfo.isPassable()) return true;
             }
         }
- 
         dir = dir.rotateRight().rotateRight();
-        loc = rc.getLocation().add(dir);
-        check1 = rc.senseMapInfo(loc);
-        if (check1.isPassable() && !rc.canSenseRobotAtLocation(loc)){
-           while (true) {
-                loc = loc.add(dir);
-                if (!rc.canSenseLocation(loc)) break;
-                MapInfo tile = rc.senseMapInfo(loc);
-                if (!tile.isPassable()){
+        loc = rc.getLocation();
+        while (true) {
+            loc = loc.add(dir);
+            if (!rc.canSenseLocation(loc)) break;
+            MapInfo tile = rc.senseMapInfo(loc);
+            if (!tile.isPassable()){
+                if (rc.canTurn()){
+                    rc.turn(dir);
+                    Movement.fixDir = dir;
+                    return true;
+                }
+                else return false;
+            }
+            if (rc.canSenseRobotAtLocation(loc)) {
+                RobotInfo locInfo = rc.senseRobotAtLocation(loc);
+                if (locInfo.getTeam() == myTeam) {
+                    return false;
+                } else {
                     if (rc.canTurn()){
                         rc.turn(dir);
                         Movement.fixDir = dir;
                         return true;
                     }
+                    else return false;
                 }
-                if (rc.canSenseRobotAtLocation(loc)) {
-                    RobotInfo locInfo = rc.senseRobotAtLocation(loc);
-                    if (locInfo.getTeam() == myTeam) {
-                        return false;
-                    } else {
-                        if (rc.canTurn()){
-                            rc.turn(dir);
-                            Movement.fixDir = dir;
-                            return true;
-                        }
-                    }
-                }
+            } else {
+                MapInfo locInfo = rc.senseMapInfo(loc);
+                if (!locInfo.isPassable()) return true;
             }
         }
 
