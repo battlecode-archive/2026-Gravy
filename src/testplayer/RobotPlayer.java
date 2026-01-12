@@ -36,6 +36,7 @@ public class RobotPlayer {
 
     public static boolean coopStatus;
     public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, allCheeseAmount, curRound;
+    public static int currentRatCost;
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
 
@@ -50,11 +51,11 @@ public class RobotPlayer {
     public static Team opponentTeam;
 
     public static MapInfo[] nearbyTiles;
-    public static Message[] nearbySqueaks;
+    public static Message[] nearbySqueaks, last5RoundSqueaks;
 
     public static Random rng = new Random(6767);
 
-    public static void init(RobotController robotController) {
+    public static void init(RobotController robotController) throws GameActionException {
         rc = robotController;
 
         mapWidth = rc.getMapWidth();
@@ -110,6 +111,7 @@ public class RobotPlayer {
         allCheeseAmount = rc.getAllCheese();
         curLocation = rc.getLocation();
         curRound = rc.getRoundNum();
+        currentRatCost = rc.getCurrentRatCost();
     }
 
     // Global array (640 bits) usage:
@@ -135,6 +137,29 @@ public class RobotPlayer {
         }
         res = (res << (end % 10 + 1)) + (rc.readSharedArray(end / 10) >> (9 - end % 10));
         return res;
+    }
+
+    public static boolean hasFoundEnemyKingGlobally() throws GameActionException {
+        return readGlobalArray(66, 66) == 1;
+    }
+
+    public static MapLocation decodeEnemyLocation(int message) {
+        message -= 9;
+        int x = (message / 30) * 2;
+        int y = (message % 30) * 2;
+        return new MapLocation(x, y);
+    }
+
+    public static MapLocation getEnemyKingLocation() throws GameActionException {
+        if (!hasFoundEnemyKingGlobally()) return null;
+        int kingValue = readGlobalArray(67, 78);
+        int kingX = kingValue / 60;
+        int kingY = kingValue % 60;
+        return new MapLocation(kingX, kingY);
+    }
+
+    public static boolean similarMapLocation(MapLocation A, MapLocation B) throws GameActionException {
+        return (A.x == B.x && A.y == B.y);
     }
 
     public static void move(Direction dir) throws GameActionException {
@@ -178,6 +203,19 @@ public class RobotPlayer {
         return closestTrapPosition;
     }
 
+    public static boolean isWithinSight(MapLocation curLocation, MapLocation enemyLocation, Direction enemyDirection) {
+        if (curLocation.distanceSquaredTo(enemyLocation) > 20)
+            return false;
+
+        Direction dirToCur = enemyLocation.directionTo(curLocation);
+        if (dirToCur == null)
+            return false;
+
+        return dirToCur == enemyDirection
+                || dirToCur == enemyDirection.rotateLeft()
+                || dirToCur == enemyDirection.rotateRight();
+    }
+
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
         // rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
@@ -215,6 +253,7 @@ public class RobotPlayer {
 
         nearbyTiles = rc.senseNearbyMapInfos();
         nearbySqueaks = rc.readSqueaks(curRound - 1); // Read squeaks from last round
+        last5RoundSqueaks = rc.readSqueaks(-1);
     }
 
     public static void tryToBreakDirt() throws GameActionException {

@@ -12,6 +12,7 @@ public class BugNavigator extends RobotPlayer {
     private static boolean tracing;
     private static boolean side;
     private static int rotateCount;
+    private static int traceCount;
 
     public static void moveTo(MapLocation target) throws GameActionException {
         moveTo(target, false);
@@ -38,10 +39,12 @@ public class BugNavigator extends RobotPlayer {
             Direction dir = dirTo(target);
             if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
                 moveWithTurn(dir, breakDirt);
+                traceCount = 0;
                 return;
             }
             if (rc.canRemoveDirt(rc.getLocation().add(dir)) && breakDirt){
                 moveWithTurn(dir, breakDirt);
+                traceCount = 0;
                 return;
             }
             tracing = true;
@@ -73,6 +76,12 @@ public class BugNavigator extends RobotPlayer {
             return;
         }
 
+        // realistically, why would a rat trace for more than 200 turns
+        traceCount++;
+        if (traceCount >= 200){
+            reset(target);
+            return;
+        }
         if (!side) {
             tracingDir = tracingDir.rotateLeft();
             tracingDir = tracingDir.rotateLeft();
@@ -81,8 +90,8 @@ public class BugNavigator extends RobotPlayer {
                     if (i == 0) rotateCount++;
                     else rotateCount = 0;
                     if (rotateCount > 4){
-                        tracing = false;
-                        rotateCount = 0;
+                        reset(target);
+                        return;
                     }
                     moveWithTurn(tracingDir, false);
                     return;
@@ -99,8 +108,8 @@ public class BugNavigator extends RobotPlayer {
                     if (i == 0) rotateCount++;
                     else rotateCount = 0;
                     if (rotateCount > 4){
-                        tracing = false;
-                        rotateCount = 0;
+                        reset(target);
+                        return;
                     }
                     moveWithTurn(tracingDir, false);
                     return;
@@ -118,6 +127,7 @@ public class BugNavigator extends RobotPlayer {
         tracingDir = null;
         tracing = false;
         rotateCount = 0;
+        traceCount = 0;
     }
 
     private static int sign(int n) {
