@@ -324,8 +324,9 @@ public class KingRat extends RobotPlayer {
         }
 
         // Try placing cat traps around rat king to defend
-        if (coopStatus == true && catTrapsPlaced < 16) {
+        if (coopStatus == true && catTrapsPlaced < 8) {
             MapLocation trapLocation1 = curLocation.add(curCatTrapDirection).add(curCatTrapDirection);
+            trapLocation1 = trapLocation1.add(curCatTrapDirection);
 
             // rc.setIndicatorString("Trying trap location " + trapLocation1.x + ", " + trapLocation1.y + " Current direction is " + curCatTrapDirection);
             if (rc.canPlaceCatTrap(trapLocation1)) {

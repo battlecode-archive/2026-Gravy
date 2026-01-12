@@ -519,7 +519,7 @@ public class BabyRat extends RobotPlayer {
         tryAttackingEnemies();
 
         if (targetCheeseLocation == null) {
-            boolean breakDirt = globalCheeseAmount > breakDirtThresh;
+            boolean breakDirt = allCheeseAmount > breakDirtThresh;
             Movement.doRandomMove(breakDirt);
         } else {
             BugNavigator.moveTo(targetCheeseLocation, true);
@@ -823,6 +823,10 @@ public class BabyRat extends RobotPlayer {
             ratStatus = RatState.SEARCHING;
     }
 
+    // private static int squeakLocation() throws GameActionException {
+        
+    // }
+
     private static void Attacking() throws GameActionException {
         tryAttackingEnemies();
 
@@ -959,7 +963,7 @@ public class BabyRat extends RobotPlayer {
         tryAttackingEnemies();
 
         turnsMovingToTarget++;
-        boolean breakDirt = globalCheeseAmount > breakDirtThresh;
+        boolean breakDirt = allCheeseAmount > breakDirtThresh;
         BugNavigator.moveTo(targetLocation, breakDirt);
 
         curLocation = rc.getLocation();
