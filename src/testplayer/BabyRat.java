@@ -20,7 +20,7 @@ public class BabyRat extends RobotPlayer {
     public static int minRoundsBetweenTraps = 1;
     public static int breakDirtThresh = 800;
     public static int hypercheese = 140; // Above this much cheese, RETURN, don't do anything else.
-    public static int aggressiveThresh = 60;
+    public static int aggressiveThresh = 50;
 
     private static RatState ratStatus = RatState.SEARCHING;
     private static RatState originalState = RatState.SEARCHING;
@@ -64,8 +64,8 @@ public class BabyRat extends RobotPlayer {
 
     // BAITING values
     private static MapLocation baitCatLocation = null;
-    private static boolean hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
-    private static int turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+    private static int delayTurns = 0;
+    private static MapLocation catLocation = null;
 
     // AGGRESSIVE values
     private static int targetIndex = -1;
@@ -90,7 +90,8 @@ public class BabyRat extends RobotPlayer {
         // The further the rat is from the king, the more cheese it will try to collect
         // before
         cheeseReturnThresh = Math.min(cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB, 120);
-        if (symmetry != -1 && currentRatCost > aggressiveThresh && Symmetry.hasFoundSymmetryGlobally() && originalState == RatState.SEARCHING) {
+        if (symmetry != -1 && currentRatCost > aggressiveThresh && Symmetry.hasFoundSymmetryGlobally()
+                && originalState == RatState.SEARCHING) {
             if (myId % 2 == 1) {
                 originalState = RatState.AGGRESSIVE;
                 if (ratStatus == RatState.SEARCHING)
@@ -103,7 +104,7 @@ public class BabyRat extends RobotPlayer {
             originalState = RatState.SEARCHING;
             if (ratStatus == RatState.AGGRESSIVE) {
                 ratStatus = RatState.SEARCHING;
-            } 
+            }
         }
         // rc.setIndicatorString("Cheese return threshold is " + cheeseReturnThresh + "
         // Current raw cheese amount is " + rawCheeseAmount);
@@ -141,7 +142,7 @@ public class BabyRat extends RobotPlayer {
         return rc.getLocation().distanceSquaredTo(kingLocation);
     }
 
-    private static boolean isCatNearby() throws GameActionException {
+    private static MapLocation isCatNearby() throws GameActionException {
         for (MapInfo tile : nearbyTiles) {
             if (!rc.canSenseRobotAtLocation(tile.getMapLocation())) {
                 continue;
@@ -149,10 +150,10 @@ public class BabyRat extends RobotPlayer {
             MapLocation tileLocation = tile.getMapLocation();
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             if (tileRobot.getType().isCatType() && tileLocation.distanceSquaredTo(rc.getLocation()) <= 16) {
-                return true;
+                return tileLocation;
             }
         }
-        return false;
+        return null;
     }
 
     private static MapLocation isEnemyKingNearby() throws GameActionException {
@@ -177,9 +178,10 @@ public class BabyRat extends RobotPlayer {
             }
         }
         // rc.setIndicatorString(ret);
-        if (nearestKing != null) return nearestKing;
+        if (nearestKing != null)
+            return nearestKing;
         if (last5RoundSqueaks.length > 0) {
-            for (Message msg : nearbySqueaks) {
+            for (Message msg : last5RoundSqueaks) {
                 if (msg.getBytes() >= 9) {
                     return decodeEnemyLocation(msg.getBytes());
                 }
@@ -188,9 +190,17 @@ public class BabyRat extends RobotPlayer {
         return null;
     }
 
+    private static int numberBaitingRats() throws GameActionException {
+        int count = 0;
+        for (Message msg : nearbySqueaks) {
+            if (msg.getBytes() == 8) count++;
+        }
+        return count;
+    }
+
     private static int getSqueakedEnemyKingLocation() throws GameActionException {
         if (last5RoundSqueaks.length > 0) {
-            for (Message msg : nearbySqueaks) {
+            for (Message msg : last5RoundSqueaks) {
                 if (msg.getBytes() >= 9) {
                     return msg.getBytes();
                 }
@@ -390,7 +400,7 @@ public class BabyRat extends RobotPlayer {
 
         if (closestEnemyLocation != null) {
             rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ","
-            + closestEnemyLocation.y);
+                    + closestEnemyLocation.y);
             Direction enemyDirection = enemyInfo.getDirection();
 
             // Prioritize throwing over trapping
@@ -547,14 +557,19 @@ public class BabyRat extends RobotPlayer {
 
         MapLocation enemyKingLocation = isEnemyKingNearby();
 
+        nearbyTiles = rc.senseNearbyMapInfos();
+        catLocation = isCatNearby();
         // TOO Too much cheese, ABSOLUTE RETURN
         if (rc.getRawCheese() >= hypercheese)
             ratStatus = RatState.RETURNING;
         // Bait cat away from king
-        else if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        else if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
             ratStatus = RatState.BAITING;
-            hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
-            turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+            if (curLocation.distanceSquaredTo(catLocation) > 8) {
+                delayTurns = 2;
+            } else {
+                delayTurns = 1;
+            }
         }
         // Carrying too much cheese, return to king
         else if (rawCheeseAmount >= cheeseReturnThresh || (symmetry != -1 && !hasFoundSymmetryGlobally)) {
@@ -668,18 +683,22 @@ public class BabyRat extends RobotPlayer {
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
         // rc.setIndicatorString("returning to king at " + kingRatLocation.x + ", " +
         // kingRatLocation.y);
-        BugNavigator.moveTo(kingRatLocation, true);
-
         tryAttackingEnemies();
+        BugNavigator.moveTo(kingRatLocation, true);
 
         // Transit RETURNING -> ?
         boolean transitionedToBait = false;
+        nearbyTiles = rc.senseNearbyMapInfos();
+        catLocation = isCatNearby();
         if (rc.getRawCheese() < hypercheese) {
             // DO NOT BAIT CAT OVER TO OUR HOME, except when we have a fuck ton of cheese
-            if (isCatNearby() && distanceToKing() >= baitingDistance) {
+            if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
                 ratStatus = RatState.BAITING;
-                hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
-                turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+                if (curLocation.distanceSquaredTo(catLocation) > 8) {
+                    delayTurns = 2;
+                } else {
+                    delayTurns = 1;
+                }
                 transitionedToBait = true;
             }
         }
@@ -863,15 +882,20 @@ public class BabyRat extends RobotPlayer {
         } while (false);
 
         // Transit CAMPING -> ?
+        nearbyTiles = rc.senseNearbyMapInfos();
+        catLocation = isCatNearby();
 
         // TOO Too much cheese, ABSOLUTE RETURN
         if (rc.getRawCheese() >= hypercheese)
             ratStatus = RatState.RETURNING;
         // We have some better things to do than camping
-        else if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        else if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
             ratStatus = RatState.BAITING; // Cat baiting over camping
-            hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
-            turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+            if (curLocation.distanceSquaredTo(catLocation) > 8) {
+                delayTurns = 2;
+            } else {
+                delayTurns = 1;
+            }
         }
         // Carrying too much cheese, return to king
         else if (rawCheeseAmount >= cheeseReturnThresh)
@@ -969,27 +993,35 @@ public class BabyRat extends RobotPlayer {
 
         rc.squeak(8);
 
-        boolean catGotBoredAndRanAway = true;
-        BugNavigator.moveTo(baitCatLocation);
+        if (delayTurns > 0) {
+            BugNavigator.moveTo(baitCatLocation);
+            delayTurns--;
+        } else {
+            Direction toCat = rc.getLocation().directionTo(catLocation);
+            rc.turn(toCat);
+            nearbyTiles = rc.senseNearbyMapInfos();
+            catLocation = isCatNearby();
+            delayTurns++;
+        }
 
+        int distToBaitLocation = rc.getLocation().distanceSquaredTo(baitCatLocation);
         // Transit BAITING -> ?
         // TOO Too much cheese, ABSOLUTE RETURN
         if (rc.getRawCheese() >= hypercheese)
             ratStatus = RatState.RETURNING;
         else if (isEnemyKingNearby() != null) {
             ratStatus = RatState.ATTACKING; // Go attack enemy king, cat will hopefully follow us to the enemy king.
-        } else if (nearbySqueaks.length > 1 || rc.getLocation().distanceSquaredTo(baitCatLocation) <= 16
-                || turnsCatDidNotGetRizzedAndILostAllMyAura >= 5 || catGotBoredAndRanAway) {
+        } else if (numberBaitingRats() > 1 || distToBaitLocation <= 16 || catLocation == null) {
 
             // If there are other rats already squeaking, switch back to searching
             int minId = 1_000_000_000;
             for (Message message : nearbySqueaks) {
-                if (message.getSenderID() < minId)
+                if (message.getSenderID() < minId && message.getBytes() == 8)
                     minId = message.getSenderID();
             }
 
             // We leave only the rat with minimum id to bait
-            if (myId != minId) {
+            if (myId != minId || distToBaitLocation <= 16 || catLocation == null) {
                 ratStatus = originalState;
             }
         }
@@ -1003,9 +1035,9 @@ public class BabyRat extends RobotPlayer {
             rc.setIndicatorString("Enemy king location is " + enemyKingRatLocation.x + ", " + enemyKingRatLocation.y);
         if (targetLocation == null) {
             if (hasGoneToSymLoc == false) { // Go to symmetric location
-                if (enemyKingRatLocation == null) 
+                if (enemyKingRatLocation == null)
                     targetLocation = Symmetry.getSymmetricLocation(originalKingLocation, symmetry);
-                else 
+                else
                     targetLocation = enemyKingRatLocation;
                 oldSymLocation = targetLocation;
             } else { // Search other positions
@@ -1039,8 +1071,10 @@ public class BabyRat extends RobotPlayer {
         BugNavigator.moveTo(targetLocation, breakDirt);
 
         curLocation = rc.getLocation();
-        // rc.setIndicatorString("Current target is " + targetLocation.x + ", " + targetLocation.y);
-        // rc.setIndicatorString("current distance to target: " + curLocation.distanceSquaredTo(targetLocation));
+        // rc.setIndicatorString("Current target is " + targetLocation.x + ", " +
+        // targetLocation.y);
+        // rc.setIndicatorString("current distance to target: " +
+        // curLocation.distanceSquaredTo(targetLocation));
         if (curLocation.distanceSquaredTo(targetLocation) <= 2 || turnsMovingToTarget >= 100
                 || (rc.canSenseLocation(targetLocation) && rc.senseMapInfo(targetLocation).isWall())) {
             if (targetIndex != -1)
@@ -1052,10 +1086,15 @@ public class BabyRat extends RobotPlayer {
         }
 
         // Transition to other states
-        if (isCatNearby() && distanceToKing() >= baitingDistance) {
+        nearbyTiles = rc.senseNearbyMapInfos();
+        catLocation = isCatNearby();
+        if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
             ratStatus = RatState.BAITING;
-            hasCatLookedAtMeAndGetRizzedByMyGlowingSqueak = false;
-            turnsCatDidNotGetRizzedAndILostAllMyAura = 0;
+            if (curLocation.distanceSquaredTo(catLocation) > 8) {
+                delayTurns = 2;
+            } else {
+                delayTurns = 1;
+            }
         } else if (isEnemyKingNearby() != null) {
             ratStatus = RatState.ATTACKING;
         }

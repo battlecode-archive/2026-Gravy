@@ -22,7 +22,7 @@ public class KingRat extends RobotPlayer {
     static int ratTrapThreshold = 600; // Minimum cheese to build rat trap
     static int catTrapDelay = 3; // Minimum rounds between cat traps
     static int ratCostCap = 30; // Maximum rat cost (early game)
-    static int buildDefendingRatThresh;
+    static int buildDefendingRatThresh = 200;
     static int lowRatNumber = 30;
     static int midRatNumber = 60;
     static int catTrapsPlaced = 0;
@@ -366,8 +366,8 @@ public class KingRat extends RobotPlayer {
         // Finally, handle movement
         handleMovement(catLocation, enemyRatLocation);
 
-        // rc.setIndicatorString(
-        //         "Current global cheese: " + rc.getGlobalCheese() + " Current rat cost is " + currentRatCost);
+        rc.setIndicatorString(
+                "Current global cheese: " + rc.getGlobalCheese() + " Current rat cost is " + currentRatCost);
         // if (hasFoundEnemyKingGlobally()) {
         // MapLocation enemyLocation = getEnemyKingLocation();
         // rc.setIndicatorString("Enemy king location is " + enemyLocation.x + ", " +
