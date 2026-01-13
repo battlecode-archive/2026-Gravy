@@ -273,6 +273,11 @@ public class KingRat extends RobotPlayer {
     }
 
     public static void run() throws GameActionException {
+        // update symmetry
+        if (symmetry == -1) {
+            SymmetryManager.fetchSymmetry();
+        }
+
         updateThresholds();
         updateSymmetryBroken();
         updateEnemyKingLocation();
@@ -333,7 +338,7 @@ public class KingRat extends RobotPlayer {
                 && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
             // Lay trap fortress to anticipate nearby cat
             MapLocation trapLocation = nearestCatTrapTo(catLocation);
-            if (trapLocation != null) {
+            if (trapLocation != null && rc.canPlaceCatTrap(trapLocation)) {
                 rc.placeCatTrap(trapLocation);
                 lastRoundSinceCatTrap = curRound;
             }

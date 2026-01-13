@@ -80,11 +80,11 @@ public class RobotPlayer {
 
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
-            KingRat.ratCostCap = 40;
+            KingRat.ratCostCap = 30;
             BabyRat.cheeseReturnThreshA = 5;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 35;
-            BabyRat.aggressiveThresh = 40;
+            BabyRat.aggressiveThresh = 30;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 30;
@@ -224,9 +224,6 @@ public class RobotPlayer {
         // rc.setIndicatorString("Raw cheese amount: " + rc.getRawCheese());
         turnCount = rc.getRoundNum();
         updateGlobals();
-        if (symmetry == -1) {
-            SymmetryManager.fetchSymmetry();
-        }
         // rc.setIndicatorString("Symmetry is " + symmetry);
 
         // Try/catch blocks stop unhandled exceptions, which cause your robot to
