@@ -58,7 +58,7 @@ public class SymmetryManager extends RobotPlayer{
         int unbrokenCount = 0;
         int lastUnbroken = -1;
         for (int i = 0; i < 3; i++) {
-            if ((discardedSyms & (1<<i)) == 1) {
+            if ((discardedSyms & (1<<i)) == 0) {
                 unbrokenCount++;
                 lastUnbroken = i;
             }
@@ -86,9 +86,9 @@ public class SymmetryManager extends RobotPlayer{
 
     public static int writeBrokenSymmetry() throws GameActionException {
         int brokenNotWritten = 0;
-        if ((discardedSyms & H) == 1 && readGlobalArray(63 + 0, 63 + 0) == 0) brokenNotWritten |= H;
-        if ((discardedSyms & V) == 1 && readGlobalArray(63 + 1, 63 + 1) == 0) brokenNotWritten |= V;
-        if ((discardedSyms & R) == 1 && readGlobalArray(63 + 2, 63 + 2) == 0) brokenNotWritten |= R;
+        if ((discardedSyms & H) > 0 && readGlobalArray(63 + 0, 63 + 0) == 0) brokenNotWritten |= H;
+        if ((discardedSyms & V) > 0 && readGlobalArray(63 + 1, 63 + 1) == 0) brokenNotWritten |= V;
+        if ((discardedSyms & R) > 0 && readGlobalArray(63 + 2, 63 + 2) == 0) brokenNotWritten |= R;
         return brokenNotWritten;
     }
 
@@ -105,7 +105,7 @@ public class SymmetryManager extends RobotPlayer{
         if (base == null) return;
         if (Clock.getBytecodesLeft() < 400) return;
         if (getSym() != 0) return;
-        
+
         MapInfo[] infos = rc.senseNearbyMapInfos();
         for (MapInfo m : infos){
             if (Clock.getBytecodesLeft() < 400) return;

@@ -84,13 +84,14 @@ public class BabyRat extends RobotPlayer {
         }
         ratStatus = originalState;
         originalKingLocation = updateKingRatLocation();
+        SymmetryManager.setBase(originalKingLocation);
     }
 
     public static void run() throws GameActionException {
         // The further the rat is from the king, the more cheese it will try to collect
         // before
         cheeseReturnThresh = Math.min(cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB, 120);
-        if (symmetry != -1 && currentRatCost > aggressiveThresh && Symmetry.hasFoundSymmetryGlobally()
+        if (symmetry != -1 && currentRatCost > aggressiveThresh && SymmetryManager.hasFoundSymmetryGlobally()
                 && originalState == RatState.SEARCHING) {
             if (myId % 2 == 1) {
                 originalState = RatState.AGGRESSIVE;
@@ -130,8 +131,9 @@ public class BabyRat extends RobotPlayer {
         }
 
         if (symmetry == -1)
-            Symmetry.checkSymmetry();
+            SymmetryManager.checkSym();
         rc.setIndicatorString("Current state: " + ratStatus);
+        // rc.setIndicatorString("Current symmetry state: " + SymmetryManager.discardedSyms);
     }
 
     private static int distanceToKing() throws GameActionException {
@@ -399,8 +401,8 @@ public class BabyRat extends RobotPlayer {
         // boolean hasStrafed = false;
 
         if (closestEnemyLocation != null) {
-            rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ","
-                    + closestEnemyLocation.y);
+            // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ","
+            //         + closestEnemyLocation.y);
             Direction enemyDirection = enemyInfo.getDirection();
 
             // Prioritize throwing over trapping
@@ -553,7 +555,7 @@ public class BabyRat extends RobotPlayer {
         curLocation = rc.getLocation();
 
         // Transit SEARCHING -> ?
-        boolean hasFoundSymmetryGlobally = Symmetry.hasFoundSymmetryGlobally();
+        boolean hasFoundSymmetryGlobally = SymmetryManager.hasFoundSymmetryGlobally();
 
         MapLocation enemyKingLocation = isEnemyKingNearby();
 
@@ -581,7 +583,7 @@ public class BabyRat extends RobotPlayer {
         // Found enemy king, start attacking
         else if (enemyKingLocation != null) {
             // Has not found symmetry, attack
-            if (!Symmetry.hasFoundSymmetryGlobally()) {
+            if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                 ratStatus = RatState.ATTACKING;
             } else {
                 System.out.println("Enemy king location is " + enemyKingLocation.x + ", " + enemyKingLocation.y);
@@ -624,8 +626,8 @@ public class BabyRat extends RobotPlayer {
         if (!isReturningSymmetry && !isReturningEnemyLocation) { // returning cheese
             if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
                 rc.transferCheese(kingRatLocation, rawCheeseAmount);
-                if (!Symmetry.hasFoundSymmetryGlobally()) {
-                    int symSqueak = Symmetry.writeBrokenSymmetry();
+                if (!SymmetryManager.hasFoundSymmetryGlobally()) {
+                    int symSqueak = SymmetryManager.writeBrokenSymmetry();
                     if (symSqueak > 0)
                         rc.squeak(symSqueak);
                 }
@@ -641,8 +643,8 @@ public class BabyRat extends RobotPlayer {
             }
         } else if (isReturningSymmetry) { // returning symmetry
             if (curLocation.distanceSquaredTo(kingRatLocation) <= 16) {
-                if (!Symmetry.hasFoundSymmetryGlobally()) {
-                    int symSqueak = Symmetry.writeBrokenSymmetry();
+                if (!SymmetryManager.hasFoundSymmetryGlobally()) {
+                    int symSqueak = SymmetryManager.writeBrokenSymmetry();
                     if (symSqueak > 0)
                         rc.squeak(symSqueak);
                     transferedSymmetry = true;
@@ -672,7 +674,7 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
-        if (isReturningSymmetry && Symmetry.hasFoundSymmetryGlobally()) {
+        if (isReturningSymmetry && SymmetryManager.hasFoundSymmetryGlobally()) {
             transferedSymmetry = true;
         }
 
@@ -982,7 +984,7 @@ public class BabyRat extends RobotPlayer {
                     for (int y : new int[] { 0, mapHeight - 1 }) {
                         MapLocation corner = new MapLocation(x, y);
                         int distance = corner.distanceSquaredTo(kingLocation);
-                        if (distance > maxDistance) {
+                        if (distance > maxDistance && distance < catLocation.distanceSquaredTo(corner)) {
                             maxDistance = distance;
                             baitCatLocation = corner;
                         }
@@ -1031,12 +1033,12 @@ public class BabyRat extends RobotPlayer {
         rc.setIndicatorDot(rc.getLocation(), 255, 255, 255);
         MapLocation enemyKingRatLocation = getEnemyKingLocation();
         // rc.setIndicatorString("AGGRESSIVE");
-        if (enemyKingRatLocation != null)
-            rc.setIndicatorString("Enemy king location is " + enemyKingRatLocation.x + ", " + enemyKingRatLocation.y);
+        // if (enemyKingRatLocation != null)
+        //     rc.setIndicatorString("Enemy king location is " + enemyKingRatLocation.x + ", " + enemyKingRatLocation.y);
         if (targetLocation == null) {
             if (hasGoneToSymLoc == false) { // Go to symmetric location
                 if (enemyKingRatLocation == null)
-                    targetLocation = Symmetry.getSymmetricLocation(originalKingLocation, symmetry);
+                    targetLocation = SymmetryManager.getSymmetricLocation(originalKingLocation, symmetry);
                 else
                     targetLocation = enemyKingRatLocation;
                 oldSymLocation = targetLocation;

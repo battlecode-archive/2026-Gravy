@@ -24,11 +24,11 @@ public class Movement extends RobotPlayer {
         dist[2] = (mapWidth - curX + 1) >= 5 ? (mapWidth - curX + 1) : 0; // EAST
         dist[4] = curY >= 5 ? curY : 0; // SOUTH
         dist[6] = curX >= 5 ? curX : 0; // WEST
-        dist[1] = (dist[0] + dist[2] + 1) / 2; // NORTHEAST
-        dist[3] = (dist[2] + dist[4] + 1) / 2; // SOUTHEAST
-        dist[5] = (dist[4] + dist[6] + 1) / 2; // SOUTHWEST
-        dist[7] = (dist[6] + dist[0] + 1) / 2; // NORTHWEST
-        for (int i = 0; i < 8; i++){
+        dist[1] = (dist[0] * dist[2]); // NORTHEAST
+        dist[3] = (dist[2] * dist[4]); // SOUTHEAST
+        dist[5] = (dist[4] * dist[6]); // SOUTHWEST
+        dist[7] = (dist[6] * dist[0]); // NORTHWEST
+        for (int i = 0; i < 8; i += 2){
             dist[i] = dist[i] * dist[i];
         }
     }
