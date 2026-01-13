@@ -18,10 +18,11 @@ public class BabyRat extends RobotPlayer {
     public static int cheeseReturnThreshB = 5;
     public static int baitingDistance = 36;
     public static int minRoundsBetweenTraps = 1;
-    public static int breakDirtThresh = 800;
+    public static int breakDirtThresh = 700;
     public static int hypercheese = 140; // Above this much cheese, RETURN, don't do anything else.
     public static int aggressiveThresh = 50;
     public static int enemyHealthToTrap = 20;
+    public static int baitLocationThresh = 200;
 
     private static RatState ratStatus = RatState.SEARCHING;
     private static RatState originalState = RatState.SEARCHING;
@@ -373,6 +374,36 @@ public class BabyRat extends RobotPlayer {
         }
     }
 
+    // Fetch the closest enemy that isn't carried
+    private static MapLocation getClosestAvailableEnemyBabyRat() throws GameActionException {
+        MapLocation closestEnemyLocation = null;
+        int minBabyDist = 1000000;
+        RobotInfo carryInfo = rc.getCarrying();
+        int carryID = -1;
+        if (carryInfo != null)
+            carryID = carryInfo.getID();
+
+        curLocation = rc.getLocation();
+
+        // Find nearest enemy
+
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+            if (!rc.canSenseRobotAtLocation(tileLocation)) {
+                continue;
+            }
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
+            if (tileRobot.getType().isBabyRatType() && tileRobot.getTeam() != myTeam && tileRobot.getID() != carryID) {
+                int dist = tileLocation.distanceSquaredTo(curLocation);
+                if (dist <= 13 && dist < minBabyDist) {
+                    closestEnemyLocation = tileLocation;
+                    minBabyDist = dist;
+                }
+            }
+        }
+        return closestEnemyLocation;
+    }
+
     // Try to attack and trap nearby enemy baby rats & cats
     private static void tryAttackingEnemies() throws GameActionException {
 
@@ -392,7 +423,7 @@ public class BabyRat extends RobotPlayer {
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             if (tileRobot.getType().isBabyRatType() && tileRobot.getTeam() != myTeam) {
                 int dist = tileLocation.distanceSquaredTo(curLocation);
-                if (dist < minBabyDist) {
+                if (dist <= 13 && dist < minBabyDist) {
                     closestEnemyLocation = tileLocation;
                     enemyInfo = tileRobot;
                     minBabyDist = dist;
@@ -409,6 +440,7 @@ public class BabyRat extends RobotPlayer {
         // boolean hasStrafed = false;
 
         if (closestEnemyLocation != null) {
+            boolean hasCarriedEnemy = false;
             if (minBabyDist <= 8) { // If close enough to close the gap
                 // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ","
                 // + closestEnemyLocation.y);
@@ -472,6 +504,7 @@ public class BabyRat extends RobotPlayer {
                 if (curLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
                     if (rc.canCarryRat(closestEnemyLocation)) {
                         rc.carryRat(closestEnemyLocation);
+                        hasCarriedEnemy = true;
                         turnsCarrying = 0;
                         if (rc.canThrowRat() && willThrowRat()) {
                             rc.throwRat();
@@ -481,41 +514,68 @@ public class BabyRat extends RobotPlayer {
                 }
 
                 // Try to trap if possible
-                if (allCheeseAmount >= ratTrapThreshold && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps && enemyInfo.getHealth() >= enemyHealthToTrap) {
-                    for (Direction dir : directions) {
-                        MapLocation trapLocation = closestEnemyLocation.add(dir);
-                        if (rc.canPlaceRatTrap(trapLocation)) {
-                            rc.placeRatTrap(trapLocation);
-                            lastRoundSinceRatTrap = curRound;
-                            break;
+                if (!hasCarriedEnemy) {
+                    if (allCheeseAmount >= ratTrapThreshold && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
+                            && enemyInfo.getHealth() >= enemyHealthToTrap) {
+                        for (Direction dir : directions) {
+                            MapLocation trapLocation = closestEnemyLocation.add(dir);
+                            if (rc.canPlaceRatTrap(trapLocation)) {
+                                rc.placeRatTrap(trapLocation);
+                                lastRoundSinceRatTrap = curRound;
+                                break;
+                            }
                         }
                     }
-                }
+                } 
+                // else {
+                //     MapLocation enemyLocation = getClosestAvailableEnemyBabyRat();
+                //     if (enemyLocation != null) {
+                //         RobotInfo info = rc.senseRobotAtLocation(enemyLocation);
+                //         if (allCheeseAmount >= ratTrapThreshold
+                //                 && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
+                //                 && info.getHealth() >= enemyHealthToTrap) {
+                //             for (Direction dir : directions) {
+                //                 MapLocation trapLocation = enemyLocation.add(dir);
+                //                 if (rc.canPlaceRatTrap(trapLocation)) {
+                //                     rc.placeRatTrap(trapLocation);
+                //                     lastRoundSinceRatTrap = curRound;
+                //                     break;
+                //                 }
+                //             }
+                //         }
+                //     }
+                // }
 
                 if (rc.canAttack(closestEnemyLocation)) {
                     rc.attack(closestEnemyLocation, 2);
                 }
             } else { // If faraway
-                if (allCheeseAmount >= ratTrapThreshold && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
-                    Direction toEnemy = curLocation.directionTo(closestEnemyLocation);
-                    MapLocation trapLocation1 = curLocation.add(toEnemy);
-                    MapLocation trapLocation2 = curLocation.add(toEnemy.rotateLeft());
-                    MapLocation trapLocation3 = curLocation.add(toEnemy.rotateRight());
-                    MapLocation trapLocation4 = curLocation.add(toEnemy.rotateLeft().rotateLeft());
-                    MapLocation trapLocation5 = curLocation.add(toEnemy.rotateRight().rotateRight());
-                    if (rc.canPlaceRatTrap(trapLocation1)) {
-                        rc.placeRatTrap(trapLocation1);
-                    } else if (rc.canPlaceRatTrap(trapLocation2)) {
-                        rc.placeCatTrap(trapLocation2);
-                    } else if (rc.canPlaceRatTrap(trapLocation3)) {
-                        rc.placeCatTrap(trapLocation3);
-                    } else if (rc.canPlaceRatTrap(trapLocation4)) {
-                        rc.placeCatTrap(trapLocation4);
-                    } else if (rc.canPlaceRatTrap(trapLocation4)) {
-                        rc.placeCatTrap(trapLocation4);
-                    } else if (rc.canPlaceRatTrap(trapLocation5)) {
-                        rc.placeCatTrap(trapLocation5);
+                // Check if is within sight of their rat
+                if (isWithinSight(curLocation, closestEnemyLocation, enemyInfo.getDirection())) {
+                    if (allCheeseAmount >= ratTrapThreshold
+                            && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
+                        Direction toEnemy = curLocation.directionTo(closestEnemyLocation);
+                        MapLocation trapLocation1 = curLocation.add(toEnemy);
+                        MapLocation trapLocation2 = curLocation.add(toEnemy.rotateLeft());
+                        MapLocation trapLocation3 = curLocation.add(toEnemy.rotateRight());
+                        MapLocation trapLocation4 = curLocation.add(toEnemy.rotateLeft().rotateLeft());
+                        MapLocation trapLocation5 = curLocation.add(toEnemy.rotateRight().rotateRight());
+                        if (rc.canPlaceRatTrap(trapLocation1)) {
+                            rc.placeRatTrap(trapLocation1);
+                        } else if (rc.canPlaceRatTrap(trapLocation2)) {
+                            rc.placeCatTrap(trapLocation2);
+                        } else if (rc.canPlaceRatTrap(trapLocation3)) {
+                            rc.placeCatTrap(trapLocation3);
+                        } else if (rc.canPlaceRatTrap(trapLocation4)) {
+                            rc.placeCatTrap(trapLocation4);
+                        } else if (rc.canPlaceRatTrap(trapLocation4)) {
+                            rc.placeCatTrap(trapLocation4);
+                        } else if (rc.canPlaceRatTrap(trapLocation5)) {
+                            rc.placeCatTrap(trapLocation5);
+                        }
                     }
+                } else {
+                    BugNavigator.moveTo(closestEnemyLocation, true);
                 }
             }
         }
@@ -546,7 +606,7 @@ public class BabyRat extends RobotPlayer {
                     MapLocation corner = new MapLocation(x, y);
                     int distance = corner.distanceSquaredTo(kingLocation);
                     if (distance > maxDistance
-                            && curLocation.distanceSquaredTo(corner) < catLocation.distanceSquaredTo(corner)) {
+                            && curLocation.distanceSquaredTo(corner) < catLocation.distanceSquaredTo(corner) && distance > baitLocationThresh) {
                         maxDistance = distance;
                         loc = corner;
                     }

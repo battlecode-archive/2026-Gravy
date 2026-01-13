@@ -124,7 +124,11 @@ public class KingRat extends RobotPlayer {
         }
 
         if (currentRatCost <= lowRatNumber) {
-            buildRatThreshold = 400;
+            if (currentRatCost == 10) {
+                buildRatThreshold = 0;
+            } else {
+                buildRatThreshold = 400;
+            }
         } else if (currentRatCost <= midRatNumber) {
             // if (curRound <= earlyGameThresh)
             // buildRatThreshold = Math.min(buildRatThreshold, 800);
@@ -419,11 +423,13 @@ public class KingRat extends RobotPlayer {
 
         if (enemyType.isBabyRatType()) {
             if (globalCheeseAmount - currentRatCost >= buildDefendingRatThresh) {
-                // rc.setIndicatorString("Enemy baby rat at " + enemyRatLocation.x + ", " + enemyRatLocation.y);
+                // rc.setIndicatorString("Enemy baby rat at " + enemyRatLocation.x + ", " +
+                // enemyRatLocation.y);
                 MapLocation spawnLocation = null;
                 for (Direction dir : directions) {
                     MapLocation tileLocation = enemyRatLocation.add(dir);
-                    if (rc.canBuildRat(tileLocation) && !isWithinSight(tileLocation, enemyRatLocation, rc.senseRobotAtLocation(enemyRatLocation).getDirection())) {
+                    if (rc.canBuildRat(tileLocation) && !isWithinSight(tileLocation, enemyRatLocation,
+                            rc.senseRobotAtLocation(enemyRatLocation).getDirection())) {
                         spawnLocation = tileLocation;
                         break;
                     }
