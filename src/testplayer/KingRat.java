@@ -240,6 +240,15 @@ public class KingRat extends RobotPlayer {
         boolean hasBuiltRat = false;
         UnitType enemyType = null;
 
+        if(rc.getRoundNum() >= 1800){
+            for (MapInfo tile : nearbyTiles) {
+                MapLocation tileLocation = tile.getMapLocation();
+                if (rc.canBuildRat(tileLocation) && globalCheeseAmount - rc.getCurrentRatCost() >= 600) {
+                    rc.buildRat(tileLocation);
+                }
+            }
+        }
+
         int spawnPosition = getSpawnPosition();
 
         for (MapInfo tile : nearbyTiles) {
