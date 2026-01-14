@@ -571,25 +571,8 @@ public class BabyRat extends RobotPlayer {
                 if (isWithinSight(curLocation, closestEnemyLocation, enemyInfo.getDirection())) {
                     if (allCheeseAmount >= ratTrapThreshold
                             && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
-                        Direction toEnemy = curLocation.directionTo(closestEnemyLocation);
-                        MapLocation trapLocation1 = curLocation.add(toEnemy);
-                        MapLocation trapLocation2 = curLocation.add(toEnemy.rotateLeft());
-                        MapLocation trapLocation3 = curLocation.add(toEnemy.rotateRight());
-                        MapLocation trapLocation4 = curLocation.add(toEnemy.rotateLeft().rotateLeft());
-                        MapLocation trapLocation5 = curLocation.add(toEnemy.rotateRight().rotateRight());
-                        if (rc.canPlaceRatTrap(trapLocation1)) {
-                            rc.placeRatTrap(trapLocation1);
-                        } else if (rc.canPlaceRatTrap(trapLocation2)) {
-                            rc.placeCatTrap(trapLocation2);
-                        } else if (rc.canPlaceRatTrap(trapLocation3)) {
-                            rc.placeCatTrap(trapLocation3);
-                        } else if (rc.canPlaceRatTrap(trapLocation4)) {
-                            rc.placeCatTrap(trapLocation4);
-                        } else if (rc.canPlaceRatTrap(trapLocation4)) {
-                            rc.placeCatTrap(trapLocation4);
-                        } else if (rc.canPlaceRatTrap(trapLocation5)) {
-                            rc.placeCatTrap(trapLocation5);
-                        }
+                        MapLocation trapLocation = nearestRatTrapTo(closestEnemyLocation, 2);
+                        if (trapLocation != null) rc.placeRatTrap(trapLocation);
                     }
                 }
             }
