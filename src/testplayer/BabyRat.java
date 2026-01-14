@@ -34,7 +34,7 @@ public class BabyRat extends RobotPlayer {
         CAMPING,
         ATTACKING,
         BAITING,
-        AGGRESSIVE
+        AGGRESSIVE,
         SCOUTING,
         PROMOTING
     }
