@@ -23,6 +23,7 @@ public class BabyRat extends RobotPlayer {
     public static int aggressiveThresh = 50;
     public static int enemyHealthToTrap = 20;
     public static int baitLocationThresh = 200;
+    public static int diffHealthThreshToAttack = 10;
 
     private static RatState ratStatus = RatState.SEARCHING;
     private static RatState originalState = RatState.SEARCHING;
@@ -39,6 +40,7 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation targetCheeseLocation = null;
     private static MapLocation targetLocation = null;
     private static MapLocation originalKingLocation = null;
+    private static boolean breakDirt = false;
 
     // RATNAPPING values
     private static int turnsCarrying = 0;
@@ -94,6 +96,7 @@ public class BabyRat extends RobotPlayer {
         if (symmetry == -1) {
             SymmetryManager.fetchSymmetry();
         }
+        breakDirt = allCheeseAmount >= breakDirtThresh;
 
         // The further the rat is from the king, the more cheese it will try to collect
         // before
@@ -139,7 +142,7 @@ public class BabyRat extends RobotPlayer {
 
         if (symmetry == -1)
             SymmetryManager.checkSym();
-        rc.setIndicatorString("Current state: " + ratStatus);
+        // rc.setIndicatorString("Current state: " + ratStatus);
         // rc.setIndicatorString("Current symmetry state: " +
         // SymmetryManager.discardedSyms);
     }
@@ -551,6 +554,8 @@ public class BabyRat extends RobotPlayer {
                 }
             } else { // If faraway
                 // Check if is within sight of their rat
+                BugNavigator.moveTo(closestEnemyLocation, true);
+                curLocation = rc.getLocation();
                 if (isWithinSight(curLocation, closestEnemyLocation, enemyInfo.getDirection())) {
                     if (allCheeseAmount >= ratTrapThreshold
                             && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
@@ -574,8 +579,6 @@ public class BabyRat extends RobotPlayer {
                             rc.placeCatTrap(trapLocation5);
                         }
                     }
-                } else {
-                    BugNavigator.moveTo(closestEnemyLocation, true);
                 }
             }
         }
@@ -606,7 +609,8 @@ public class BabyRat extends RobotPlayer {
                     MapLocation corner = new MapLocation(x, y);
                     int distance = corner.distanceSquaredTo(kingLocation);
                     if (distance > maxDistance
-                            && curLocation.distanceSquaredTo(corner) < catLocation.distanceSquaredTo(corner) && distance > baitLocationThresh) {
+                            && curLocation.distanceSquaredTo(corner) < catLocation.distanceSquaredTo(corner)
+                            && distance > baitLocationThresh) {
                         maxDistance = distance;
                         loc = corner;
                     }
@@ -661,7 +665,6 @@ public class BabyRat extends RobotPlayer {
         tryAttackingEnemies();
 
         if (targetCheeseLocation == null) {
-            boolean breakDirt = allCheeseAmount > breakDirtThresh;
             Movement.doRandomMove(breakDirt);
         } else {
             BugNavigator.moveTo(targetCheeseLocation, true);
@@ -955,7 +958,7 @@ public class BabyRat extends RobotPlayer {
 
                     // Spam traps because we are colonists
                     if (trappableCamp(cheeseCampLocation)
-                            && rc.getRawCheese() + rc.getGlobalCheese() >= ratTrapThreshold) {
+                            && allCheeseAmount >= ratTrapThreshold) {
                         MapLocation nearestTrap = nearestRatTrapTo(cheeseCampLocation);
                         if (nearestTrap != null)
                             rc.placeRatTrap(nearestTrap);
@@ -1183,7 +1186,6 @@ public class BabyRat extends RobotPlayer {
         tryAttackingEnemies();
 
         turnsMovingToTarget++;
-        boolean breakDirt = allCheeseAmount > breakDirtThresh;
         BugNavigator.moveTo(targetLocation, breakDirt);
 
         curLocation = rc.getLocation();

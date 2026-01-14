@@ -32,10 +32,10 @@ public class RobotPlayer {
     public static int mediumMapThreshold = 2000;
     public static int largeMapThreshold = 3600;
     static int earlyGameThresh = 150;
-    static int midGameThresh = 350;
+    static int midGameThresh = 400;
 
     public static boolean coopStatus;
-    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, allCheeseAmount, curRound;
+    public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, allCheeseAmount, curRound, myHealth;
     public static int currentRatCost;
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
@@ -115,6 +115,7 @@ public class RobotPlayer {
         curLocation = rc.getLocation();
         curRound = rc.getRoundNum();
         currentRatCost = rc.getCurrentRatCost();
+        myHealth = rc.getHealth();
     }
 
     // Global array (640 bits) usage:
