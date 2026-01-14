@@ -14,6 +14,12 @@ public class BugNavigator extends RobotPlayer {
     private static int rotateCount;
     private static int traceCount;
 
+    public static boolean canMove(Direction dir, boolean breakDirt) throws GameActionException {
+        if (rc.canMove(dir)) return true;
+        if (breakDirt && rc.canRemoveDirt(rc.getLocation().add(dir))) return true;
+        return false;
+    }
+
     public static void moveTo(MapLocation target) throws GameActionException {
         moveTo(target, false);
     }
@@ -37,7 +43,7 @@ public class BugNavigator extends RobotPlayer {
 
         if (!tracing) {
             Direction dir = dirTo(target);
-            if (rc.onTheMap(rc.getLocation().add(dir)) && rc.canMove(dir)) {
+            if (rc.onTheMap(rc.getLocation().add(dir)) && canMove(dir, breakDirt)) {
                 moveWithTurn(dir, breakDirt);
                 traceCount = 0;
                 return;
@@ -51,11 +57,11 @@ public class BugNavigator extends RobotPlayer {
 
             Direction L = dir, R = dir;
             int cntL = 0, cntR = 0;
-            while ((!rc.canMove(R) || !rc.onTheMap(loc.add(R))) && cntR <= 7) {
+            while ((!canMove(R, breakDirt) || !rc.onTheMap(loc.add(R))) && cntR <= 7) {
                 R = R.rotateRight();
                 cntR++;
             }
-            while ((!rc.canMove(L) || !rc.onTheMap(loc.add(L))) && cntL <= 7) {
+            while ((!canMove(L, breakDirt) || !rc.onTheMap(loc.add(L))) && cntL <= 7) {
                 L = L.rotateLeft();
                 cntL++;
             }
@@ -86,7 +92,7 @@ public class BugNavigator extends RobotPlayer {
             tracingDir = tracingDir.rotateLeft();
             tracingDir = tracingDir.rotateLeft();
             for (int i = 0; i < 8; i++) {
-                if (rc.canMove(tracingDir) && rc.onTheMap(loc.add(tracingDir))) {
+                if (canMove(tracingDir, breakDirt) && rc.onTheMap(loc.add(tracingDir))) {
                     if (i == 0) rotateCount++;
                     else rotateCount = 0;
                     if (rotateCount > 4){
@@ -104,7 +110,7 @@ public class BugNavigator extends RobotPlayer {
             tracingDir = tracingDir.rotateRight();
             tracingDir = tracingDir.rotateRight();
             for (int i = 0; i < 8; i++) {
-                if (rc.canMove(tracingDir) && rc.onTheMap(loc.add(tracingDir))) {
+                if (canMove(tracingDir, breakDirt) && rc.onTheMap(loc.add(tracingDir))) {
                     if (i == 0) rotateCount++;
                     else rotateCount = 0;
                     if (rotateCount > 4){

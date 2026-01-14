@@ -1,5 +1,7 @@
 package testplayer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import battlecode.common.Direction;
@@ -109,6 +111,34 @@ public class Movement extends RobotPlayer {
                 rc.removeDirt(curLocation.add(dir));
             }
             if (rc.canMove(dir)) rc.move(dir);
+        }
+    }
+
+    public static int getNewTarget() throws GameActionException {
+        List<Integer> notVisitedLocations = new ArrayList<>();
+        curLocation = rc.getLocation();
+
+        int maxDist = 0, maxIndex = 4;
+        for (int i = 0; i < 9; i++) {
+            if (visitedTargets[i] == true)
+                continue;
+            int dist = curLocation.distanceSquaredTo(targets[i]);
+            if (dist < maxDist) {
+                maxDist = dist;
+                maxIndex = i;
+            }
+            if (dist >= 100) {
+                notVisitedLocations.add(i);
+            }
+        }
+
+        if (!notVisitedLocations.isEmpty()) {
+            return notVisitedLocations.get(myId % notVisitedLocations.size());
+        } else {
+            for (int i = 0; i < 9; i++) {
+                visitedTargets[i] = false;
+            }
+            return maxIndex;
         }
     }
 }
