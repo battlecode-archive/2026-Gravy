@@ -228,23 +228,6 @@ public class KingRat extends RobotPlayer {
             case KingState.RUN_FROM_CAT -> RunFromCat();
             case KingState.RUN_FROM_RAT -> RunFromRat();
         }
-
-        // Early game defense
-        // Try placing cat traps around rat king to defend 
-        if (coopStatus && catTrapsPlaced < 16) {
-            MapLocation trapLocation1 = rc.getLocation().add(curCatTrapDirection).add(curCatTrapDirection);
-            if (rc.canPlaceCatTrap(trapLocation1)) {
-                rc.placeCatTrap(trapLocation1);
-                catTrapsPlaced++;
-            } else {
-                MapLocation trapLocation2 = trapLocation1.add(curCatTrapDirection);
-                if (rc.canPlaceCatTrap(trapLocation2)) {
-                    rc.placeCatTrap(trapLocation2);
-                    catTrapsPlaced++;
-                }
-            }
-            curCatTrapDirection = curCatTrapDirection.rotateLeft();
-        }
         writeKingLocation();
     }
 
