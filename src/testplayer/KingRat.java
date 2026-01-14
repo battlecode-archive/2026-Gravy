@@ -245,6 +245,18 @@ public class KingRat extends RobotPlayer {
         }
         if (optimalLocation == null)
             return;
+
+        int cnt = 0;
+        for (MapInfo tile : nearbyTiles){
+            int dist = curLocation.distanceSquaredTo(tile.getMapLocation());
+            if (dist < 4 || dist > 8)
+                continue;
+            dist = curLocation.distanceSquaredTo(tile.getMapLocation())
+                    + catLocation.distanceSquaredTo(tile.getMapLocation());
+            if (dist < bestDist) cnt++;
+        }
+        if (cnt >= 5)
+            return;
         rc.setIndicatorDot(optimalLocation, 255, 0, 0);
         rc.placeDirt(optimalLocation);
     }
