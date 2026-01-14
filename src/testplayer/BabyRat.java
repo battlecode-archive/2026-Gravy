@@ -35,6 +35,8 @@ public class BabyRat extends RobotPlayer {
         ATTACKING,
         BAITING,
         AGGRESSIVE
+        SCOUTING,
+        PROMOTING
     }
 
     private static MapLocation targetCheeseLocation = null;
@@ -91,6 +93,9 @@ public class BabyRat extends RobotPlayer {
         SymmetryManager.setBase(originalKingLocation);
     }
 
+    //PROMOTING values
+    private static MapLocation promoteLocation = null;
+
     public static void run() throws GameActionException {
         // update symmetry
         if (symmetry == -1) {
@@ -127,6 +132,10 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
+        if(rc.getRoundNum() >= 1950){
+            ratStatus = RatState.PROMOTING;
+        }
+
         // The functions also contain transitions
         switch (ratStatus) {
             case RatState.SEARCHING -> Searching();
@@ -138,6 +147,9 @@ public class BabyRat extends RobotPlayer {
             case RatState.ATTACKING -> Attacking();
             case RatState.BAITING -> Baiting();
             case RatState.AGGRESSIVE -> Aggressive();
+            case RatState.SCOUTING -> {
+            }
+            case RatState.PROMOTING -> Promoting();
         }
 
         if (symmetry == -1)
@@ -1236,5 +1248,65 @@ public class BabyRat extends RobotPlayer {
             }
         }
         return true;
+    }
+
+    private static void Promoting() throws GameActionException {
+        if(promoteLocation == null){
+            int minDist = 100000000;
+            MapLocation kingLocation = updateKingRatLocation();
+            for(int i=0; i<=1; i++){
+                for(int j=0; j<=1; j++){
+                    MapLocation checking = new MapLocation(i * (mapWidth - 1), j * (mapHeight - 1));
+                    if(kingLocation == null){
+                        continue;
+                    }
+                    int dist = checking.distanceSquaredTo(kingLocation);
+                    if(dist < minDist){
+                        minDist = dist;
+                        promoteLocation = checking;
+                    }
+                }
+            }
+        }
+        if(curLocation.distanceSquaredTo(promoteLocation) > 49){
+            BugNavigator.moveTo(promoteLocation, true);
+        }
+        else{
+            Direction toPromote = curLocation.directionTo(promoteLocation);
+            if(rc.canTurn() && rc.getDirection() != toPromote){
+                rc.turn(toPromote);
+            }
+            while(true){
+                boolean canMoveCloser = false;
+                int dist = curLocation.distanceSquaredTo(promoteLocation);
+                if(rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist){
+                    rc.move(toPromote);
+                    canMoveCloser = true;
+                }
+
+                toPromote = toPromote.rotateLeft();
+
+                if(rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist){
+                    rc.move(toPromote);
+                    canMoveCloser = true;
+                }
+
+                toPromote = toPromote.rotateRight().rotateRight();
+
+                if(rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist){
+                    rc.move(toPromote);
+                    canMoveCloser = true;
+                }
+
+                if(!canMoveCloser){
+                    break;
+                }
+            }
+        }
+
+        if(rc.canBecomeRatKing()){
+            rc.becomeRatKing();
+        }
+
     }
 }
