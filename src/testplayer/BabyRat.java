@@ -1,5 +1,8 @@
 package testplayer;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -38,6 +41,9 @@ public class BabyRat extends RobotPlayer {
         SCOUTING,
         PROMOTING
     }
+
+    private static List<MapLocation> cheeseMineLocations = new ArrayList<>();
+    private static FastSet cheeseMineSet = new FastSet();
 
     private static MapLocation targetCheeseLocation = null;
     private static MapLocation targetLocation = null;
@@ -97,6 +103,7 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation promoteLocation = null;
 
     public static void run() throws GameActionException {
+        // === GLOBAL BEHAVIOR ===
         // update symmetry
         if (symmetry == -1) {
             SymmetryManager.fetchSymmetry();
@@ -122,9 +129,9 @@ public class BabyRat extends RobotPlayer {
                 ratStatus = RatState.SEARCHING;
             }
         }
-        // rc.setIndicatorString("Cheese return threshold is " + cheeseReturnThresh + "
-        // Current raw cheese amount is " + rawCheeseAmount);
+
         kingRatLocation = updateKingRatLocation();
+        // Try to throw enemy
         if (rc.getCarrying() != null) {
             turnsCarrying++;
             if (willThrowRat()) {
@@ -135,7 +142,9 @@ public class BabyRat extends RobotPlayer {
         if(rc.getRoundNum() >= 1950){
             ratStatus = RatState.PROMOTING;
         }
+        updateCheeseMinesList();
 
+        // === STATE-SPECIFIC BEHAVIOR ===
         // The functions also contain transitions
         switch (ratStatus) {
             case RatState.SEARCHING -> Searching();
@@ -154,9 +163,6 @@ public class BabyRat extends RobotPlayer {
 
         if (symmetry == -1)
             SymmetryManager.checkSym();
-        // rc.setIndicatorString("Current state: " + ratStatus);
-        // rc.setIndicatorString("Current symmetry state: " +
-        // SymmetryManager.discardedSyms);
     }
 
     private static int distanceToKing() throws GameActionException {
@@ -457,8 +463,6 @@ public class BabyRat extends RobotPlayer {
         if (closestEnemyLocation != null) {
             boolean hasCarriedEnemy = false;
             if (minBabyDist <= 8) { // If close enough to close the gap
-                // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ","
-                // + closestEnemyLocation.y);
                 Direction enemyDirection = enemyInfo.getDirection();
 
                 // Prioritize throwing over trapping
@@ -478,9 +482,6 @@ public class BabyRat extends RobotPlayer {
                                 break;
                             }
                         }
-                        // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ",
-                        // "
-                        // + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
                         if (rc.canMove(moveDirection))
                             move(moveDirection);
                     } else {
@@ -495,19 +496,11 @@ public class BabyRat extends RobotPlayer {
                                 }
                             }
                             if (moveDirection != null && rc.canMove(moveDirection)) {
-                                // rc.setIndicatorString("I see an enemy rat at " + closestEnemyLocation.x + ",
-                                // "
-                                // + closestEnemyLocation.y + "and strafing in direction " + moveDirection);
                                 move(moveDirection);
                             }
                         }
                     }
                 }
-
-                // If strafing didn't work out
-                // if (rc.isMovementReady()) {
-                // BugNavigator.moveTo(closestEnemyLocation, true);
-                // }
 
                 // Try attacking & throwing if enemy rat is close
                 curLocation = rc.getLocation();
@@ -542,24 +535,6 @@ public class BabyRat extends RobotPlayer {
                         }
                     }
                 } 
-                // else {
-                //     MapLocation enemyLocation = getClosestAvailableEnemyBabyRat();
-                //     if (enemyLocation != null) {
-                //         RobotInfo info = rc.senseRobotAtLocation(enemyLocation);
-                //         if (allCheeseAmount >= ratTrapThreshold
-                //                 && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
-                //                 && info.getHealth() >= enemyHealthToTrap) {
-                //             for (Direction dir : directions) {
-                //                 MapLocation trapLocation = enemyLocation.add(dir);
-                //                 if (rc.canPlaceRatTrap(trapLocation)) {
-                //                     rc.placeRatTrap(trapLocation);
-                //                     lastRoundSinceRatTrap = curRound;
-                //                     break;
-                //                 }
-                //             }
-                //         }
-                //     }
-                // }
 
                 if (rc.canAttack(closestEnemyLocation)) {
                     rc.attack(closestEnemyLocation, 2);
@@ -1060,8 +1035,6 @@ public class BabyRat extends RobotPlayer {
         // Update enemy king rat location
         enemyKingLocation = isEnemyKingNearby();
         if (enemyKingLocation != null) {
-            // rc.setIndicatorString("Enemy king rat location: " + enemyKingLocation.x + ",
-            // " + enemyKingLocation.y);
             rc.setIndicatorDot(enemyKingLocation, 0, 0, 0);
         }
 
@@ -1160,10 +1133,7 @@ public class BabyRat extends RobotPlayer {
     private static void Aggressive() throws GameActionException {
         rc.setIndicatorDot(rc.getLocation(), 255, 255, 255);
         MapLocation enemyKingRatLocation = getEnemyKingLocation();
-        // rc.setIndicatorString("AGGRESSIVE");
-        // if (enemyKingRatLocation != null)
-        // rc.setIndicatorString("Enemy king location is " + enemyKingRatLocation.x + ",
-        // " + enemyKingRatLocation.y);
+
         if (targetLocation == null) {
             if (hasGoneToSymLoc == false) { // Go to symmetric location
                 if (enemyKingRatLocation == null)
@@ -1201,10 +1171,7 @@ public class BabyRat extends RobotPlayer {
         BugNavigator.moveTo(targetLocation, breakDirt);
 
         curLocation = rc.getLocation();
-        // rc.setIndicatorString("Current target is " + targetLocation.x + ", " +
-        // targetLocation.y);
-        // rc.setIndicatorString("current distance to target: " +
-        // curLocation.distanceSquaredTo(targetLocation));
+
         if (curLocation.distanceSquaredTo(targetLocation) <= 2 || turnsMovingToTarget >= 100
                 || (rc.canSenseLocation(targetLocation) && rc.senseMapInfo(targetLocation).isWall())) {
             if (targetIndex != -1)
@@ -1212,7 +1179,6 @@ public class BabyRat extends RobotPlayer {
             targetIndex = -1;
             targetLocation = null;
             hasGoneToSymLoc = true;
-            // rc.setIndicatorString("Has reached target");
         }
         // Transition to other states
         nearbyTiles = rc.senseNearbyMapInfos();
@@ -1308,5 +1274,17 @@ public class BabyRat extends RobotPlayer {
             rc.becomeRatKing();
         }
 
+    }
+
+    /// Find all cheese mines within vision and update our remembered list
+    private static void updateCheeseMinesList() {
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+
+            if (!tile.hasCheeseMine()) continue;
+            if (cheeseMineSet.contains(tileLocation)) continue;
+            cheeseMineSet.add(tileLocation);
+            cheeseMineLocations.add(tileLocation);
+        }
     }
 }
