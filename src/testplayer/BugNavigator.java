@@ -93,7 +93,7 @@ public class BugNavigator extends RobotPlayer {
                         reset(target);
                         return;
                     }
-                    moveWithTurn(tracingDir, false);
+                    moveWithTurn(tracingDir, breakDirt);
                     return;
                 }
                 tracingDir = tracingDir.rotateRight();
@@ -111,7 +111,7 @@ public class BugNavigator extends RobotPlayer {
                         reset(target);
                         return;
                     }
-                    moveWithTurn(tracingDir, false);
+                    moveWithTurn(tracingDir, breakDirt);
                     return;
                 }
                 tracingDir = tracingDir.rotateLeft();
