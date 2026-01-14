@@ -125,17 +125,10 @@ public class KingRat extends RobotPlayer {
         if (ratCost <= lowRatNumber) {
             buildRatThreshold = 400;
         } else if (ratCost <= midRatNumber) {
-            // if (curRound <= earlyGameThresh)
-            //     buildRatThreshold = Math.min(buildRatThreshold, 800);
-            // else 
-            //     buildRatThreshold = Math.min(buildRatThreshold, 600);
             buildRatThreshold = 600;
         } else {
             buildRatThreshold = 800;
         }
-
-        // rc.setIndicatorString("Spawn rate is: " + aboveSpawnRate + ", " +
-        // belowSpawnRate + ", " + leftSpawnRate + ", " + rightSpawnRate);
 
         int health = rc.getHealth();
         if (health <= lowHealth) {
@@ -183,32 +176,6 @@ public class KingRat extends RobotPlayer {
             }
             val /= 2;
         }
-    }
-
-    // Currently useless function that evaluates how good a rat trap would be at a
-    // location
-    public static int ratTrapMacro(MapLocation trapLocation) throws GameActionException {
-        if (globalCheeseAmount < ratTrapThreshold) {
-            return -1;
-        }
-        int trapValue = 0;
-        for (MapInfo tile : rc.senseNearbyMapInfos(trapLocation, 2)) {
-            MapLocation tileLocation = tile.getMapLocation();
-            if (!rc.canSenseRobotAtLocation(tileLocation)) {
-                continue;
-            }
-            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
-            if (tileRobot.getTeam() == myTeam) {
-                continue;
-            }
-            UnitType tileType = tileRobot.getType();
-            if (tileType.isBabyRatType()) {
-                trapValue += 10;
-            } else if (tileType.isRatKingType()) {
-                trapValue += 40;
-            }
-        }
-        return trapValue;
     }
 
     public static void blockCatWithDirt(MapLocation catLocation) throws GameActionException {
@@ -328,8 +295,7 @@ public class KingRat extends RobotPlayer {
 
         // Finally, handle movement
         handleMovement(catLocation, enemyRatLocation);
-        
-        rc.setIndicatorString("Current global cheese: " + rc.getGlobalCheese());
+
         writeKingLocation();
     }
 
