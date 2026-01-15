@@ -157,39 +157,40 @@ public class KingRat extends RobotPlayer {
         }
     }
 
-    private static void updateSymmetryBroken() throws GameActionException {
+    private static void handleSqueaks() throws GameActionException {
         for (Message message : nearbySqueaks) {
-            int value = message.getBytes();
-            if (value > 10)
-                continue;
-            System.out.println(value);
-            if ((readGlobalArray(63 + 0, 63 + 0) == 0) && (value & 1) != 0) {
-                writeGlobalArray(63 + 0, 63 + 0, 1);
-                System.out.println("King received broken symmetry 0");
-            }
-            if ((readGlobalArray(63 + 1, 63 + 1) == 0) && (value & 2) != 0) {
-                writeGlobalArray(63 + 1, 63 + 1, 1);
-                System.out.println("King received broken symmetry 1");
-            }
-            if ((readGlobalArray(63 + 2, 63 + 2) == 0) && (value & 4) != 0) {
-                writeGlobalArray(63 + 2, 63 + 2, 1);
-                System.out.println("King received broken symmetry 2");
+            DecodedMessage decoded = readSqueak(message.getBytes());
+            int value = decoded.messageContent;
+            switch (decoded.type) {
+                case MessageType.SYMMETRY -> updateSymmetryBroken(value);
+                case MessageType.ENEMY_KING_RAT_LOCATION -> updateEnemyKingLocation(value);
             }
         }
     }
 
-    private static void updateEnemyKingLocation() throws GameActionException {
-        for (Message message : nearbySqueaks) {
-            int value = message.getBytes();
-            if (value <= 9 || value >= 1000)
-                continue;
-            System.out.println(value);
-            MapLocation enemyKingLocation = decodeEnemyLocation(value);
-            int writeValue = enemyKingLocation.x * 60 + enemyKingLocation.y;
-            writeGlobalArray(67, 78, writeValue);
-            if (!hasFoundEnemyKingGlobally())
-                writeGlobalArray(66, 66, 1);
+    private static void updateSymmetryBroken(int value) throws GameActionException {
+        System.out.println(value);
+        if ((readGlobalArray(63 + 0, 63 + 0) == 0) && (value & 1) != 0) {
+            writeGlobalArray(63 + 0, 63 + 0, 1);
+            System.out.println("King received broken symmetry 0");
         }
+        if ((readGlobalArray(63 + 1, 63 + 1) == 0) && (value & 2) != 0) {
+            writeGlobalArray(63 + 1, 63 + 1, 1);
+            System.out.println("King received broken symmetry 1");
+        }
+        if ((readGlobalArray(63 + 2, 63 + 2) == 0) && (value & 4) != 0) {
+            writeGlobalArray(63 + 2, 63 + 2, 1);
+            System.out.println("King received broken symmetry 2");
+        }
+    }
+
+    private static void updateEnemyKingLocation(int value) throws GameActionException {
+        System.out.println(value);
+        MapLocation enemyKingLocation = decodeEnemyLocation(value);
+        int writeValue = enemyKingLocation.x * 60 + enemyKingLocation.y;
+        writeGlobalArray(67, 78, writeValue);
+        if (!hasFoundEnemyKingGlobally())
+            writeGlobalArray(66, 66, 1);
     }
 
     public static void writeKingLocation() throws GameActionException {
@@ -268,8 +269,7 @@ public class KingRat extends RobotPlayer {
         }
 
         updateThresholds();
-        updateSymmetryBroken();
-        updateEnemyKingLocation();
+        handleSqueaks();
 
         // Late game spawning
         if(rc.getRoundNum() >= lateGameStartTurn){

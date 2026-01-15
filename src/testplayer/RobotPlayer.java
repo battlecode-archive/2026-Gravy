@@ -12,6 +12,7 @@ import battlecode.common.RobotController;
 import battlecode.common.Team;
 
 public class RobotPlayer {
+    // === GLOBALS ===
     static int turnCount;
     public static RobotController rc;
     static final Direction[] directions = {
@@ -27,6 +28,42 @@ public class RobotPlayer {
 
     public static int mapWidth;
     public static int mapHeight;
+
+    public static enum MessageType {
+        SYMMETRY(0),
+        ENEMY_KING_RAT_LOCATION(1),
+        ENEMY_BABY_RAT_LOCATION(2),
+        BAITING(3);
+
+        private final int code;
+
+        MessageType(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public static MessageType fromCode(int code) {
+            for (MessageType s : values()) {
+                if (s.code == code) {
+                    return s;
+                }
+            }
+            throw new IllegalArgumentException("Unknown code: " + code);
+        }
+    };
+
+    public static class DecodedMessage {
+        MessageType type;
+        int messageContent;
+        
+        DecodedMessage(MessageType type, int messageContent) {
+            this.type = type;
+            this.messageContent = messageContent;
+        }
+    };
 
     public static int smallMapThreshold = 1200;
     public static int mediumMapThreshold = 2000;
@@ -148,7 +185,6 @@ public class RobotPlayer {
     }
 
     public static MapLocation decodeEnemyLocation(int message) {
-        message -= 9;
         int x = (message / 30) * 2;
         int y = (message % 30) * 2;
         return new MapLocation(x, y);
@@ -269,6 +305,20 @@ public class RobotPlayer {
             rc.removeDirt(tileLocation);
             return;
         }
+    }
+
+    public static void sendSqueak(MessageType squeakType, int messageContent) {
+        int bitsForTypes = 4;
+        int messageCode = squeakType.getCode() | (messageContent << bitsForTypes);
+        rc.squeak(messageCode);
+    }
+
+    public static DecodedMessage readSqueak(int messageContent) {
+        DecodedMessage deciphered = new DecodedMessage(null, 0);
+
+        deciphered.type = MessageType.fromCode(messageContent & ((1 << 4) - 1));
+        deciphered.messageContent = (messageContent >> 4);
+        return deciphered;
     }
 
     public static void run(RobotController rc) throws GameActionException {
