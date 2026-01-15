@@ -68,9 +68,17 @@ public class BugNavigator extends RobotPlayer {
             if (cntL < cntR) {
                 dir = L;
                 side = true;
-            } else {
+            } else if (cntL > cntR) {
                 dir = R;
                 side = false;
+            }
+            else if (checkRightBias(target)){
+                dir = R;
+                side = false;
+            }
+            else {
+                dir = L;
+                side = true;
             }
             tracingDir = dir;
             moveWithTurn(tracingDir, breakDirt);
@@ -151,6 +159,35 @@ public class BugNavigator extends RobotPlayer {
 
     private static int distance(MapLocation a, MapLocation b) {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    }
+
+    private static boolean checkRightBias(MapLocation target){
+        int[] dist = new int[8];
+        MapLocation curLocation = rc.getLocation();
+        int curX = curLocation.x, curY = curLocation.y;
+        dist[0] = mapHeight - curY - 1;
+        dist[2] = mapWidth - curX - 1;
+        dist[4] = curY;
+        dist[6] = curX;
+        dist[1] = Math.min(dist[0], dist[2]);
+        dist[3] = Math.min(dist[2], dist[4]);
+        dist[5] = Math.min(dist[4], dist[6]);
+        dist[7] = Math.min(dist[6], dist[0]);
+
+        int curDir = 0;
+        switch(dirTo(target)){
+            case Direction.NORTH     -> {curDir = 0;}
+            case Direction.NORTHEAST -> {curDir = 1;}
+            case Direction.EAST      -> {curDir = 2;}
+            case Direction.SOUTHEAST -> {curDir = 3;}
+            case Direction.SOUTH     -> {curDir = 4;}
+            case Direction.SOUTHWEST -> {curDir = 5;}
+            case Direction.WEST      -> {curDir = 6;}
+            case Direction.NORTHWEST -> {curDir = 7;}
+            default -> {}
+        }
+
+        return dist[(curDir+2)%8] > dist[(curDir+6)%8];
     }
 
     private static void moveWithTurn(Direction dir, boolean breakDirt) throws GameActionException {
