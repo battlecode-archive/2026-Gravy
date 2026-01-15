@@ -15,6 +15,7 @@ public class Movement extends RobotPlayer {
     static int[] dist;
     static boolean flag = false;
     static Direction fixDir = Direction.CENTER;
+    static int radar;
 
     private static void updateDistribution(){
         int curX = curLocation.x;
@@ -34,6 +35,7 @@ public class Movement extends RobotPlayer {
     }
 
     private static Direction getNewDir(boolean breakDirt) throws GameActionException {
+        radar = 0;
         boolean[] movable = new boolean[8];
         for (int i = 0; i < 8; i++){
             if (rc.canMove(directions[i]) && rc.onTheMap(curLocation.add(directions[i]))){
@@ -106,11 +108,28 @@ public class Movement extends RobotPlayer {
     private static void moveWithTurn(Direction dir, boolean breakDirt) throws GameActionException {
         if (dir == Direction.CENTER) return;
         if (rc.onTheMap(rc.getLocation().add(dir))) {
-            if (rc.canTurn()) rc.turn(dir);
-            if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
-                rc.removeDirt(curLocation.add(dir));
+            if (radar == 0 || radar == 2){
+                if (rc.canTurn()) rc.turn(dir);
+                if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
+                    rc.removeDirt(curLocation.add(dir));
+                }
+                if (rc.canMove(dir)) rc.move(dir);
             }
-            if (rc.canMove(dir)) rc.move(dir);
+            else if (radar == 1){
+                if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
+                    rc.removeDirt(curLocation.add(dir));
+                }
+                if (rc.canMove(dir)) rc.move(dir);
+                if (rc.canTurn()) rc.turn(dir.rotateLeft().rotateLeft());
+            }
+            else {
+                if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
+                    rc.removeDirt(curLocation.add(dir));
+                }
+                if (rc.canMove(dir)) rc.move(dir);
+                if (rc.canTurn()) rc.turn(dir.rotateRight().rotateRight());
+            }
+            radar = (radar + 1)%4;
         }
     }
 
