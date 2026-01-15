@@ -164,6 +164,7 @@ public class KingRat extends RobotPlayer {
             switch (decoded.type) {
                 case MessageType.SYMMETRY -> updateSymmetryBroken(value);
                 case MessageType.ENEMY_KING_RAT_LOCATION -> updateEnemyKingLocation(value);
+                case MessageType.CHEESE_MINE -> updateCheeseMinesList(value);
             }
         }
     }
@@ -191,6 +192,11 @@ public class KingRat extends RobotPlayer {
         writeGlobalArray(67, 78, writeValue);
         if (!hasFoundEnemyKingGlobally())
             writeGlobalArray(66, 66, 1);
+    }
+
+    private static void updateCheeseMinesList(int value) throws GameActionException {
+        MapLocation mineLocation = decodeEnemyLocation(value);
+        recordCheeseMine(mineLocation);
     }
 
     public static void writeKingLocation() throws GameActionException {

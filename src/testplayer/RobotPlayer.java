@@ -1,5 +1,7 @@
 package testplayer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import battlecode.common.Clock;
@@ -30,10 +32,11 @@ public class RobotPlayer {
     public static int mapHeight;
 
     public static enum MessageType {
-        SYMMETRY(0),
-        ENEMY_KING_RAT_LOCATION(1),
+        SYMMETRY(0), // Communicate symmetry type to king
+        ENEMY_KING_RAT_LOCATION(1), 
         ENEMY_BABY_RAT_LOCATION(2),
-        BAITING(3);
+        BAITING(3), // Baiting cat
+        CHEESE_MINE(4); // Communicate cheese mine location to king
 
         private final int code;
 
@@ -64,6 +67,9 @@ public class RobotPlayer {
             this.messageContent = messageContent;
         }
     };
+
+    public static List<MapLocation> cheeseMineLocations = new ArrayList<>();
+    public static FastSet cheeseMineSet = new FastSet();
 
     public static int smallMapThreshold = 1200;
     public static int mediumMapThreshold = 2000;
@@ -320,6 +326,14 @@ public class RobotPlayer {
         deciphered.type = MessageType.fromCode(messageContent & ((1 << 4) - 1));
         deciphered.messageContent = (messageContent >> 4);
         return deciphered;
+    }
+
+    /// Add this location to list if 
+    public static void recordCheeseMine(MapLocation tileLocation) {
+        if (cheeseMineSet.contains(tileLocation))
+            return;
+        cheeseMineSet.add(tileLocation);
+        cheeseMineLocations.add(tileLocation);
     }
 
     public static void run(RobotController rc) throws GameActionException {
