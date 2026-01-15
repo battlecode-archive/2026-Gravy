@@ -181,7 +181,7 @@ public class KingRat extends RobotPlayer {
     private static void updateEnemyKingLocation() throws GameActionException {
         for (Message message : nearbySqueaks) {
             int value = message.getBytes();
-            if (value <= 9)
+            if (value <= 9 || value >= 1000)
                 continue;
             System.out.println(value);
             MapLocation enemyKingLocation = decodeEnemyLocation(value);
@@ -454,7 +454,7 @@ public class KingRat extends RobotPlayer {
         if (coopStatus && needCatTrap && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
             // Lay trap fortress to anticipate nearby cat
             MapLocation trapLocation = nearestCatTrapTo(catLocation);
-            if (trapLocation != null) {
+            if (trapLocation != null && rc.canPlaceCatTrap(trapLocation)) {
                 rc.placeCatTrap(trapLocation);
                 lastRoundSinceCatTrap = curRound;
             }
