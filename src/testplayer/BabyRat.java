@@ -1153,8 +1153,8 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static int squeakLocation(MapLocation loc) throws GameActionException {
-        MapLocation newLoc = new MapLocation(loc.x - loc.x % 2, loc.y - loc.y % 2);
-        return (newLoc.x / 2) * 30 + (newLoc.y / 2);
+        int MAX_SIDE_LENGTH = 60;
+        return loc.x * MAX_SIDE_LENGTH + loc.y;
     }
 
     private static void Attacking() throws GameActionException {

@@ -185,8 +185,9 @@ public class RobotPlayer {
     }
 
     public static MapLocation decodeEnemyLocation(int message) {
-        int x = (message / 30) * 2;
-        int y = (message % 30) * 2;
+        int MAX_SIDE_LENGTH = 60;
+        int x = message / MAX_SIDE_LENGTH;
+        int y = message % MAX_SIDE_LENGTH;
         return new MapLocation(x, y);
     }
 
