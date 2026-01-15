@@ -16,6 +16,12 @@ public class KingRat extends RobotPlayer {
     public static int catTrapsInBeginning = 10;
     public static int lateGameStartTurn = 1800;
     public static int lateGameReserve = 600; // Late game, reserve this much cheese to allow king rats to live
+    // For cheese mines (cm_), thresholds to consider this a viable cheese mine to camp at. Init at RobotPlayer
+    public static int cm_distToCenterLowerbound; // Less than this, don't consider
+    public static int cm_distToKingUpperbound; // More than this, don't consider
+    // If we meet this, wait this many turns long before going to CAMPING again
+    public static int catCooldown = 30;
+    public static int enemyRatCooldown = 5;
     
     static int buildRatThreshold = 1100; // Amount of cheese that building a rat is acceptable
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
@@ -35,9 +41,11 @@ public class KingRat extends RobotPlayer {
     private static enum KingState {
         RUN_FROM_RAT, // Save ourself from enemy rat
         RUN_FROM_CAT, // Save ourself from a cat
-        NORMAL
+        NORMAL,
+        CAMPING
     }
 
+    private static int waitTimer = 50;
     private static KingState state = KingState.NORMAL;
 
     public static Random rng = new Random(6767);
@@ -291,6 +299,7 @@ public class KingRat extends RobotPlayer {
             case KingState.NORMAL -> Normal();
             case KingState.RUN_FROM_CAT -> RunFromCat();
             case KingState.RUN_FROM_RAT -> RunFromRat();
+            case KingState.CAMPING -> Camping();
         }
         writeKingLocation();
     }
@@ -389,13 +398,8 @@ public class KingRat extends RobotPlayer {
         if (rc.canAttack(enemyRatLocation))
             rc.attack(enemyRatLocation);
     }
-    
-    private static void Normal() throws GameActionException {
-        boolean foundEnemyRat = false;
-        boolean foundCat = false;
 
-        tryToSpawnRat();
-        tryToPickUpCheese();
+    private static boolean foundNearbyCat() throws GameActionException {
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
 
@@ -404,31 +408,133 @@ public class KingRat extends RobotPlayer {
 
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             UnitType tileType = tileRobot.getType();
-            Team tileTeam = tileRobot.getTeam();
 
             // Anticipate nearby cat
             if (tileType.isCatType()) {
-                foundCat = true;
-                break;
-            }
-
-            // Find enemy rat location
-            if (!foundEnemyRat && tileTeam == myTeam.opponent()) {
-                foundEnemyRat = true;
+                return true;
             }
         }
+        return false;
+    }
+
+    private static boolean foundNearbyEnemyRat() throws GameActionException {
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+
+            if (!rc.canSenseRobotAtLocation(tileLocation))
+                continue;
+
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
+            Team tileTeam = tileRobot.getTeam();
+
+            if (tileTeam == myTeam.opponent()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static MapLocation findValidCampMine() throws GameActionException {
+        if (cheeseMineLocations.isEmpty()) return null;
+        MapLocation destination = null;
+        MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
+
+        for (MapLocation mineLocation : cheeseMineLocations) {
+            int distToKing = mineLocation.distanceSquaredTo(rc.getLocation());
+            int distToCenter = mineLocation.distanceSquaredTo(centerLocation);
+
+            if (distToCenter < cm_distToCenterLowerbound) continue;
+            if (distToKing > cm_distToKingUpperbound) continue;
+
+            destination = mineLocation;
+        }
+        if (destination != null) return destination;
+
+        // If not, tend to the center of mines
+        int sumX = 0; int sumY = 0;
+        int considered = 0;
+        for (MapLocation mineLocation : cheeseMineLocations) {
+            int distToKing = mineLocation.distanceSquaredTo(rc.getLocation());
+            // if (distToKing > cm_distToKingUpperbound) continue;
+
+            sumX += mineLocation.x;
+            sumY += mineLocation.y;
+            considered++;
+        }
+
+        if (considered == 0) return null;
+        // Take the average cuz that's the center of mass
+        sumX /= considered;
+        sumY /= considered;
+        sumX = Math.clamp(sumX, 0, mapWidth - 1);
+        sumY = Math.clamp(sumY, 0, mapHeight - 1);
+        return new MapLocation(sumX, sumY);
+    }
+    
+    private static void Normal() throws GameActionException {
+        waitTimer--;
+        boolean foundEnemyRat = foundNearbyEnemyRat();
+        boolean foundCat = foundNearbyCat();
+
+        tryToSpawnRat();
+        tryToPickUpCheese();
 
         // Transit NORMAL -> ?
 
         if (foundCat) state = KingState.RUN_FROM_CAT;
         else if (foundEnemyRat) state = KingState.RUN_FROM_RAT;
+        else if (waitTimer < 0) state = KingState.CAMPING;
         if (state != KingState.NORMAL) return;
         
         // Movement here. Currently, we don't move if not in danger
         handleMovement(null, null);
     }
 
+    /// When camping, choose next direction to gain best profits
+    private static Direction chooseMovementDirection(MapLocation mineLocation) throws GameActionException {
+        MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
+        MapLocation campLocation = findValidCampMine();
+        if (campLocation == null) return Direction.CENTER; // Don't do anything 
+
+        int minDist = rc.getLocation().distanceSquaredTo(mineLocation);
+        Direction bestDirection = Direction.CENTER;
+        for (Direction dir : directions) {
+            if (!rc.canMove(dir)) continue;
+            MapLocation futureLocation = rc.getLocation().add(dir);
+            if (futureLocation.distanceSquaredTo(centerLocation) < cm_distToCenterLowerbound) continue;
+
+            int distToMine = mineLocation.distanceSquaredTo(futureLocation);
+            if (distToMine < minDist) {
+                minDist = distToMine;
+                bestDirection = dir;
+            }
+        }
+        return bestDirection;
+    }
+
+    private static void Camping() throws GameActionException {
+        if (!cheeseMineLocations.isEmpty()) rc.setIndicatorString(cheeseMineLocations.get(0).x + ", " + cheeseMineLocations.get(0).y);
+        boolean foundEnemyRat = foundNearbyEnemyRat();
+        boolean foundCat = foundNearbyCat();
+
+        tryToSpawnRat();
+        tryToPickUpCheese();
+
+        MapLocation campLocation = findValidCampMine();
+        Direction dir = chooseMovementDirection(campLocation);
+
+        if (rc.canMove(dir)) {
+            // If can move and after moving it's not too close to center, do it.
+            rc.move(dir);
+        }
+
+        // Transit CAMPING -> ?
+        if (foundCat) state = KingState.RUN_FROM_CAT;
+        else if (foundEnemyRat) state = KingState.RUN_FROM_RAT;
+    }
+
     private static void RunFromCat() throws GameActionException {
+        waitTimer = Math.max(waitTimer, catCooldown);
         boolean needCatTrap = false;
         MapLocation catLocation = null;
 
@@ -473,7 +579,8 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void RunFromRat() throws GameActionException {
-        boolean foundCat = false;
+        waitTimer = Math.max(waitTimer, enemyRatCooldown);
+        boolean foundCat = foundNearbyCat();
         MapLocation enemyRatLocation = null;
         UnitType enemyType = null;
 
@@ -489,12 +596,6 @@ public class KingRat extends RobotPlayer {
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             UnitType tileType = tileRobot.getType();
             Team tileTeam = tileRobot.getTeam();
-
-            // Anticipate nearby cat
-            if (tileType.isCatType()) {
-                foundCat = true;
-                break;
-            }
 
             // Find enemy rat location
             if (enemyRatLocation == null && tileType.isBabyRatType() && tileTeam == myTeam.opponent()) {

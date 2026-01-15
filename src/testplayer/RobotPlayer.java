@@ -124,6 +124,8 @@ public class RobotPlayer {
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 30;
+            KingRat.cm_distToCenterLowerbound = 35;
+            KingRat.cm_distToKingUpperbound = 75;
             BabyRat.cheeseReturnThreshA = 10;
             BabyRat.cheeseReturnThreshB = 12;
             BabyRat.campTrapRadiusSqr = 35;
@@ -131,6 +133,8 @@ public class RobotPlayer {
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
+            KingRat.cm_distToCenterLowerbound = 75;
+            KingRat.cm_distToKingUpperbound = 125;
             BabyRat.cheeseReturnThreshA = 10;
             BabyRat.cheeseReturnThreshB = 7;
             BabyRat.campTrapRadiusSqr = 70;
@@ -138,6 +142,8 @@ public class RobotPlayer {
         } else {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
+            KingRat.cm_distToCenterLowerbound = 145;
+            KingRat.cm_distToKingUpperbound = 255;
             BabyRat.cheeseReturnThreshA = 10;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 115;
