@@ -12,6 +12,7 @@ import battlecode.common.RobotController;
 import battlecode.common.Team;
 
 public class RobotPlayer {
+    // === GLOBALS ===
     static int turnCount;
     public static RobotController rc;
     static final Direction[] directions = {
@@ -27,6 +28,42 @@ public class RobotPlayer {
 
     public static int mapWidth;
     public static int mapHeight;
+
+    public static enum MessageType {
+        SYMMETRY(0),
+        KING_RAT_LOCATION(1),
+        BABY_RAT_LOCATION(2),
+        BAITING(3);
+
+        private final int code;
+
+        MessageType(int code) {
+            this.code = code;
+        }
+
+        public int getCode() {
+            return code;
+        }
+
+        public MessageType fromCode(int code) {
+            for (MessageType s : values()) {
+                if (s.code == code) {
+                    return s;
+                }
+            }
+            throw new IllegalArgumentException("Unknown code: " + code);
+        }
+    };
+
+    public static class DecodedMessage {
+        MessageType type;
+        int messageContent;
+        
+        DecodedMessage(MessageType type, int messageContent) {
+            this.type = type;
+            this.messageContent = messageContent;
+        }
+    };
 
     public static int smallMapThreshold = 1200;
     public static int mediumMapThreshold = 2000;
@@ -269,6 +306,20 @@ public class RobotPlayer {
             rc.removeDirt(tileLocation);
             return;
         }
+    }
+
+    private static void sendSqueak(MessageType squeakType, int messageContent) {
+        int bitsForTypes = 4;
+        int messageCode = squeakType.getCode() | (messageContent << bitsForTypes);
+        rc.squeak(messageCode);
+    }
+
+    private static DecodedMessage readSqueak(int messageContent) {
+        DecodedMessage deciphered = new DecodedMessage(null, 0);
+
+        deciphered.type = deciphered.type.fromCode(messageContent & ((1 << 4) - 1));
+        deciphered.messageContent = (messageContent >> 4);
+        return deciphered;
     }
 
     public static void run(RobotController rc) throws GameActionException {
