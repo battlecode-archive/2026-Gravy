@@ -246,6 +246,18 @@ public class KingRat extends RobotPlayer {
         }
         if (optimalLocation == null)
             return;
+
+        int cnt = 0;
+        for (MapInfo tile : nearbyTiles){
+            int dist = curLocation.distanceSquaredTo(tile.getMapLocation());
+            if (dist < 4 || dist > 8)
+                continue;
+            dist = curLocation.distanceSquaredTo(tile.getMapLocation())
+                    + catLocation.distanceSquaredTo(tile.getMapLocation());
+            if (dist < bestDist) cnt++;
+        }
+        if (cnt >= 5)
+            return;
         rc.setIndicatorDot(optimalLocation, 255, 0, 0);
         rc.placeDirt(optimalLocation);
     }
@@ -442,7 +454,7 @@ public class KingRat extends RobotPlayer {
         if (coopStatus && needCatTrap && (curRound - lastRoundSinceCatTrap) >= catTrapDelay) {
             // Lay trap fortress to anticipate nearby cat
             MapLocation trapLocation = nearestCatTrapTo(catLocation);
-            if (trapLocation != null) {
+            if (trapLocation != null && rc.canPlaceCatTrap(trapLocation)) {
                 rc.placeCatTrap(trapLocation);
                 lastRoundSinceCatTrap = curRound;
             }
