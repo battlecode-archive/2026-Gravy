@@ -24,6 +24,7 @@ public class BabyRat extends RobotPlayer {
     public static int enemyHealthToTrap = 20;
     public static int baitLocationThresh = 200;
     public static int diffHealthThreshToAttack = 10;
+    public static int minHealthToPlaceTrap = 25;
 
     private static RatState ratStatus = RatState.SEARCHING;
     private static RatState originalState = RatState.SEARCHING;
@@ -463,6 +464,20 @@ public class BabyRat extends RobotPlayer {
         return moveDirection;
     }
 
+    private static int numTrapsNearLocation(MapLocation loc) throws GameActionException {
+        int count = 0;
+        for (Direction dir : directions) {
+            MapLocation adjLocation = loc.add(dir);
+            if (rc.canSenseLocation(adjLocation)) {
+                MapInfo adjInfo = rc.senseMapInfo(adjLocation);
+                if (adjInfo.getTrap() == TrapType.RAT_TRAP) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     // Try to attack and trap nearby enemy baby rats & cats
     private static void tryAttackingEnemies() throws GameActionException {
 
@@ -511,6 +526,7 @@ public class BabyRat extends RobotPlayer {
             // ", " + closestEnemyLocation.y);
             Direction enemyDirection = enemyInfo.getDirection();
             int enemyHealth = enemyInfo.getHealth();
+            int numTrapsNearEnemy = numTrapsNearLocation(closestEnemyLocation);
             Direction strafeDirection = canStrafe(curLocation, closestEnemyLocation, enemyDirection);
             Direction toEnemy = curLocation.directionTo(closestEnemyLocation);
             if (strafeDirection == null) {
@@ -577,7 +593,7 @@ public class BabyRat extends RobotPlayer {
                     for (Direction dir : directions) {
                         MapLocation newLocation = curLocation.add(dir);
                         if (rc.canPlaceRatTrap(newLocation)
-                                && newLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
+                                && newLocation.distanceSquaredTo(closestEnemyLocation) <= 2 && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
                             rc.placeRatTrap(newLocation);
                             lastRoundSinceRatTrap = curRound;
                             break;
@@ -610,7 +626,7 @@ public class BabyRat extends RobotPlayer {
 
                     curLocation = rc.getLocation();
 
-                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
+                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
                         MapLocation closestTrapLocation = null;
                         int minDist = 1000000;
                         for (Direction dir : directions) {
@@ -633,7 +649,7 @@ public class BabyRat extends RobotPlayer {
                     }
                 } else {
                     rc.setIndicatorString("Case 5.2");
-                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps) {
+                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
                         MapLocation closestTrapLocation = null;
                         int minDist = 1000000;
                         for (Direction dir : directions) {
@@ -664,6 +680,11 @@ public class BabyRat extends RobotPlayer {
                         rc.move(oppToEnemy);
                     }
                 }
+            }
+            if (rc.canTurn()) {
+                toEnemy = rc.getLocation().directionTo(closestEnemyLocation);
+                if (toEnemy != Direction.CENTER)
+                    rc.turn(toEnemy);
             }
         }
         if (rc.getCarrying() != null) {
