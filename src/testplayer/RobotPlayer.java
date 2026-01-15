@@ -45,7 +45,7 @@ public class RobotPlayer {
             return code;
         }
 
-        public MessageType fromCode(int code) {
+        public static MessageType fromCode(int code) {
             for (MessageType s : values()) {
                 if (s.code == code) {
                     return s;
@@ -316,7 +316,7 @@ public class RobotPlayer {
     public static DecodedMessage readSqueak(int messageContent) {
         DecodedMessage deciphered = new DecodedMessage(null, 0);
 
-        deciphered.type = deciphered.type.fromCode(messageContent & ((1 << 4) - 1));
+        deciphered.type = MessageType.fromCode(messageContent & ((1 << 4) - 1));
         deciphered.messageContent = (messageContent >> 4);
         return deciphered;
     }
