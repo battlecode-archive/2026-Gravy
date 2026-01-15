@@ -213,9 +213,9 @@ public class BabyRat extends RobotPlayer {
             return nearestKing;
         if (last5RoundSqueaks.length > 0) {
             for (Message msg : last5RoundSqueaks) {
-                if (msg.getBytes() >= 9) {
-                    return decodeEnemyLocation(msg.getBytes());
-                }
+                DecodedMessage message = readSqueak(msg.getBytes());
+                if (message.type != MessageType.ENEMY_KING_RAT_LOCATION) continue;
+                return decodeEnemyLocation(message.messageContent);
             }
         }
         return null;
@@ -224,21 +224,10 @@ public class BabyRat extends RobotPlayer {
     private static int numberBaitingRats() throws GameActionException {
         int count = 0;
         for (Message msg : nearbySqueaks) {
-            if (msg.getBytes() == 8)
+            if (readSqueak(msg.getBytes()).type == MessageType.BAITING)
                 count++;
         }
         return count;
-    }
-
-    private static int getSqueakedEnemyKingLocation() throws GameActionException {
-        if (last5RoundSqueaks.length > 0) {
-            for (Message msg : last5RoundSqueaks) {
-                if (msg.getBytes() >= 9) {
-                    return msg.getBytes();
-                }
-            }
-        }
-        return -1;
     }
 
     private static MapLocation findCampPosition(MapLocation cheeseMineLocation) throws GameActionException {
@@ -737,8 +726,8 @@ public class BabyRat extends RobotPlayer {
                 rc.transferCheese(kingRatLocation, rawCheeseAmount);
                 if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                     int symSqueak = SymmetryManager.writeBrokenSymmetry();
-                    if (symSqueak > 0)
-                        rc.squeak(symSqueak);
+                    if (symSqueak > 0) 
+                        sendSqueak(MessageType.SYMMETRY, symSqueak);
                 }
 
                 transferedCheese = true;
@@ -755,7 +744,7 @@ public class BabyRat extends RobotPlayer {
                 if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                     int symSqueak = SymmetryManager.writeBrokenSymmetry();
                     if (symSqueak > 0)
-                        rc.squeak(symSqueak);
+                        sendSqueak(MessageType.SYMMETRY, symSqueak);
                     transferedSymmetry = true;
                     gettingCheese = false;
                     targetCheeseLocation = null;
@@ -769,7 +758,7 @@ public class BabyRat extends RobotPlayer {
         } else { // returning enemy location
             if (curLocation.distanceSquaredTo(kingRatLocation) <= 16) {
                 if (!hasFoundEnemyKingGlobally()) {
-                    rc.squeak(enemyLocMessage);
+                    sendSqueak(MessageType.ENEMY_KING_RAT_LOCATION, enemyLocMessage);
                     transferredEnemyLocation = true;
                     enemyLocMessage = -1;
                     isReturningEnemyLocation = false;
@@ -1026,7 +1015,7 @@ public class BabyRat extends RobotPlayer {
 
     private static int squeakLocation(MapLocation loc) throws GameActionException {
         MapLocation newLoc = new MapLocation(loc.x - loc.x % 2, loc.y - loc.y % 2);
-        return 9 + (newLoc.x / 2) * 30 + (newLoc.y / 2);
+        return (newLoc.x / 2) * 30 + (newLoc.y / 2);
     }
 
     private static void Attacking() throws GameActionException {
@@ -1055,7 +1044,7 @@ public class BabyRat extends RobotPlayer {
             if (closestTrapPosition != null) {
                 rc.placeRatTrap(closestTrapPosition);
                 lastRoundSinceRatTrap = curRound;
-                rc.squeak(squeakMessage);
+                sendSqueak(MessageType.ENEMY_KING_RAT_LOCATION, squeakMessage);
                 System.out.println("Squeaked position " + squeakMessage);
                 MapLocation enemyLocation = decodeEnemyLocation(squeakMessage);
                 System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
@@ -1074,7 +1063,7 @@ public class BabyRat extends RobotPlayer {
         // If can attack enemy king rat, do so
         if (rc.canAttack(enemyKingLocation)) {
             rc.attack(enemyKingLocation, 2);
-            rc.squeak(squeakMessage);
+            sendSqueak(MessageType.ENEMY_KING_RAT_LOCATION, squeakMessage);
             System.out.println("Squeaked position " + squeakMessage);
             MapLocation enemyLocation = decodeEnemyLocation(squeakMessage);
             System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
@@ -1088,7 +1077,7 @@ public class BabyRat extends RobotPlayer {
         rc.setIndicatorDot(rc.getLocation(), 0, 124, 255);
 
         if (baitCatLocation != null) {
-            rc.squeak(8);
+            sendSqueak(MessageType.BAITING, 0);
 
             if (delayTurns > 0) {
                 BugNavigator.moveTo(baitCatLocation);
@@ -1118,8 +1107,8 @@ public class BabyRat extends RobotPlayer {
             // If there are other rats already squeaking, switch back to searching
             int minId = 1_000_000_000;
             for (Message message : nearbySqueaks) {
-                if (message.getSenderID() < minId && message.getBytes() == 8)
-                    minId = message.getSenderID();
+                if (readSqueak(message.getBytes()).type != MessageType.BAITING) continue;
+                minId = Math.min(minId, message.getSenderID());
             }
 
             // We leave only the rat with minimum id to bait

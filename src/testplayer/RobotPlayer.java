@@ -31,8 +31,8 @@ public class RobotPlayer {
 
     public static enum MessageType {
         SYMMETRY(0),
-        KING_RAT_LOCATION(1),
-        BABY_RAT_LOCATION(2),
+        ENEMY_KING_RAT_LOCATION(1),
+        ENEMY_BABY_RAT_LOCATION(2),
         BAITING(3);
 
         private final int code;
@@ -185,7 +185,6 @@ public class RobotPlayer {
     }
 
     public static MapLocation decodeEnemyLocation(int message) {
-        message -= 9;
         int x = (message / 30) * 2;
         int y = (message % 30) * 2;
         return new MapLocation(x, y);
@@ -308,13 +307,13 @@ public class RobotPlayer {
         }
     }
 
-    private static void sendSqueak(MessageType squeakType, int messageContent) {
+    public static void sendSqueak(MessageType squeakType, int messageContent) {
         int bitsForTypes = 4;
         int messageCode = squeakType.getCode() | (messageContent << bitsForTypes);
         rc.squeak(messageCode);
     }
 
-    private static DecodedMessage readSqueak(int messageContent) {
+    public static DecodedMessage readSqueak(int messageContent) {
         DecodedMessage deciphered = new DecodedMessage(null, 0);
 
         deciphered.type = deciphered.type.fromCode(messageContent & ((1 << 4) - 1));
