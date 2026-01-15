@@ -1,5 +1,7 @@
 package testplayer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import battlecode.common.Clock;
@@ -30,10 +32,11 @@ public class RobotPlayer {
     public static int mapHeight;
 
     public static enum MessageType {
-        SYMMETRY(0),
-        ENEMY_KING_RAT_LOCATION(1),
+        SYMMETRY(0), // Communicate symmetry type to king
+        ENEMY_KING_RAT_LOCATION(1), 
         ENEMY_BABY_RAT_LOCATION(2),
-        BAITING(3);
+        BAITING(3), // Baiting cat
+        CHEESE_MINE(4); // Communicate cheese mine location to king
 
         private final int code;
 
@@ -64,6 +67,9 @@ public class RobotPlayer {
             this.messageContent = messageContent;
         }
     };
+
+    public static List<MapLocation> cheeseMineLocations = new ArrayList<>();
+    public static FastSet cheeseMineSet = new FastSet();
 
     public static int smallMapThreshold = 1200;
     public static int mediumMapThreshold = 2000;
@@ -118,6 +124,8 @@ public class RobotPlayer {
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 30;
+            KingRat.cm_distToCenterLowerbound = 35;
+            KingRat.cm_distToKingUpperbound = 75;
             BabyRat.cheeseReturnThreshA = 10;
             BabyRat.cheeseReturnThreshB = 12;
             BabyRat.campTrapRadiusSqr = 35;
@@ -125,6 +133,8 @@ public class RobotPlayer {
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
+            KingRat.cm_distToCenterLowerbound = 75;
+            KingRat.cm_distToKingUpperbound = 125;
             BabyRat.cheeseReturnThreshA = 10;
             BabyRat.cheeseReturnThreshB = 7;
             BabyRat.campTrapRadiusSqr = 70;
@@ -132,6 +142,8 @@ public class RobotPlayer {
         } else {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
+            KingRat.cm_distToCenterLowerbound = 145;
+            KingRat.cm_distToKingUpperbound = 255;
             BabyRat.cheeseReturnThreshA = 10;
             BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 115;
@@ -185,8 +197,9 @@ public class RobotPlayer {
     }
 
     public static MapLocation decodeEnemyLocation(int message) {
-        int x = (message / 30) * 2;
-        int y = (message % 30) * 2;
+        int MAX_SIDE_LENGTH = 60;
+        int x = message / MAX_SIDE_LENGTH;
+        int y = message % MAX_SIDE_LENGTH;
         return new MapLocation(x, y);
     }
 
@@ -319,6 +332,14 @@ public class RobotPlayer {
         deciphered.type = MessageType.fromCode(messageContent & ((1 << 4) - 1));
         deciphered.messageContent = (messageContent >> 4);
         return deciphered;
+    }
+
+    /// Add this location to list if 
+    public static void recordCheeseMine(MapLocation tileLocation) {
+        if (cheeseMineSet.contains(tileLocation))
+            return;
+        cheeseMineSet.add(tileLocation);
+        cheeseMineLocations.add(tileLocation);
     }
 
     public static void run(RobotController rc) throws GameActionException {

@@ -1,8 +1,5 @@
 package testplayer;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -42,9 +39,6 @@ public class BabyRat extends RobotPlayer {
         PROMOTING
     }
 
-    private static List<MapLocation> cheeseMineLocations = new ArrayList<>();
-    private static FastSet cheeseMineSet = new FastSet();
-
     private static MapLocation targetCheeseLocation = null;
     private static MapLocation targetLocation = null;
     private static MapLocation originalKingLocation = null;
@@ -59,6 +53,7 @@ public class BabyRat extends RobotPlayer {
 
     // RETURNING values
     private static boolean isReturningSymmetry = false;
+    private static final int SQUEAK_RADIUS_SQR = 16;
 
     // CAMPING values
     public static int campTrapRadiusSqr; // If camp is this distance from center, place traps there. Init at RobotPlayer
@@ -715,6 +710,26 @@ public class BabyRat extends RobotPlayer {
         }
     }
 
+    private static void squeakMineLocationToKing() throws GameActionException {
+        if (cheeseMineLocations.isEmpty()) return;
+        if (rc.getLocation().distanceSquaredTo(kingRatLocation) > SQUEAK_RADIUS_SQR) return;
+
+        // Deleting element in the middle of the list... Playing god today are we ?
+        // Prioritize communicating closest mines first
+        int id = -1;
+        int minDist = 1_000_000_000;
+        for (int i = 0; i < cheeseMineLocations.size(); i++) {
+            int distanceToKing = cheeseMineLocations.get(i).distanceSquaredTo(kingRatLocation);
+            if (minDist > distanceToKing) {
+                minDist = distanceToKing;
+                id = i;
+            }
+        }   
+
+        sendSqueak(MessageType.CHEESE_MINE, squeakLocation(cheeseMineLocations.get(id)));
+        cheeseMineLocations.remove(id);
+    }
+
     private static void Searching() throws GameActionException {
         tryAttackingEnemies();
 
@@ -829,8 +844,8 @@ public class BabyRat extends RobotPlayer {
     private static void Returning() throws GameActionException {
         tryAttackingEnemies();
         kingRatLocation = updateKingRatLocation();
-        MapLocation closestEnemyLocation = fetchNearbyEnemy();
 
+        MapLocation closestEnemyLocation = fetchNearbyEnemy();
         if (closestEnemyLocation != null) {
             BugNavigator.moveTo(closestEnemyLocation, true);
         }
@@ -905,16 +920,15 @@ public class BabyRat extends RobotPlayer {
         if (isReturningSymmetry && SymmetryManager.hasFoundSymmetryGlobally()) {
             transferedSymmetry = true;
         }
-
+        
         if (isReturningEnemyLocation && hasFoundEnemyKingGlobally()) {
             transferredEnemyLocation = true;
         }
-
+        squeakMineLocationToKing(); // Prefer squeaking symmetry types over cheese mines
+        
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
-        // rc.setIndicatorString("returning to king at " + kingRatLocation.x + ", " +
-        // kingRatLocation.y);
         BugNavigator.moveTo(kingRatLocation, true);
-
+        
         // Transit RETURNING -> ?
         boolean transitionedToBait = false;
         nearbyTiles = rc.senseNearbyMapInfos();
@@ -1153,8 +1167,8 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static int squeakLocation(MapLocation loc) throws GameActionException {
-        MapLocation newLoc = new MapLocation(loc.x - loc.x % 2, loc.y - loc.y % 2);
-        return (newLoc.x / 2) * 30 + (newLoc.y / 2);
+        int MAX_SIDE_LENGTH = 60;
+        return loc.x * MAX_SIDE_LENGTH + loc.y;
     }
 
     private static void Attacking() throws GameActionException {
@@ -1421,10 +1435,7 @@ public class BabyRat extends RobotPlayer {
 
             if (!tile.hasCheeseMine())
                 continue;
-            if (cheeseMineSet.contains(tileLocation))
-                continue;
-            cheeseMineSet.add(tileLocation);
-            cheeseMineLocations.add(tileLocation);
+            recordCheeseMine(tileLocation);
         }
     }
 }
