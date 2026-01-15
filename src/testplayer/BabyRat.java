@@ -219,7 +219,8 @@ public class BabyRat extends RobotPlayer {
         if (last5RoundSqueaks.length > 0) {
             for (Message msg : last5RoundSqueaks) {
                 DecodedMessage message = readSqueak(msg.getBytes());
-                if (message.type != MessageType.ENEMY_KING_RAT_LOCATION) continue;
+                if (message.type != MessageType.ENEMY_KING_RAT_LOCATION)
+                    continue;
                 return decodeEnemyLocation(message.messageContent);
             }
         }
@@ -394,19 +395,15 @@ public class BabyRat extends RobotPlayer {
         MapLocation closestEnemyLocation = null;
         int minDist = 1000000;
         for (Message msg : nearbySqueaks) {
-            int value = msg.getBytes();
-            if (msg.getSenderID() == myId)
+            DecodedMessage message = readSqueak(msg.getBytes());
+            if (msg.getSenderID() == myId || message.type != MessageType.ENEMY_BABY_RAT_LOCATION)
                 continue;
-            if (value >= 1000) {
-                value -= 1000;
-                System.out.println("Received message " + (value-9));
-                MapLocation loc = decodeEnemyLocation(value);
-                System.out.println("Enemy is at " + loc.x + ", " + loc.y);
-                int dist = curLocation.distanceSquaredTo(loc);
-                if (dist < minDist) {
-                    minDist = dist;
-                    closestEnemyLocation = loc;
-                }
+            MapLocation loc = decodeEnemyLocation(message.messageContent);
+            System.out.println("Enemy is at " + loc.x + ", " + loc.y);
+            int dist = curLocation.distanceSquaredTo(loc);
+            if (dist < minDist) {
+                minDist = dist;
+                closestEnemyLocation = loc;
             }
         }
         return closestEnemyLocation;
@@ -514,8 +511,7 @@ public class BabyRat extends RobotPlayer {
         // boolean hasStrafed = false;
 
         if (closestEnemyLocation != null) {
-            System.out.println(1000 + squeakLocation(closestEnemyLocation));
-            rc.squeak(1000 + squeakLocation(closestEnemyLocation));
+            sendSqueak(MessageType.ENEMY_BABY_RAT_LOCATION, squeakLocation(closestEnemyLocation));
             // rc.setIndicatorString("Current closest enemy is " + closestEnemyLocation.x +
             // ", " + closestEnemyLocation.y);
             Direction enemyDirection = enemyInfo.getDirection();
@@ -860,7 +856,7 @@ public class BabyRat extends RobotPlayer {
                 rc.transferCheese(kingRatLocation, rawCheeseAmount);
                 if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                     int symSqueak = SymmetryManager.writeBrokenSymmetry();
-                    if (symSqueak > 0) 
+                    if (symSqueak > 0)
                         sendSqueak(MessageType.SYMMETRY, symSqueak);
                 }
 
@@ -1256,7 +1252,8 @@ public class BabyRat extends RobotPlayer {
             // If there are other rats already squeaking, switch back to searching
             int minId = 1_000_000_000;
             for (Message message : nearbySqueaks) {
-                if (readSqueak(message.getBytes()).type != MessageType.BAITING) continue;
+                if (readSqueak(message.getBytes()).type != MessageType.BAITING)
+                    continue;
                 minId = Math.min(minId, message.getSenderID());
             }
 
@@ -1273,7 +1270,8 @@ public class BabyRat extends RobotPlayer {
         MapLocation closestEnemyLocation = fetchNearbyEnemy();
 
         if (closestEnemyLocation != null) {
-            rc.setIndicatorString("Closest Enemy location is " + closestEnemyLocation.x + ", " + closestEnemyLocation.y);
+            rc.setIndicatorString(
+                    "Closest Enemy location is " + closestEnemyLocation.x + ", " + closestEnemyLocation.y);
             BugNavigator.moveTo(closestEnemyLocation, true);
         }
         nearbyTiles = rc.senseNearbyMapInfos();
@@ -1421,8 +1419,10 @@ public class BabyRat extends RobotPlayer {
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
 
-            if (!tile.hasCheeseMine()) continue;
-            if (cheeseMineSet.contains(tileLocation)) continue;
+            if (!tile.hasCheeseMine())
+                continue;
+            if (cheeseMineSet.contains(tileLocation))
+                continue;
             cheeseMineSet.add(tileLocation);
             cheeseMineLocations.add(tileLocation);
         }
