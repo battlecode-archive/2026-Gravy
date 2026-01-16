@@ -179,7 +179,7 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void updateSymmetryBroken(int value) throws GameActionException {
-        System.out.println(value);
+        // System.out.println(value);
         if ((readGlobalArray(63 + 0, 63 + 0) == 0) && (value & 1) != 0) {
             writeGlobalArray(63 + 0, 63 + 0, 1);
             System.out.println("King received broken symmetry 0");
@@ -198,15 +198,27 @@ public class KingRat extends RobotPlayer {
         if (numMines >= maxGlobalMines) return;
         System.out.println("Writing new mine location " + mineLocation.x + ", " + mineLocation.y);
         writeGlobalArray(85 + 12 * numMines, 85 + 12 * (numMines + 1) - 1, encodeLocation(mineLocation));
-        writeGlobalArray(79, 84, numMines + 1);
+        numMines++;
+        writeGlobalArray(79, 84, numMines);
     }
 
     private static void updateEnemyKingLocation(int value) throws GameActionException {
-        System.out.println(value);
+        // System.out.println(value);
         MapLocation enemyKingLocation = decodeLocation(value);
         writeGlobalArray(67, 78, encodeLocation(enemyKingLocation));
         if (!hasFoundEnemyKingGlobally())
             writeGlobalArray(66, 66, 1);
+    }
+
+    private static void updateNewSymmetricMines() throws GameActionException {
+        for (int i = 0; i < numMines; i++) {
+            MapLocation mineLocation = getMineLocation(i);
+            MapLocation symMineLocation = SymmetryManager.getSymmetricLocation(mineLocation, symmetry);
+            boolean isNewMine = recordCheeseMine(symMineLocation);
+            if (isNewMine) {
+                writeNewMine(mineLocation);
+            }
+        }
     }
 
     private static void updateCheeseMinesList(int value) throws GameActionException {
@@ -214,6 +226,12 @@ public class KingRat extends RobotPlayer {
         boolean isNewMine = recordCheeseMine(mineLocation);
         if (isNewMine) {
             writeNewMine(mineLocation);
+            if (symmetry != -1) {
+                MapLocation symLocation = SymmetryManager.getSymmetric(mineLocation);
+                isNewMine = recordCheeseMine(symLocation);
+                if (isNewMine) 
+                    writeNewMine(symLocation);
+            }
         }
     }
 
@@ -287,6 +305,9 @@ public class KingRat extends RobotPlayer {
         // update symmetry
         if (symmetry == -1) {
             SymmetryManager.fetchSymmetry();
+            if (symmetry != -1) {
+                updateNewSymmetricMines();
+            }
         }
 
         updateThresholds();
@@ -309,6 +330,14 @@ public class KingRat extends RobotPlayer {
             case KingState.CAMPING -> Camping();
         }
         writeKingLocation();
+
+        if (symmetry == -1) {
+            SymmetryManager.checkSym();
+            int value = SymmetryManager.writeBrokenSymmetry();
+            if (value > 0) 
+                updateSymmetryBroken(value);
+        }
+        rc.setIndicatorString("Symmetry is " + symmetry);
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation)
@@ -360,11 +389,9 @@ public class KingRat extends RobotPlayer {
                     }
                 }
                 if (spawnLocation != null) {
-                    rc.setIndicatorString("Spawn at " + spawnLocation.x + ", " + spawnLocation.y);
+                    // rc.setIndicatorString("Spawn at " + spawnLocation.x + ", " + spawnLocation.y);
                     rc.turn(spawnLocation.directionTo(enemyRatLocation));
                     rc.buildRat(spawnLocation);
-                } else {
-                    rc.setIndicatorString("Spawn at " + null);
                 }
             }
         }
@@ -529,7 +556,7 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void Camping() throws GameActionException {
-        if (!cheeseMineLocations.isEmpty()) rc.setIndicatorString(cheeseMineLocations.get(0).x + ", " + cheeseMineLocations.get(0).y);
+        // if (!cheeseMineLocations.isEmpty()) rc.setIndicatorString(cheeseMineLocations.get(0).x + ", " + cheeseMineLocations.get(0).y);
         boolean foundEnemyRat = foundNearbyEnemyRat();
         boolean foundCat = foundNearbyCat();
 
@@ -600,9 +627,6 @@ public class KingRat extends RobotPlayer {
         MapLocation enemyRatLocation = null;
         UnitType enemyType = null;
 
-        tryToSpawnRat();
-        tryToPickUpCheese();
-
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             if (!rc.canSenseRobotAtLocation(tileLocation)) {
@@ -626,6 +650,9 @@ public class KingRat extends RobotPlayer {
         }
 
         handleEnemy(enemyRatLocation, enemyType);
+
+        tryToSpawnRat();
+        tryToPickUpCheese();
 
         // Transit RUN_FROM_RAT -> ?
         if (foundCat) state = KingState.RUN_FROM_CAT;
