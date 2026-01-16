@@ -446,6 +446,7 @@ public class KingRat extends RobotPlayer {
         MapLocation destination = null;
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
 
+        int minDist = 1_000_000_000;
         for (MapLocation mineLocation : cheeseMineLocations) {
             int distToKing = mineLocation.distanceSquaredTo(rc.getLocation());
             int distToCenter = mineLocation.distanceSquaredTo(centerLocation);
@@ -453,7 +454,16 @@ public class KingRat extends RobotPlayer {
             if (distToCenter < cm_distToCenterLowerbound) continue;
             if (distToKing > cm_distToKingUpperbound) continue;
 
-            destination = mineLocation;
+            // Test how good mine location is
+            int sumDist = 0;
+            for (MapLocation otherMineLocation : cheeseMineLocations) {
+                sumDist += otherMineLocation.distanceSquaredTo(mineLocation);
+            }
+
+            if (sumDist < minDist) {
+                minDist = sumDist;
+                destination = mineLocation;
+            }
         }
         if (destination != null) return destination;
 
@@ -500,8 +510,7 @@ public class KingRat extends RobotPlayer {
     /// When camping, choose next direction to gain best profits
     private static Direction chooseMovementDirection(MapLocation mineLocation) throws GameActionException {
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
-        MapLocation campLocation = findValidCampMine();
-        if (campLocation == null) return Direction.CENTER; // Don't do anything 
+        if (mineLocation == null) return Direction.CENTER; // Don't do anything 
 
         int minDist = rc.getLocation().distanceSquaredTo(mineLocation);
         Direction bestDirection = Direction.CENTER;
