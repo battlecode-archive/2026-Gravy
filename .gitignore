@@ -10,10 +10,8 @@
 # Ignore everything inside src
 src/*
 
-# But keep these two directories
-!src/examplefuncsplayer/
+# But keep main bot
 !src/testplayer/
-!src/lectureplayer/
 
 # And keep their contents
 !src/examplefuncsplayer/**
