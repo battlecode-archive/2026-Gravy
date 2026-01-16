@@ -11,11 +11,11 @@ import battlecode.common.MapLocation;
 
 public class Movement extends RobotPlayer {
     static Random rng = new Random(3663);
-    static int lookdir = rng.nextInt(4);
     static int[] dist;
     static boolean flag = false;
     static Direction fixDir = Direction.CENTER;
     static int radar;
+    static int rngLimit; // tuning chance to change dir
 
     private static void updateDistribution(){
         int curX = curLocation.x;
@@ -75,12 +75,19 @@ public class Movement extends RobotPlayer {
             rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount*67);
             updateDistribution();
             flag = true;
-            fixDir = getNewDir(breakDirt);
+            fixDir = getNewDir(breakDirt);  
+
+            if (mapWidth * mapHeight <= smallMapThreshold)
+                rngLimit = 6;
+            else if (mapWidth * mapHeight <= mediumMapThreshold)
+                rngLimit = 10;
+            else 
+                rngLimit = 12;
         }
         if (rc.isMovementReady()) {
             Direction dir = fixDir;
 
-            int rngnum = rng.nextInt(8);
+            int rngnum = rng.nextInt(rngLimit);
             if (rngnum > 0) {
                 if (rc.canMove(dir)) {
                     moveWithTurn(dir, breakDirt);
