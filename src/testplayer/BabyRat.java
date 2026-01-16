@@ -101,8 +101,12 @@ public class BabyRat extends RobotPlayer {
         } else {
             if (myId % 2 == 1)
                 originalState = RatState.AGGRESSIVE;
-            else
-                originalState = RatState.TO_ASSIGNED_MINE;
+            else {
+                if (myId % 3 == 0 || numMines == 0)
+                    originalState = RatState.SEARCHING;
+                else
+                    originalState = RatState.TO_ASSIGNED_MINE;
+            }
         }
         ratStatus = originalState;
         originalKingLocation = updateKingRatLocation();
@@ -131,10 +135,11 @@ public class BabyRat extends RobotPlayer {
                 && (originalState == RatState.SEARCHING || originalState == RatState.TO_ASSIGNED_MINE)) {
             if (myId % 2 == 1) {
                 originalState = RatState.AGGRESSIVE;
-                if (ratStatus == RatState.SEARCHING)
-                    ratStatus = RatState.AGGRESSIVE;
             } else {
-                originalState = RatState.TO_ASSIGNED_MINE;
+                if (myId % 3 != 0 || numMines == 0)
+                    originalState = RatState.SEARCHING;
+                else
+                    originalState = RatState.TO_ASSIGNED_MINE;
             }
         }
 
@@ -151,6 +156,8 @@ public class BabyRat extends RobotPlayer {
             }
             if (ratStatus == RatState.AGGRESSIVE) {
                 ratStatus = originalState;
+                targetIndex = -1;
+                targetLocation = null;
             }
         }
 
@@ -163,8 +170,11 @@ public class BabyRat extends RobotPlayer {
 
         if (ratStatus == RatState.AGGRESSIVE || ratStatus == RatState.SEARCHING
                 || ratStatus == RatState.TO_ASSIGNED_MINE) {
-            if (ratStatus != originalState)
+            if (ratStatus != originalState) {
                 ratStatus = originalState;
+                targetIndex = -1;
+                targetLocation = null;
+            }
         }
 
         kingRatLocation = updateKingRatLocation();
@@ -197,7 +207,7 @@ public class BabyRat extends RobotPlayer {
             SymmetryManager.checkSym();
 
         // rc.setIndicatorString("Current rat state " + ratStatus);
-        // rc.setIndicatorString("Num mines is " + numMines);
+        rc.setIndicatorString("Num mines is " + numMines);
         // if (hasFoundEnemyKingGlobally()) {
         // MapLocation enemyKingLoca = getEnemyKingLocation();
         // rc.setIndicatorString("Enemy king location globally is " + enemyKingLoca.x +
@@ -657,9 +667,9 @@ public class BabyRat extends RobotPlayer {
                     // I think side maneuver is better because it messes with toDirection
                     int diffHealth = enemyHealth - myHealth;
                     if (rc.canAttack(closestEnemyLocation) && diffHealth <= diffHealthThreshToAttack) {
-                        rc.attack(closestEnemyLocation);
+                        rc.attack(closestEnemyLocation, 2);
                     }
-                    
+
                     if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
                             && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
                         MapLocation closestTrapLocation = null;
@@ -862,10 +872,10 @@ public class BabyRat extends RobotPlayer {
         nearbyTiles = rc.senseNearbyMapInfos();
         catLocation = isCatNearby();
         // TOO Too much cheese, ABSOLUTE RETURN
-        if (rc.getRawCheese() >= hypercheese)
+        if (rc.getRawCheese() >= hypercheese) {
             ratStatus = RatState.RETURNING;
-        // Bait cat away from king
-        else if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
+            // Bait cat away from king
+        } else if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
             MapLocation baitLocation = getBaitLocation();
             if (baitLocation != null) {
                 ratStatus = RatState.BAITING;
@@ -882,7 +892,7 @@ public class BabyRat extends RobotPlayer {
             if (symmetry != -1 && !hasFoundSymmetryGlobally)
                 isReturningSymmetry = true;
             ratStatus = RatState.RETURNING;
-        } 
+        }
         // Found enemy king, start attacking
         else if (enemyKingLocation != null) {
             System.out.println("Enemy king is at " + enemyKingLocation.x + ", " + enemyKingLocation.y);
@@ -1285,7 +1295,8 @@ public class BabyRat extends RobotPlayer {
             assignedMine = getNewMine(hasBeenStolen);
         }
 
-        // rc.setIndicatorString("Current assigned mine is " + assignedMine.x + ", " + assignedMine.y);
+        // rc.setIndicatorString("Current assigned mine is " + assignedMine.x + ", " +
+        // assignedMine.y);
 
         // If there is no cheese at target anymore, reset targetCheeseLocation
         if (targetCheeseLocation != null) {

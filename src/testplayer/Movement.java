@@ -134,12 +134,15 @@ public class Movement extends RobotPlayer {
     }
 
     public static int getNewTarget() throws GameActionException {
+        if (curRound <= 2 && !visitedTargets[4]) {
+            return 4;
+        }
         List<Integer> notVisitedLocations = new ArrayList<>();
         curLocation = rc.getLocation();
 
         int maxDist = 0, maxIndex = 4;
         for (int i = 0; i < 9; i++) {
-            if (visitedTargets[i] == true)
+            if (visitedTargets[i])
                 continue;
             int dist = curLocation.distanceSquaredTo(targets[i]);
             if (dist < maxDist) {
