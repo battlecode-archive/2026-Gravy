@@ -1,5 +1,7 @@
 package testplayer;
 
+import java.util.Random;
+
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -23,7 +25,7 @@ public class BabyRat extends RobotPlayer {
     public static int aggressiveThresh = 50;
     public static int enemyHealthToTrap = 20;
     public static int baitLocationThresh = 200;
-    public static int diffHealthThreshToAttack = 10;
+    public static int diffHealthThreshToAttack = 11;
     public static int minHealthToPlaceTrap = 25;
 
     private static RatState ratStatus = RatState.SEARCHING;
@@ -36,8 +38,9 @@ public class BabyRat extends RobotPlayer {
         ATTACKING,
         BAITING,
         AGGRESSIVE,
-        SCOUTING,
-        PROMOTING
+        TO_ASSIGNED_MINE,
+        PROMOTING,
+
     }
 
     private static MapLocation targetCheeseLocation = null;
@@ -81,14 +84,25 @@ public class BabyRat extends RobotPlayer {
     private static int turnsMovingToTarget = 0;
     private static MapLocation oldSymLocation = null;
 
+    // TO_ASSIGNED_MINE values
+    private static MapLocation assignedMine = null;
+    private static boolean hasBeenStolen = false;
+
     public static void init() throws GameActionException {
-        if (symmetry == -1 || currentRatCost <= aggressiveThresh)
-            originalState = RatState.SEARCHING;
-        else {
+        if (symmetry == -1 || currentRatCost <= aggressiveThresh) {
+            if (numMines < 3) {
+                originalState = RatState.SEARCHING;
+            } else {
+                if (myId % 2 == 1)
+                    originalState = RatState.SEARCHING;
+                else
+                    originalState = RatState.TO_ASSIGNED_MINE;
+            }
+        } else {
             if (myId % 2 == 1)
                 originalState = RatState.AGGRESSIVE;
             else
-                originalState = RatState.SEARCHING;
+                originalState = RatState.TO_ASSIGNED_MINE;
         }
         ratStatus = originalState;
         originalKingLocation = updateKingRatLocation();
@@ -109,21 +123,45 @@ public class BabyRat extends RobotPlayer {
         // The further the rat is from the king, the more cheese it will try to collect
         // before
         cheeseReturnThresh = Math.min(cheeseReturnThreshA + distanceToKing() / cheeseReturnThreshB, 120);
+
+        // If found symmetry and has enough rats, start aggressiveness
         if (symmetry != -1 && currentRatCost > aggressiveThresh && SymmetryManager.hasFoundSymmetryGlobally()
-                && originalState == RatState.SEARCHING) {
+                && (originalState == RatState.SEARCHING || originalState == RatState.TO_ASSIGNED_MINE)) {
             if (myId % 2 == 1) {
                 originalState = RatState.AGGRESSIVE;
                 if (ratStatus == RatState.SEARCHING || ratStatus == RatState.CAMPING)
                     ratStatus = RatState.AGGRESSIVE;
+            } else {
+                originalState = RatState.TO_ASSIGNED_MINE;
             }
         }
 
         // revert if too less rats
         if (originalState == RatState.AGGRESSIVE && currentRatCost <= aggressiveThresh) {
-            originalState = RatState.SEARCHING;
-            if (ratStatus == RatState.AGGRESSIVE) {
-                ratStatus = RatState.SEARCHING;
+            if (numMines < 5) {
+                originalState = RatState.SEARCHING;
+            } else {
+                if (myId % 2 == 1)
+                    originalState = RatState.SEARCHING;
+                else
+                    originalState = RatState.TO_ASSIGNED_MINE;
             }
+            if (ratStatus == RatState.AGGRESSIVE) {
+                ratStatus = originalState;
+            }
+        }
+
+        if (originalState == RatState.SEARCHING && numMines >= 3) {
+            if (myId % 2 == 1)
+                originalState = RatState.SEARCHING;
+            else
+                originalState = RatState.TO_ASSIGNED_MINE;
+        }
+
+        if (ratStatus == RatState.AGGRESSIVE || ratStatus == RatState.SEARCHING
+                || ratStatus == RatState.TO_ASSIGNED_MINE) {
+            if (ratStatus != originalState)
+                ratStatus = originalState;
         }
 
         kingRatLocation = updateKingRatLocation();
@@ -152,18 +190,20 @@ public class BabyRat extends RobotPlayer {
             case RatState.ATTACKING -> Attacking();
             case RatState.BAITING -> Baiting();
             case RatState.AGGRESSIVE -> Aggressive();
-            case RatState.SCOUTING -> {
-            }
+            case RatState.TO_ASSIGNED_MINE -> toAssignedMine();
             case RatState.PROMOTING -> Promoting();
         }
 
         if (symmetry == -1)
             SymmetryManager.checkSym();
 
-        if (hasFoundEnemyKingGlobally()) {
-            MapLocation enemyKingLoca = getEnemyKingLocation();
-            rc.setIndicatorString("Enemy king location globally is " + enemyKingLoca.x + ", " + enemyKingLoca.y);
-        }
+        rc.setIndicatorString("Current rat state " + ratStatus);
+        rc.setIndicatorString("Num mines is " + numMines);
+        // if (hasFoundEnemyKingGlobally()) {
+        // MapLocation enemyKingLoca = getEnemyKingLocation();
+        // rc.setIndicatorString("Enemy king location globally is " + enemyKingLoca.x +
+        // ", " + enemyKingLoca.y);
+        // }
     }
 
     private static int distanceToKing() throws GameActionException {
@@ -217,7 +257,7 @@ public class BabyRat extends RobotPlayer {
                 DecodedMessage message = readSqueak(msg.getBytes());
                 if (message.type != MessageType.ENEMY_KING_RAT_LOCATION)
                     continue;
-                return decodeEnemyLocation(message.messageContent);
+                return decodeLocation(message.messageContent);
             }
         }
         return null;
@@ -394,7 +434,7 @@ public class BabyRat extends RobotPlayer {
             DecodedMessage message = readSqueak(msg.getBytes());
             if (msg.getSenderID() == myId || message.type != MessageType.ENEMY_BABY_RAT_LOCATION)
                 continue;
-            MapLocation loc = decodeEnemyLocation(message.messageContent);
+            MapLocation loc = decodeLocation(message.messageContent);
             System.out.println("Enemy is at " + loc.x + ", " + loc.y);
             int dist = curLocation.distanceSquaredTo(loc);
             if (dist < minDist) {
@@ -521,7 +561,7 @@ public class BabyRat extends RobotPlayer {
         // boolean hasStrafed = false;
 
         if (closestEnemyLocation != null) {
-            sendSqueak(MessageType.ENEMY_BABY_RAT_LOCATION, squeakLocation(closestEnemyLocation));
+            sendSqueak(MessageType.ENEMY_BABY_RAT_LOCATION, encodeLocation(closestEnemyLocation));
             // rc.setIndicatorString("Current closest enemy is " + closestEnemyLocation.x +
             // ", " + closestEnemyLocation.y);
             Direction enemyDirection = enemyInfo.getDirection();
@@ -593,7 +633,8 @@ public class BabyRat extends RobotPlayer {
                     for (Direction dir : directions) {
                         MapLocation newLocation = curLocation.add(dir);
                         if (rc.canPlaceRatTrap(newLocation)
-                                && newLocation.distanceSquaredTo(closestEnemyLocation) <= 2 && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
+                                && newLocation.distanceSquaredTo(closestEnemyLocation) <= 2 && numTrapsNearEnemy == 0
+                                && enemyHealth >= minHealthToPlaceTrap) {
                             rc.placeRatTrap(newLocation);
                             lastRoundSinceRatTrap = curRound;
                             break;
@@ -626,7 +667,8 @@ public class BabyRat extends RobotPlayer {
 
                     curLocation = rc.getLocation();
 
-                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
+                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
+                            && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
                         MapLocation closestTrapLocation = null;
                         int minDist = 1000000;
                         for (Direction dir : directions) {
@@ -643,13 +685,10 @@ public class BabyRat extends RobotPlayer {
                             rc.placeRatTrap(closestTrapLocation);
                         }
                     }
-
-                    if (rc.canAttack(closestEnemyLocation)) {
-                        rc.attack(closestEnemyLocation);
-                    }
                 } else {
                     rc.setIndicatorString("Case 5.2");
-                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
+                    if (rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
+                            && numTrapsNearEnemy == 0 && enemyHealth >= minHealthToPlaceTrap) {
                         MapLocation closestTrapLocation = null;
                         int minDist = 1000000;
                         for (Direction dir : directions) {
@@ -732,8 +771,10 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void squeakMineLocationToKing() throws GameActionException {
-        if (cheeseMineLocations.isEmpty()) return;
-        if (rc.getLocation().distanceSquaredTo(kingRatLocation) > SQUEAK_RADIUS_SQR) return;
+        if (cheeseMineLocations.isEmpty())
+            return;
+        if (rc.getLocation().distanceSquaredTo(kingRatLocation) > SQUEAK_RADIUS_SQR)
+            return;
 
         // Deleting element in the middle of the list... Playing god today are we ?
         // Prioritize communicating closest mines first
@@ -745,9 +786,9 @@ public class BabyRat extends RobotPlayer {
                 minDist = distanceToKing;
                 id = i;
             }
-        }   
+        }
 
-        sendSqueak(MessageType.CHEESE_MINE, squeakLocation(cheeseMineLocations.get(id)));
+        sendSqueak(MessageType.CHEESE_MINE, encodeLocation(cheeseMineLocations.get(id)));
         cheeseMineLocations.remove(id);
     }
 
@@ -846,13 +887,13 @@ public class BabyRat extends RobotPlayer {
                 System.out.println("Enemy king location is " + enemyKingLocation.x + ", " + enemyKingLocation.y);
                 if (!hasFoundEnemyKingGlobally()) {
                     ratStatus = RatState.RETURNING;
-                    enemyLocMessage = squeakLocation(enemyKingLocation);
+                    enemyLocMessage = encodeLocation(enemyKingLocation);
                     isReturningEnemyLocation = true;
                 } else {
                     MapLocation oldEnemyLocation = getEnemyKingLocation();
                     if (enemyKingLocation.distanceSquaredTo(oldEnemyLocation) > 8) {
                         ratStatus = RatState.RETURNING;
-                        enemyLocMessage = squeakLocation(enemyKingLocation);
+                        enemyLocMessage = encodeLocation(enemyKingLocation);
                         isReturningEnemyLocation = true;
                     } else {
                         ratStatus = RatState.ATTACKING;
@@ -941,15 +982,15 @@ public class BabyRat extends RobotPlayer {
         if (isReturningSymmetry && SymmetryManager.hasFoundSymmetryGlobally()) {
             transferedSymmetry = true;
         }
-        
+
         if (isReturningEnemyLocation && hasFoundEnemyKingGlobally()) {
             transferredEnemyLocation = true;
         }
         squeakMineLocationToKing(); // Prefer squeaking symmetry types over cheese mines
-        
+
         rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
         BugNavigator.moveTo(kingRatLocation, true);
-        
+
         // Transit RETURNING -> ?
         boolean transitionedToBait = false;
         nearbyTiles = rc.senseNearbyMapInfos();
@@ -976,7 +1017,7 @@ public class BabyRat extends RobotPlayer {
                 && (!isReturningSymmetry && !isReturningEnemyLocation && (transferedCheese || rc.getRawCheese() == 0))
                 || (isReturningSymmetry && transferedSymmetry) || (isReturningEnemyLocation && transferredEnemyLocation)
                 || kingRatLocation == null) {
-            ratStatus = RatState.SEARCHING;
+            ratStatus = originalState;
             isReturningSymmetry = false;
         }
         // Only -> SEARCHING for SEARCHING has transitions to all other states with the
@@ -1184,12 +1225,7 @@ public class BabyRat extends RobotPlayer {
             ratStatus = RatState.RETURNING;
         // Can no longer camp, return to searching
         else if (cantFindCamp || cantFindCheese)
-            ratStatus = RatState.SEARCHING;
-    }
-
-    private static int squeakLocation(MapLocation loc) throws GameActionException {
-        int MAX_SIDE_LENGTH = 60;
-        return loc.x * MAX_SIDE_LENGTH + loc.y;
+            ratStatus = originalState;
     }
 
     private static void Attacking() throws GameActionException {
@@ -1209,7 +1245,7 @@ public class BabyRat extends RobotPlayer {
             return;
         }
 
-        int squeakMessage = squeakLocation(enemyKingLocation);
+        int squeakMessage = encodeLocation(enemyKingLocation);
 
         // Find nearest trap position
         if (allCheeseAmount >= ratTrapThreshold && (curRound - lastRoundSinceRatTrap) >= minRoundsBetweenTraps) {
@@ -1220,7 +1256,7 @@ public class BabyRat extends RobotPlayer {
                 lastRoundSinceRatTrap = curRound;
                 sendSqueak(MessageType.ENEMY_KING_RAT_LOCATION, squeakMessage);
                 System.out.println("Squeaked position " + squeakMessage);
-                MapLocation enemyLocation = decodeEnemyLocation(squeakMessage);
+                MapLocation enemyLocation = decodeLocation(squeakMessage);
                 System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
             }
         }
@@ -1239,7 +1275,7 @@ public class BabyRat extends RobotPlayer {
             rc.attack(enemyKingLocation, 2);
             sendSqueak(MessageType.ENEMY_KING_RAT_LOCATION, squeakMessage);
             System.out.println("Squeaked position " + squeakMessage);
-            MapLocation enemyLocation = decodeEnemyLocation(squeakMessage);
+            MapLocation enemyLocation = decodeLocation(squeakMessage);
             System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
         }
     }
@@ -1446,7 +1482,111 @@ public class BabyRat extends RobotPlayer {
         if (rc.canBecomeRatKing()) {
             rc.becomeRatKing();
         }
+    }
 
+    private static void toAssignedMine() throws GameActionException {
+        rc.setIndicatorDot(curLocation, 255, 255, 0);
+        tryAttackingEnemies();
+
+        if (assignedMine == null) {
+            assignedMine = getNewMine(hasBeenStolen);
+        }
+
+        rc.setIndicatorString("Current assigned mine is " + assignedMine.x + ", " + assignedMine.y);
+
+        // If there is no cheese at target anymore, reset targetCheeseLocation
+        if (targetCheeseLocation != null) {
+            if (rc.canSenseLocation(targetCheeseLocation)) {
+                MapInfo tileInfo = rc.senseMapInfo(targetCheeseLocation);
+                if (tileInfo.getCheeseAmount() == 0) {
+                    targetCheeseLocation = null;
+                }
+            }
+        }
+
+        // Pick up cheese at targetCheeseLocation and reset to null
+        if (targetCheeseLocation != null && rc.canPickUpCheese(targetCheeseLocation)) {
+            rc.pickUpCheese(targetCheeseLocation);
+            targetCheeseLocation = null;
+        }
+
+        // Look for cheese mines to camp at
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+            if (tile.getCheeseAmount() > 0) {
+                if (rc.canPickUpCheese(tileLocation)) {
+                    rc.pickUpCheese(tileLocation);
+                } else if (targetCheeseLocation == null) {
+                    targetCheeseLocation = tileLocation;
+                }
+            }
+        }
+
+        MapLocation closestEnemyLocation = fetchNearbyEnemy();
+
+        if (closestEnemyLocation != null) {
+            BugNavigator.moveTo(closestEnemyLocation, true);
+        } else if (targetCheeseLocation == null) {
+            BugNavigator.moveTo(assignedMine);
+        } else {
+            BugNavigator.moveTo(targetCheeseLocation, true);
+        }
+
+        if (rc.canSenseLocation(assignedMine)) {
+            campingPosition = findCampPosition(assignedMine);
+            if (campingPosition == null) {
+                assignedMine = null;
+                hasBeenStolen = true;
+            } else {
+                gettingCheese = false;
+                isReturningToCamp = true;
+                cheeseCampLocation = assignedMine;
+                targetCheeseLocation = null;
+                scoutingTurns = 0;
+                isScoutingNearby = false;
+            }
+        }
+
+        curLocation = rc.getLocation();
+
+        // Transit SEARCHING -> ?
+        boolean hasFoundSymmetryGlobally = SymmetryManager.hasFoundSymmetryGlobally();
+
+        nearbyTiles = rc.senseNearbyMapInfos();
+        catLocation = isCatNearby();
+        // TOO Too much cheese, ABSOLUTE RETURN
+        if (rc.getRawCheese() >= hypercheese)
+            ratStatus = RatState.RETURNING;
+        // Bait cat away from king
+        else if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
+            MapLocation baitLocation = getBaitLocation();
+            if (baitLocation != null) {
+                ratStatus = RatState.BAITING;
+                baitCatLocation = baitLocation;
+                if (curLocation.distanceSquaredTo(catLocation) > 8) {
+                    delayTurns = 2;
+                } else {
+                    delayTurns = 1;
+                }
+            }
+        }
+        // Carrying too much cheese, return to king
+        else if (rawCheeseAmount >= cheeseReturnThresh || (symmetry != -1 && !hasFoundSymmetryGlobally)) {
+            if (symmetry != -1 && !hasFoundSymmetryGlobally)
+                isReturningSymmetry = true;
+            ratStatus = RatState.RETURNING;
+        } else if (campingPosition != null)
+            ratStatus = RatState.CAMPING; // Camp at mine
+    }
+
+    private static MapLocation getNewMine(boolean willRNG) throws GameActionException {
+        if (!willRNG) {
+            return getMineLocation((myId / 2) % numMines);
+        } else {
+            rng = new Random(curLocation.x * 36 + curLocation.y * 63 + curRound * 67);
+            int value = rng.nextInt(numMines);
+            return getMineLocation(value);
+        }
     }
 
     /// Find all cheese mines within vision and update our remembered list

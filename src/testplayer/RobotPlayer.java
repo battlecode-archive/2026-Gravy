@@ -79,6 +79,7 @@ public class RobotPlayer {
 
     public static boolean coopStatus;
     public static int dirtAmount, globalCheeseAmount, rawCheeseAmount, allCheeseAmount, curRound, myHealth;
+    public static int numMines;
     public static int currentRatCost;
     public static MapLocation curLocation;
     public static MapLocation kingRatLocation;
@@ -165,6 +166,7 @@ public class RobotPlayer {
         curRound = rc.getRoundNum();
         currentRatCost = rc.getCurrentRatCost();
         myHealth = rc.getHealth();
+        numMines = getNumGlobalMines();
     }
 
     // Global array (640 bits) usage:
@@ -196,7 +198,7 @@ public class RobotPlayer {
         return readGlobalArray(66, 66) == 1;
     }
 
-    public static MapLocation decodeEnemyLocation(int message) {
+    public static MapLocation decodeLocation(int message) {
         int MAX_SIDE_LENGTH = 60;
         int x = message / MAX_SIDE_LENGTH;
         int y = message % MAX_SIDE_LENGTH;
@@ -209,6 +211,10 @@ public class RobotPlayer {
         int kingX = kingValue / 60;
         int kingY = kingValue % 60;
         return new MapLocation(kingX, kingY);
+    }
+
+    public static MapLocation getMineLocation(int index) throws GameActionException {
+        return decodeLocation(readGlobalArray(85 + 12*index, 85 + 12*(index+1) - 1));
     }
 
     public static boolean similarMapLocation(MapLocation A, MapLocation B) throws GameActionException {
@@ -334,12 +340,22 @@ public class RobotPlayer {
         return deciphered;
     }
 
+    public static int encodeLocation(MapLocation loc) throws GameActionException {
+        int MAX_SIDE_LENGTH = 60;
+        return loc.x * MAX_SIDE_LENGTH + loc.y;
+    }
+
+    public static int getNumGlobalMines() throws GameActionException {
+        return readGlobalArray(79, 84);
+    }
+
     /// Add this location to list if 
-    public static void recordCheeseMine(MapLocation tileLocation) {
+    public static boolean recordCheeseMine(MapLocation tileLocation) {
         if (cheeseMineSet.contains(tileLocation))
-            return;
+            return false;
         cheeseMineSet.add(tileLocation);
         cheeseMineLocations.add(tileLocation);
+        return true;
     }
 
     public static void run(RobotController rc) throws GameActionException {

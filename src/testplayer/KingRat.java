@@ -22,6 +22,7 @@ public class KingRat extends RobotPlayer {
     // If we meet this, wait this many turns long before going to CAMPING again
     public static int catCooldown = 30;
     public static int enemyRatCooldown = 5;
+    public static int maxGlobalMines = 45;
     
     static int buildRatThreshold = 1100; // Amount of cheese that building a rat is acceptable
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
@@ -193,27 +194,33 @@ public class KingRat extends RobotPlayer {
         }
     }
 
+    private static void writeNewMine(MapLocation mineLocation) throws GameActionException {
+        if (numMines >= maxGlobalMines) return;
+        System.out.println("Writing new mine location " + mineLocation.x + ", " + mineLocation.y);
+        writeGlobalArray(85 + 12 * numMines, 85 + 12 * (numMines + 1) - 1, encodeLocation(mineLocation));
+        writeGlobalArray(79, 84, numMines + 1);
+    }
+
     private static void updateEnemyKingLocation(int value) throws GameActionException {
         System.out.println(value);
-        MapLocation enemyKingLocation = decodeEnemyLocation(value);
-        int writeValue = enemyKingLocation.x * 60 + enemyKingLocation.y;
-        writeGlobalArray(67, 78, writeValue);
+        MapLocation enemyKingLocation = decodeLocation(value);
+        writeGlobalArray(67, 78, encodeLocation(enemyKingLocation));
         if (!hasFoundEnemyKingGlobally())
             writeGlobalArray(66, 66, 1);
     }
 
     private static void updateCheeseMinesList(int value) throws GameActionException {
-        MapLocation mineLocation = decodeEnemyLocation(value);
-        recordCheeseMine(mineLocation);
+        MapLocation mineLocation = decodeLocation(value);
+        boolean isNewMine = recordCheeseMine(mineLocation);
+        if (isNewMine) {
+            writeNewMine(mineLocation);
+        }
     }
 
     public static void writeKingLocation() throws GameActionException {
         MapLocation kingLoc = rc.getLocation();
-        int x = kingLoc.x;
-        int y = kingLoc.y;
-        int val = x * 60 + y;
         int idx = readGlobalArray(0, 2);
-        writeGlobalArray(3 + idx * 12, 14 + idx * 12, val);
+        writeGlobalArray(3 + idx * 12, 14 + idx * 12, encodeLocation(kingLoc));
         writeGlobalArray(0, 2, (idx + 1) % 5);
 
         kingRatLocation = kingLoc;
