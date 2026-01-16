@@ -35,7 +35,6 @@ public class BabyRat extends RobotPlayer {
     public static enum RatState {
         SEARCHING,
         RETURNING,
-        CAMPING,
         ATTACKING,
         BAITING,
         AGGRESSIVE,
@@ -115,6 +114,8 @@ public class BabyRat extends RobotPlayer {
 
     public static void run() throws GameActionException {
         // === GLOBAL BEHAVIOR ===
+        tryToPickUpCheese();
+        allCheeseAmount = rc.getRawCheese() + rc.getGlobalCheese(); // RACE CONDITIONS YALL THESE THINGS COST 1 BYTECODE
         // update symmetry
         if (symmetry == -1) {
             SymmetryManager.fetchSymmetry();
@@ -130,7 +131,7 @@ public class BabyRat extends RobotPlayer {
                 && (originalState == RatState.SEARCHING || originalState == RatState.TO_ASSIGNED_MINE)) {
             if (myId % 2 == 1) {
                 originalState = RatState.AGGRESSIVE;
-                if (ratStatus == RatState.SEARCHING || ratStatus == RatState.CAMPING)
+                if (ratStatus == RatState.SEARCHING)
                     ratStatus = RatState.AGGRESSIVE;
             } else {
                 originalState = RatState.TO_ASSIGNED_MINE;
@@ -185,10 +186,6 @@ public class BabyRat extends RobotPlayer {
         switch (ratStatus) {
             case RatState.SEARCHING -> Searching();
             case RatState.RETURNING -> Returning();
-            case RatState.CAMPING -> {
-                rc.setIndicatorDot(rc.getLocation(), 255, 0, 0);
-                Camping();
-            }
             case RatState.ATTACKING -> Attacking();
             case RatState.BAITING -> Baiting();
             case RatState.AGGRESSIVE -> Aggressive();
@@ -885,8 +882,7 @@ public class BabyRat extends RobotPlayer {
             if (symmetry != -1 && !hasFoundSymmetryGlobally)
                 isReturningSymmetry = true;
             ratStatus = RatState.RETURNING;
-        } else if (campingPosition != null)
-            ratStatus = RatState.CAMPING; // Camp at mine
+        } 
         // Found enemy king, start attacking
         else if (enemyKingLocation != null) {
             System.out.println("Enemy king is at " + enemyKingLocation.x + ", " + enemyKingLocation.y);
@@ -923,15 +919,6 @@ public class BabyRat extends RobotPlayer {
         }
 
         nearbyTiles = rc.senseNearbyMapInfos();
-        // Try collecting cheese along the way
-        for (MapInfo tile : nearbyTiles) {
-            if (tile.getCheeseAmount() > 0) {
-                if (rc.canPickUpCheese(tile.getMapLocation())) {
-                    rc.pickUpCheese(tile.getMapLocation());
-                    break;
-                }
-            }
-        }
 
         Direction toKingRat = curLocation.directionTo(kingRatLocation);
         if (curLocation.distanceSquaredTo(kingRatLocation) <= 8 && rc.getDirection() != toKingRat && rc.canTurn()) {
@@ -1032,210 +1019,6 @@ public class BabyRat extends RobotPlayer {
         }
         // Only -> SEARCHING for SEARCHING has transitions to all other states with the
         // proper conditions
-    }
-
-    private static void Camping() throws GameActionException {
-        // Try attacking first
-        tryAttackingEnemies();
-        MapLocation closestEnemyLocation = fetchNearbyEnemy();
-
-        if (closestEnemyLocation != null) {
-            BugNavigator.moveTo(closestEnemyLocation, true);
-        }
-
-        nearbyTiles = rc.senseNearbyMapInfos();
-
-        boolean cantFindCheese = false;
-        boolean cantFindCamp = false;
-
-        // Not best practice but:
-        // - Who the fuck can untangle a million fucking early returns without a million
-        // ifs as well
-        // - I want guaranteed action at the end. You don't give me a goto I have to
-        // invent my own.
-        outer: do {
-            // After getting a piece of cheese, scout nearby tiles for more cheese
-            if (isScoutingNearby == true) {
-                boolean foundCheese = false;
-                for (MapInfo tile : nearbyTiles) {
-                    if (tile.getCheeseAmount() > 0) {
-                        foundCheese = true;
-                        targetCheeseLocation = tile.getMapLocation();
-                        break;
-                    }
-                }
-                // If cheese is found, stop scouting and go pick it up
-                if (foundCheese == true) {
-                    isScoutingNearby = false;
-                    scoutingTurns = 0;
-                    gettingCheese = true;
-                } else { // Continue scouting
-                    scoutingTurns++;
-                    // if after a full rotation no cheese is found, stop scouting and try to return
-                    // to the original camp
-                    if (scoutingTurns >= 5) {
-                        isScoutingNearby = false;
-                        scoutingTurns = 0;
-                        gettingCheese = false;
-                        targetCheeseLocation = null;
-                        curLocation = rc.getLocation();
-                        Direction toCamp = curLocation.directionTo(cheeseCampLocation);
-                        if (rc.canTurn() && toCamp != Direction.CENTER)
-                            rc.turn(curLocation.directionTo(cheeseCampLocation));
-                        cantFindCheese = true;
-                    } else {
-                        // rotate left
-                        if (rc.canTurn())
-                            rc.turn(rc.getDirection().rotateLeft().rotateLeft());
-                    }
-                    break outer;
-                }
-            }
-
-            if (gettingCheese == false) {
-
-                // If we are not already at the cheese camp location, move there
-                if (rc.getLocation().distanceSquaredTo(cheeseCampLocation) > 1) {
-
-                    // Turn to the direction of the cheese camp
-                    Direction toCamp = rc.getLocation().directionTo(cheeseCampLocation);
-                    if (rc.canTurn() && toCamp != Direction.CENTER)
-                        rc.turn(toCamp);
-
-                    // Find new cheese camp location if we don't have one yet
-                    if (campingPosition == null
-                            || (rc.canSenseLocation(campingPosition) && rc.canSenseRobotAtLocation(campingPosition))) {
-                        campingPosition = findCampPosition(cheeseCampLocation);
-                        if (campingPosition == null) {
-                            cantFindCamp = true;
-                            break outer;
-                        }
-                    }
-
-                    BugNavigator.moveTo(campingPosition, true);
-                    nearbyTiles = rc.senseNearbyMapInfos();
-
-                    // Try to pick up any cheese on the way
-                    for (MapInfo tile : nearbyTiles) {
-                        if (tile.getCheeseAmount() > 0) {
-                            if (rc.canPickUpCheese(tile.getMapLocation())) {
-                                rc.pickUpCheese(tile.getMapLocation());
-                            }
-                        }
-                    }
-
-                    break outer;
-                } else {
-                    if (isReturningToCamp == true && rc.getLocation().distanceSquaredTo(campingPosition) > 0) {
-                        BugNavigator.moveTo(campingPosition, true);
-                        nearbyTiles = rc.senseNearbyMapInfos();
-                        break outer;
-                    }
-                    // We have reached the cheese camp location
-                    isReturningToCamp = false;
-
-                    // Check if we are turning the wrong way
-                    MapLocation ratLocation = rc.getLocation();
-                    if (rc.canTurn()) {
-                        if (ratLocation.y == cheeseCampLocation.y + 1) { // We are above the mine
-                            if (rc.getDirection() != Direction.NORTHEAST) {
-                                rc.turn(Direction.NORTHEAST);
-                            }
-                        } else if (ratLocation.y == cheeseCampLocation.y - 1) { // We are below the mine
-                            if (rc.getDirection() != Direction.SOUTHWEST) {
-                                rc.turn(Direction.SOUTHWEST);
-                            }
-                        } else if (ratLocation.x == cheeseCampLocation.x + 1) { // We are to the right of the mine
-                            if (rc.getDirection() != Direction.SOUTHEAST) {
-                                rc.turn(Direction.SOUTHEAST);
-                            }
-                        } else if (ratLocation.x == cheeseCampLocation.x - 1) { // We are to the left of the mine
-                            if (rc.getDirection() != Direction.NORTHWEST) {
-                                rc.turn(Direction.NORTHWEST);
-                            }
-                        }
-                    }
-
-                    // Spam traps because we are colonists
-                    // if (trappableCamp(cheeseCampLocation)
-                    // && allCheeseAmount >= ratTrapThreshold) {
-                    // MapLocation nearestTrap = nearestRatTrapTo(cheeseCampLocation);
-                    // if (nearestTrap != null)
-                    // rc.placeRatTrap(nearestTrap);
-                    // }
-                }
-
-                // Find cheese to pick up
-                for (MapInfo tile : rc.senseNearbyMapInfos()) {
-                    if (tile.getCheeseAmount() > 0) {
-                        if (rc.canPickUpCheese(tile.getMapLocation())) {
-                            rc.pickUpCheese(tile.getMapLocation());
-                        } else {
-                            targetCheeseLocation = tile.getMapLocation();
-                            gettingCheese = true;
-                            campingPosition = null;
-                            break;
-                        }
-                    }
-                }
-
-                // Rotate around cheese mine if no cheese found
-                if (gettingCheese == false) {
-                    Direction dir = rc.getLocation().directionTo(cheeseCampLocation).rotateLeft();
-                    if (rc.canTurn() && rc.canMove(dir) && dir != Direction.CENTER) {
-                        rc.turn(dir);
-                        rc.moveForward();
-                    }
-                }
-            }
-
-            // Pick up targeted cheese
-            if (gettingCheese == true && targetCheeseLocation != null) {
-                Direction toTargetCheese = rc.getLocation().directionTo(targetCheeseLocation);
-                if (toTargetCheese != Direction.CENTER && rc.canTurn())
-                    rc.turn(toTargetCheese);
-                if (rc.canSenseLocation(targetCheeseLocation)
-                        && rc.senseMapInfo(targetCheeseLocation).getCheeseAmount() == 0) {
-                    gettingCheese = false;
-                    targetCheeseLocation = null;
-                    break outer;
-                }
-                BugNavigator.moveTo(targetCheeseLocation, true);
-                nearbyTiles = rc.senseNearbyMapInfos();
-                if (rc.canPickUpCheese(targetCheeseLocation)) {
-                    rc.pickUpCheese(targetCheeseLocation);
-                    isScoutingNearby = true;
-                    gettingCheese = false;
-                }
-            }
-        } while (false);
-
-        // Transit CAMPING -> ?
-        nearbyTiles = rc.senseNearbyMapInfos();
-        catLocation = isCatNearby();
-
-        // TOO Too much cheese, ABSOLUTE RETURN
-        if (rc.getRawCheese() >= hypercheese)
-            ratStatus = RatState.RETURNING;
-        // We have some better things to do than camping
-        else if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
-            MapLocation baitLocation = getBaitLocation();
-            if (baitLocation != null) {
-                ratStatus = RatState.BAITING; // Cat baiting over camping
-                baitCatLocation = baitLocation;
-                if (curLocation.distanceSquaredTo(catLocation) > 8) {
-                    delayTurns = 2;
-                } else {
-                    delayTurns = 1;
-                }
-            }
-        }
-        // Carrying too much cheese, return to king
-        else if (rc.getRawCheese() >= cheeseReturnThresh)
-            ratStatus = RatState.RETURNING;
-        // Can no longer camp, return to searching
-        else if (cantFindCamp || cantFindCheese)
-            ratStatus = originalState;
     }
 
     private static void Attacking() throws GameActionException {
@@ -1585,8 +1368,7 @@ public class BabyRat extends RobotPlayer {
             if (symmetry != -1 && !hasFoundSymmetryGlobally)
                 isReturningSymmetry = true;
             ratStatus = RatState.RETURNING;
-        } else if (campingPosition != null)
-            ratStatus = RatState.CAMPING; // Camp at mine
+        }
     }
 
     private static MapLocation getNewMine(boolean willRNG) throws GameActionException {
@@ -1607,6 +1389,15 @@ public class BabyRat extends RobotPlayer {
             if (!tile.hasCheeseMine())
                 continue;
             recordCheeseMine(tileLocation);
+        }
+    }
+
+    private static void tryToPickUpCheese() throws GameActionException {
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+            if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(tileLocation) && rc.getRawCheese() <= hypercheese) {
+                rc.pickUpCheese(tileLocation);
+            }
         }
     }
 }
