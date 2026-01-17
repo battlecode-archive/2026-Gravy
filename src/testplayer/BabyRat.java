@@ -844,7 +844,7 @@ public class BabyRat extends RobotPlayer {
 
     private static void Searching() throws GameActionException {
         if (searchingLocation == null){
-            Movement.flag = false;
+            Explore.flag = false;
         }
         MapLocation closestEnemyLocation = getClosestEnemy();
         tryAttackingEnemies(closestEnemyLocation);
