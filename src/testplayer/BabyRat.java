@@ -829,8 +829,8 @@ public class BabyRat extends RobotPlayer {
         for (int i = 0; i < cheeseMineLocations.size(); i++) {
             MapLocation mineLocation = cheeseMineLocations.get(i);
             System.out.println("Trying position " + mineLocation.x + ", " + mineLocation.y);
-            // boolean hasAppearedInGlobalArray = findLocationinGlobal(mineLocation);
-            // if (hasAppearedInGlobalArray) continue;
+            boolean hasAppearedInGlobalArray = findLocationinGlobal(mineLocation);
+            if (hasAppearedInGlobalArray) continue;
             int distanceToKing = mineLocation.distanceSquaredTo(kingRatLocation);
             if (minDist > distanceToKing) {
                 minDist = distanceToKing;
@@ -1002,6 +1002,7 @@ public class BabyRat extends RobotPlayer {
             targetCheeseLocation = null;
         }
 
+        nearbyTiles = rc.senseNearbyMapInfos();
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             if (tile.getCheeseAmount() > 0 && rc.getRawCheese() <= maxCheeseAmount) {
@@ -1016,7 +1017,7 @@ public class BabyRat extends RobotPlayer {
         nearbyTiles = rc.senseNearbyMapInfos();
 
         Direction toKingRat = curLocation.directionTo(kingRatLocation);
-        if (curLocation.distanceSquaredTo(kingRatLocation) <= 20 && rc.getDirection() != toKingRat && rc.canTurn()) {
+        if (curLocation.distanceSquaredTo(kingRatLocation) <= 8 && rc.getDirection() != toKingRat && rc.canTurn()) {
             rc.turn(toKingRat);
         }
         boolean transferedCheese = false, transferedSymmetry = false, transferredEnemyLocation = false;
