@@ -54,6 +54,7 @@ public class BabyRat extends RobotPlayer {
     // SEARCHING values
     private static boolean isReturningEnemyLocation = false;
     private static int enemyLocMessage = -1;
+    public static MapLocation searchingLocation = null;
 
     // RETURNING values
     private static boolean isReturningSymmetry = false;
@@ -358,7 +359,6 @@ public class BabyRat extends RobotPlayer {
             if (!tile.isPassable()) {
                 if (rc.canTurn()) {
                     rc.turn(dir);
-                    Movement.fixDir = dir;
                     return true;
                 } else
                     return false;
@@ -370,7 +370,6 @@ public class BabyRat extends RobotPlayer {
                 } else {
                     if (rc.canTurn()) {
                         rc.turn(dir);
-                        Movement.fixDir = dir;
                         return true;
                     } else
                         return false;
@@ -391,7 +390,6 @@ public class BabyRat extends RobotPlayer {
             if (!tile.isPassable()) {
                 if (rc.canTurn()) {
                     rc.turn(dir);
-                    Movement.fixDir = dir;
                     return true;
                 } else
                     return false;
@@ -403,7 +401,6 @@ public class BabyRat extends RobotPlayer {
                 } else {
                     if (rc.canTurn()) {
                         rc.turn(dir);
-                        Movement.fixDir = dir;
                         return true;
                     } else
                         return false;
@@ -846,6 +843,9 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Searching() throws GameActionException {
+        if (searchingLocation == null){
+            Movement.flag = false;
+        }
         MapLocation closestEnemyLocation = getClosestEnemy();
         tryAttackingEnemies(closestEnemyLocation);
 
@@ -911,12 +911,14 @@ public class BabyRat extends RobotPlayer {
         if (rc.getRawCheese() >= hypercheese) {
             ratStatus = RatState.RETURNING;
             targetCheeseLocation = null;
+            searchingLocation = null;
             // Bait cat away from king
         } else if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
             MapLocation baitLocation = getBaitLocation();
             if (baitLocation != null) {
                 ratStatus = RatState.BAITING;
                 baitCatLocation = baitLocation;
+                searchingLocation = null;
                 if (curLocation.distanceSquaredTo(catLocation) > 8) {
                     delayTurns = 2;
                 } else {
@@ -929,6 +931,7 @@ public class BabyRat extends RobotPlayer {
             isReturningSymmetry = true;
             ratStatus = RatState.RETURNING;
             targetCheeseLocation = null;
+            searchingLocation = null;
         }
         // Found enemy king, start attacking
         else if (enemyKingLocation != null) {
@@ -937,6 +940,7 @@ public class BabyRat extends RobotPlayer {
             if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                 ratStatus = RatState.ATTACKING;
                 targetCheeseLocation = null;
+                searchingLocation = null;
             } else {
                 System.out.println("Enemy king location is " + enemyKingLocation.x + ", " + enemyKingLocation.y);
                 if (!hasFoundEnemyKingGlobally()) {
@@ -944,6 +948,7 @@ public class BabyRat extends RobotPlayer {
                     targetCheeseLocation = null;
                     enemyLocMessage = encodeLocation(enemyKingLocation);
                     isReturningEnemyLocation = true;
+                    searchingLocation = null;
                 } else {
                     MapLocation oldEnemyLocation = getEnemyKingLocation();
                     if (enemyKingLocation.distanceSquaredTo(oldEnemyLocation) > 8) {
@@ -951,9 +956,11 @@ public class BabyRat extends RobotPlayer {
                         targetCheeseLocation = null;
                         enemyLocMessage = encodeLocation(enemyKingLocation);
                         isReturningEnemyLocation = true;
+                        searchingLocation = null;
                     } else {
                         ratStatus = RatState.ATTACKING;
                         targetCheeseLocation = null;
+                        searchingLocation = null;
                     }
                 }
             }

@@ -154,7 +154,52 @@ public class BugNavigator extends RobotPlayer {
 
     private static Direction dirTo(MapLocation target) {
         MapLocation loc = rc.getLocation();
-        return Direction.fromDelta(sign(target.x - loc.x), sign(target.y - loc.y));
+                int dx = target.x - loc.x, dy = target.y - loc.y;
+        int[] w = new int[8];
+        // unroll loops
+        // w[dir] = cos^2 * sign(cos)
+        w[0] = dx * 0 + dy * 1;
+        w[1] = dx * 1 + dy * 1;
+        w[2] = dx * 1 + dy * 0;
+        w[3] = dx * 1 + dy * -1;
+        w[4] = dx * 0 + dy * -1;
+        w[5] = dx * -1 + dy * -1;
+        w[6] = dx * -1 + dy *0;
+        w[7] = dx * -1 + dy * 1;
+        
+        w[0] *= w[0] * sign(w[0]);
+        w[1] *= w[1] * sign(w[1]);
+        w[2] *= w[2] * sign(w[2]);
+        w[3] *= w[3] * sign(w[3]);
+        w[4] *= w[4] * sign(w[4]);
+        w[5] *= w[5] * sign(w[5]);
+        w[6] *= w[6] * sign(w[6]);
+        w[7] *= w[7] * sign(w[7]);
+        
+        w[1] /= 2;
+        w[3] /= 2;
+        w[5] /= 2;
+        w[7] /= 2;
+
+        int res = 0;
+        res = Math.max(res, w[0]);
+        res = Math.max(res, w[1]);
+        res = Math.max(res, w[2]);
+        res = Math.max(res, w[3]);
+        res = Math.max(res, w[4]);
+        res = Math.max(res, w[5]);
+        res = Math.max(res, w[6]);
+        res = Math.max(res, w[7]);
+
+        if (res == w[0]) return Direction.NORTH;
+        if (res == w[1]) return Direction.NORTHEAST;
+        if (res == w[2]) return Direction.EAST;
+        if (res == w[3]) return Direction.SOUTHEAST;
+        if (res == w[4]) return Direction.SOUTH;
+        if (res == w[5]) return Direction.SOUTHWEST;
+        if (res == w[6]) return Direction.WEST;
+        if (res == w[7]) return Direction.NORTHWEST;
+        return Direction.CENTER;
     }
 
     private static int distance(MapLocation a, MapLocation b) {
