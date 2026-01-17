@@ -13,6 +13,22 @@ import battlecode.common.Message;
 import battlecode.common.RobotController;
 import battlecode.common.Team;
 
+class PromoteStats {
+    public static int maxKings = 2;
+    public static int minRatCount = 20;
+    public static int minCheese = 1000; 
+    public static int minMinesKnown = 3;
+    public static int minDistance = 81;
+    public static int minRound = 100;
+
+    // 1/x of all rats rush to destination location
+    public static int proportionRat = 1;
+    public static int helpRadius = 64;
+    public static int pickCheeseRadius = 36;
+    public static int breakDirtRadius = 2;
+    public static int mineVicinity = 4;
+}
+
 public class RobotPlayer {
     // === GLOBALS ===
     static int turnCount;
@@ -70,6 +86,9 @@ public class RobotPlayer {
 
     public static List<MapLocation> cheeseMineLocations = new ArrayList<>();
     public static FastSet cheeseMineSet = new FastSet();
+
+    // Promoting condition
+    public static PromoteStats promoteStats;
 
     public static int smallMapThreshold = 1200;
     public static int mediumMapThreshold = 2000;
@@ -170,6 +189,11 @@ public class RobotPlayer {
 
     // Global array (640 bits) usage:
     // bit 0-62: Rat king position tracking
+    // bit 63-65: Symmetry communication
+    // bit 66-84: enemy king location
+    // bit 65-624: store mine positions
+    // bit 625: promoted yet ?
+    // bit 626-639: next promotion location
 
     // Returns int that starts from bit start to bit end (0-indexed)
     public static int readGlobalArray(int start, int end) throws GameActionException {

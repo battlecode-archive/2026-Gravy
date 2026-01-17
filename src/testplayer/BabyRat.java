@@ -39,7 +39,7 @@ public class BabyRat extends RobotPlayer {
         AGGRESSIVE,
         TO_ASSIGNED_MINE,
         PROMOTING,
-
+        PREPARED_PROMOTING, // This promoting is prepared and deliberate unlike a desperation to get points
     }
 
     private static MapLocation targetCheeseLocation = null;
@@ -197,6 +197,7 @@ public class BabyRat extends RobotPlayer {
             case RatState.AGGRESSIVE -> Aggressive();
             case RatState.TO_ASSIGNED_MINE -> toAssignedMine();
             case RatState.PROMOTING -> Promoting();
+            case RatState.PREPARED_PROMOTING -> PreparedPromoting();
         }
 
         if (symmetry == -1)
@@ -958,6 +959,16 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
+        else {
+            MapLocation mineLocation = decodeLocation(readGlobalArray(626, 639));
+            boolean transition = readGlobalArray(625, 625) == 0
+            && readGlobalArray(626, 639) > 0
+            && rc.getLocation().distanceSquaredTo(mineLocation) <= promoteStats.helpRadius
+            && rc.getID() % PromoteStats.proportionRat == 0;
+            if (transition) {
+                ratStatus = RatState.PREPARED_PROMOTING;
+            }
+        }
     }
 
     private static void Returning() throws GameActionException {
@@ -1512,6 +1523,36 @@ public class BabyRat extends RobotPlayer {
             ratStatus = RatState.RETURNING;
             targetCheeseLocation = null;
         }
+    }
+
+    private static void PreparedPromoting() throws GameActionException {
+        rc.setIndicatorDot(rc.getLocation(), 255, 0, 255);
+        // If we have already promoted, transit -> SEARCHING
+        if (readGlobalArray(625, 625) == 1) {
+            ratStatus = RatState.SEARCHING;
+            return;
+        }
+        MapLocation mineLocation = decodeLocation(readGlobalArray(626, 639));
+
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+            if (tile.isDirt() 
+            && tileLocation.distanceSquaredTo(curLocation) <= PromoteStats.breakDirtRadius
+            && rc.canRemoveDirt(tileLocation)) rc.removeDirt(tileLocation);
+        }
+        if (rc.getLocation().distanceSquaredTo(mineLocation) <= PromoteStats.pickCheeseRadius) tryToPickUpCheese();
+
+        BugNavigator.moveTo(mineLocation, true);
+        if (rc.canBecomeRatKing()) {
+            promoteNewKing();
+        }
+    }
+
+    private static void promoteNewKing() throws GameActionException {
+        if (!rc.canBecomeRatKing()) return;
+        rc.becomeRatKing();
+        KingRat.writeGlobalArray(625, 625, 1);
+        KingRat.writeGlobalArray(626, 639, 0);
     }
 
     private static MapLocation getNewMine(boolean willRNG) throws GameActionException {

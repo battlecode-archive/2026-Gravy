@@ -43,7 +43,8 @@ public class KingRat extends RobotPlayer {
         RUN_FROM_RAT, // Save ourself from enemy rat
         RUN_FROM_CAT, // Save ourself from a cat
         NORMAL,
-        CAMPING
+        CAMPING,
+        PREPARING_PROMOTION
     }
 
     private static int waitTimer = 50;
@@ -484,10 +485,7 @@ public class KingRat extends RobotPlayer {
             if (distToKing > cm_distToKingUpperbound) continue;
 
             // Test how good mine location is
-            int sumDist = 0;
-            for (MapLocation otherMineLocation : cheeseMineLocations) {
-                sumDist += otherMineLocation.distanceSquaredTo(mineLocation);
-            }
+            int sumDist = evaluateMine(mineLocation);
 
             if (sumDist < minDist) {
                 minDist = sumDist;
@@ -557,6 +555,45 @@ public class KingRat extends RobotPlayer {
         return bestDirection;
     }
 
+    private static int evaluateMine(MapLocation mineLocation) throws GameActionException {
+        int sumDist = 0;
+        for (MapLocation otherMineLocation : cheeseMineLocations) {
+            sumDist += otherMineLocation.distanceSquaredTo(mineLocation);
+        }
+        return sumDist;
+    }
+
+    private static boolean tryPrepareAnotherPromotion() throws GameActionException {
+        if (turnCount < PromoteStats.minRound) return false;
+        if (cheeseMineLocations.size() < promoteStats.minMinesKnown) return false;
+        if (rc.getGlobalCheese() < promoteStats.minCheese) return false;
+        if (readGlobalArray(625, 625) == 1) return false;
+
+        int ratCountEstimate = ((rc.getCurrentRatCost() - 10) / 10) * 4;
+        if (ratCountEstimate < promoteStats.minRatCount) return false;
+
+        MapLocation otherCamp = findOtherCamp();
+        if (otherCamp == null) return false;
+
+        writeGlobalArray(626, 639, encodeLocation(otherCamp));
+        return true;
+    }
+
+    /// Currently configured to work with only 2 kings
+    private static MapLocation findOtherCamp() throws GameActionException {
+        int minValue = 1_000_000_000;
+        MapLocation bestMine = null;
+        for (MapLocation mineLocation : cheeseMineLocations) {
+            if (mineLocation.distanceSquaredTo(rc.getLocation()) <= promoteStats.minDistance) continue;
+            int campValue = evaluateMine(mineLocation);
+            if (campValue < minValue) {
+                minValue = campValue;
+                bestMine = mineLocation;
+            }
+        }
+        return bestMine;
+    }
+
     private static void Camping() throws GameActionException {
         // if (!cheeseMineLocations.isEmpty()) rc.setIndicatorString(cheeseMineLocations.get(0).x + ", " + cheeseMineLocations.get(0).y);
         boolean foundEnemyRat = foundNearbyEnemyRat();
@@ -566,6 +603,10 @@ public class KingRat extends RobotPlayer {
         tryToPickUpCheese();
 
         MapLocation campLocation = findValidCampMine();
+        // If we're stable on this camp, find another candidate to promote king at
+        if (true || rc.getLocation().distanceSquaredTo(campLocation) == 0) {
+            tryPrepareAnotherPromotion();
+        }
         Direction dir = chooseMovementDirection(campLocation);
 
         if (rc.canMove(dir)) {
