@@ -928,7 +928,7 @@ public class BabyRat extends RobotPlayer {
         if (targetEnemyLocation != null) {
             BugNavigator.moveTo(targetEnemyLocation, true);
         } else if (targetCheeseLocation == null) {
-            Movement.doRandomMove(breakDirt);
+            Explore.doRandomMove(breakDirt);
         } else {
             BugNavigator.moveTo(targetCheeseLocation, true);
         }

@@ -99,7 +99,7 @@ public class Explore extends RobotPlayer {
             reset();
             flag = true;
         }
-        if (rc.getLocation().equals(BabyRat.searchingLocation)){
+        if (rc.getLocation().distanceSquaredTo(BabyRat.searchingLocation) <= 8){
             reset();
         }
         BugNavigator.moveTo(BabyRat.searchingLocation, breakDirt);
