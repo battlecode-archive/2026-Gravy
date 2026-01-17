@@ -12,7 +12,7 @@ import battlecode.common.Team;
 import battlecode.common.UnitType;
 
 public class KingRat extends RobotPlayer {
-
+    private static int lastUpdatedMine = 0;
     public static int catTrapsInBeginning = 10;
     public static int lateGameStartTurn = 1800;
     public static int lateGameReserve = 600; // Late game, reserve this much cheese to allow king rats to live
@@ -22,7 +22,7 @@ public class KingRat extends RobotPlayer {
     // If we meet this, wait this many turns long before going to CAMPING again
     public static int catCooldown = 30;
     public static int enemyRatCooldown = 5;
-    public static int maxGlobalMines = 45;
+    public static int maxGlobalMines = 35;
     
     static int buildRatThreshold = 1100; // Amount of cheese that building a rat is acceptable
     static int portionOnAttack = 1000; // Will spend (Global cheese) / portionOnAttack cheese for an attack
@@ -212,14 +212,14 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void updateNewSymmetricMines() throws GameActionException {
-        for (int i = 0; i < numMines; i++) {
-            MapLocation mineLocation = getMineLocation(i);
-            MapLocation symMineLocation = SymmetryManager.getSymmetric(mineLocation);
-            // System.out.println("Symmetric mine location is at " + symMineLocation.x + ", " + symMineLocation.y);
-            boolean isNewMine = recordCheeseMine(symMineLocation);
-            if (isNewMine) {
-                writeNewMine(symMineLocation);
-            }
+        int i = lastUpdatedMine++;
+        if (i >= numMines) return;
+        MapLocation mineLocation = getMineLocation(i);
+        MapLocation symMineLocation = SymmetryManager.getSymmetric(mineLocation);
+        // System.out.println("Symmetric mine location is at " + symMineLocation.x + ", " + symMineLocation.y);
+        boolean isNewMine = recordCheeseMine(symMineLocation);
+        if (isNewMine) {
+            writeNewMine(symMineLocation);
         }
     }
 
@@ -239,32 +239,20 @@ public class KingRat extends RobotPlayer {
     }
 
     public static void writeKingLocation() throws GameActionException {
+        int lastUpdate = readGlobalArray(505, 516);
+        if (lastUpdate != turnCount) {
+            // We do a fresh restart
+            int lastKingCount = readGlobalArray(0, 2);
+            if (lastKingCount == 1) writeGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit, 0); // If one king
+            writeGlobalArray(0, 2, 0);
+        }
         MapLocation kingLoc = rc.getLocation();
         int idx = readGlobalArray(0, 2);
         writeGlobalArray(3 + idx * 12, 14 + idx * 12, encodeLocation(kingLoc));
-        writeGlobalArray(0, 2, (idx + 1) % 5);
+        writeGlobalArray(0, 2, idx + 1);
+        writeGlobalArray(505, 516, turnCount);
 
         kingRatLocation = kingLoc;
-    }
-
-    // Writes into array from bit start to bit end (0-indexed)
-    public static void writeGlobalArray(int start, int end, int val) throws GameActionException {
-        int t = -1;
-        for (int i = end; i >= start; i--) {
-            if (t == -1) {
-                t = rc.readSharedArray(i / 10);
-            }
-            if (val % 2 == 0) {
-                t = (t & (1023 - (1 << (9 - i % 10)))); // Also trust that this works
-            } else {
-                t = (t | (1 << (9 - i % 10)));
-            }
-            if (i % 10 == 0 || i == start) {
-                rc.writeSharedArray(i / 10, t);
-                t = -1;
-            }
-            val /= 2;
-        }
     }
 
     public static void blockCatWithDirt(MapLocation catLocation) throws GameActionException {
@@ -308,9 +296,9 @@ public class KingRat extends RobotPlayer {
         // update symmetry
         if (symmetry == -1) {
             SymmetryManager.fetchSymmetry();
-            if (symmetry != -1) {
-                updateNewSymmetricMines();
-            }
+        }
+        if (symmetry != -1) {
+            updateNewSymmetricMines();
         }
 
         updateThresholds();
@@ -340,7 +328,7 @@ public class KingRat extends RobotPlayer {
             if (value > 0) 
                 updateSymmetryBroken(value);
         }
-        rc.setIndicatorString("Symmetry is " + symmetry + " Num mines is " + numMines);
+        rc.setIndicatorString("Symmetry is " + symmetry + " Num mines is " + cheeseMineLocations.size());
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation)

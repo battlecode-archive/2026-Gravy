@@ -117,6 +117,7 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation promoteLocation = null;
 
     public static void run() throws GameActionException {
+        rc.setIndicatorString("I'm still a baby!");
         // === GLOBAL BEHAVIOR ===
         tryToPickUpCheese();
         allCheeseAmount = rc.getRawCheese() + rc.getGlobalCheese(); // RACE CONDITIONS YALL THESE THINGS COST 1 BYTECODE
@@ -784,11 +785,22 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation updateKingRatLocation() throws GameActionException {
+        int minDist = 1_000_000_000;
+        MapLocation nearestKing = null;
         // Read king rat location from shared array
-        int kingValue = readGlobalArray(3, 14);
-        int kingX = kingValue / 60;
-        int kingY = kingValue % 60;
-        return new MapLocation(kingX, kingY);
+        for (int st = 3; st <= 3+12; st += 12) {
+            int kingValue = readGlobalArray(st, st + 12 - 1);
+            if (kingValue == 0) continue; // This fatass cannot fit into (0, 0)
+            MapLocation kingPos = decodeLocation(kingValue);
+
+            int dist = kingPos.distanceSquaredTo(rc.getLocation());
+            if (dist <= minDist) {
+                minDist = dist;
+                nearestKing = kingPos;
+            }
+        }
+
+        return nearestKing;
     }
 
     private static MapLocation getBaitLocation() throws GameActionException {
@@ -1551,8 +1563,12 @@ public class BabyRat extends RobotPlayer {
     private static void promoteNewKing() throws GameActionException {
         if (!rc.canBecomeRatKing()) return;
         rc.becomeRatKing();
-        KingRat.writeGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit, 1);
-        KingRat.writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, 0);
+        writeGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit, 1);
+        writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, 0);
+        int kingRats = readGlobalArray(0, 2);
+        writeGlobalArray(0, 2, kingRats + 1);
+
+        rc.setIndicatorString("" + readGlobalArray(0, 2));
     }
 
     private static MapLocation getNewMine(boolean willRNG) throws GameActionException {

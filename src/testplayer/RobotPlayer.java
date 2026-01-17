@@ -196,7 +196,8 @@ public class RobotPlayer {
     // bit 0-62: Rat king position tracking
     // bit 63-65: Symmetry communication
     // bit 66-84: enemy king location
-    // bit 65-624: store mine positions
+    // bit 65-504: store mine positions
+    // bit 505-516: store last update round
     // bit 625: promoted yet ?
     // bit 626-639: next promotion location
 
@@ -220,6 +221,26 @@ public class RobotPlayer {
         }
         res = (res << (end % 10 + 1)) + (rc.readSharedArray(end / 10) >> (9 - end % 10));
         return res;
+    }
+
+     // Writes into array from bit start to bit end (0-indexed)
+     public static void writeGlobalArray(int start, int end, int val) throws GameActionException {
+        int t = -1;
+        for (int i = end; i >= start; i--) {
+            if (t == -1) {
+                t = rc.readSharedArray(i / 10);
+            }
+            if (val % 2 == 0) {
+                t = (t & (1023 - (1 << (9 - i % 10)))); // Also trust that this works
+            } else {
+                t = (t | (1 << (9 - i % 10)));
+            }
+            if (i % 10 == 0 || i == start) {
+                rc.writeSharedArray(i / 10, t);
+                t = -1;
+            }
+            val /= 2;
+        }
     }
 
     public static boolean hasFoundEnemyKingGlobally() throws GameActionException {
