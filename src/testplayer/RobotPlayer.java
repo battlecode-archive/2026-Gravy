@@ -15,18 +15,17 @@ import battlecode.common.Team;
 
 class PromoteStats {
     public static int maxKings = 2;
-    public static int minRatCount = 20;
-    public static int minCheese = 1000; 
+    public static int minRatCount = 16;
+    public static int minCheese = 800; 
     public static int minMinesKnown = 3;
-    public static int minDistance = 81;
+    public static int minDistance = 100;
     public static int minRound = 100;
 
     // 1/x of all rats rush to destination location
     public static int proportionRat = 1;
-    public static int helpRadius = 64;
+    public static int helpRadius = 100;
     public static int pickCheeseRadius = 36;
     public static int breakDirtRadius = 2;
-    public static int mineVicinity = 4;
 
     // Some statics
     public static final int hasBuiltBit = 625;
