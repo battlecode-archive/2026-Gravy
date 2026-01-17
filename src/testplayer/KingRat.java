@@ -213,16 +213,18 @@ public class KingRat extends RobotPlayer {
     private static void updateNewSymmetricMines() throws GameActionException {
         for (int i = 0; i < numMines; i++) {
             MapLocation mineLocation = getMineLocation(i);
-            MapLocation symMineLocation = SymmetryManager.getSymmetricLocation(mineLocation, symmetry);
+            MapLocation symMineLocation = SymmetryManager.getSymmetric(mineLocation);
+            // System.out.println("Symmetric mine location is at " + symMineLocation.x + ", " + symMineLocation.y);
             boolean isNewMine = recordCheeseMine(symMineLocation);
             if (isNewMine) {
-                writeNewMine(mineLocation);
+                writeNewMine(symMineLocation);
             }
         }
     }
 
     private static void updateCheeseMinesList(int value) throws GameActionException {
         MapLocation mineLocation = decodeLocation(value);
+        // System.out.println("Heard squeak for location " + mineLocation.x + ", " + mineLocation.y);
         boolean isNewMine = recordCheeseMine(mineLocation);
         if (isNewMine) {
             writeNewMine(mineLocation);
@@ -337,7 +339,7 @@ public class KingRat extends RobotPlayer {
             if (value > 0) 
                 updateSymmetryBroken(value);
         }
-        rc.setIndicatorString("Symmetry is " + symmetry);
+        rc.setIndicatorString("Symmetry is " + symmetry + " Num mines is " + numMines);
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation)
