@@ -127,8 +127,6 @@ public class RobotPlayer {
             KingRat.ratCostCap = 30;
             KingRat.cm_distToCenterLowerbound = 35;
             KingRat.cm_distToKingUpperbound = 75;
-            BabyRat.cheeseReturnThreshA = 10;
-            BabyRat.cheeseReturnThreshB = 12;
             BabyRat.campTrapRadiusSqr = 35;
             BabyRat.aggressiveThresh = 30;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
@@ -136,8 +134,6 @@ public class RobotPlayer {
             KingRat.ratCostCap = 40;
             KingRat.cm_distToCenterLowerbound = 75;
             KingRat.cm_distToKingUpperbound = 125;
-            BabyRat.cheeseReturnThreshA = 10;
-            BabyRat.cheeseReturnThreshB = 7;
             BabyRat.campTrapRadiusSqr = 70;
             BabyRat.aggressiveThresh = 50;
         } else {
@@ -145,8 +141,6 @@ public class RobotPlayer {
             KingRat.ratCostCap = 40;
             KingRat.cm_distToCenterLowerbound = 145;
             KingRat.cm_distToKingUpperbound = 255;
-            BabyRat.cheeseReturnThreshA = 10;
-            BabyRat.cheeseReturnThreshB = 8;
             BabyRat.campTrapRadiusSqr = 115;
             BabyRat.aggressiveThresh = 60;
         }
@@ -167,6 +161,11 @@ public class RobotPlayer {
         currentRatCost = rc.getCurrentRatCost();
         myHealth = rc.getHealth();
         numMines = getNumGlobalMines();
+
+        if (curRound > 250) {
+            BabyRat.hypercheese = 40;
+            BabyRat.maxCheeseAmount = 200;
+        }
     }
 
     // Global array (640 bits) usage:
@@ -347,6 +346,20 @@ public class RobotPlayer {
 
     public static int getNumGlobalMines() throws GameActionException {
         return readGlobalArray(79, 84);
+    }
+
+    public static boolean findLocationinGlobal(MapLocation loc) throws GameActionException {
+        System.out.println("Checking position " + loc.x + ", " + loc.y);
+        for (int i = 0; i < numMines; i++) 
+        {
+            MapLocation mineLocation = getMineLocation(i);
+            System.out.println("In global " + mineLocation.x + ", " + mineLocation.y);
+            if (mineLocation.x == loc.x && mineLocation.y == loc.y) {
+                System.out.println("loc is in global array!?");
+                return true;
+            }
+        }
+        return false;
     }
 
     /// Add this location to list if 
