@@ -567,7 +567,7 @@ public class KingRat extends RobotPlayer {
         if (turnCount < PromoteStats.minRound) return false;
         if (cheeseMineLocations.size() < promoteStats.minMinesKnown) return false;
         if (rc.getGlobalCheese() < promoteStats.minCheese) return false;
-        if (readGlobalArray(625, 625) == 1) return false;
+        if (readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 1) return false;
 
         int ratCountEstimate = ((rc.getCurrentRatCost() - 10) / 10) * 4;
         if (ratCountEstimate < promoteStats.minRatCount) return false;
@@ -575,7 +575,7 @@ public class KingRat extends RobotPlayer {
         MapLocation otherCamp = findOtherCamp();
         if (otherCamp == null) return false;
 
-        writeGlobalArray(626, 639, encodeLocation(otherCamp));
+        writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, encodeLocation(otherCamp));
         return true;
     }
 

@@ -960,9 +960,9 @@ public class BabyRat extends RobotPlayer {
             }
         }
         else {
-            MapLocation mineLocation = decodeLocation(readGlobalArray(626, 639));
-            boolean transition = readGlobalArray(625, 625) == 0
-            && readGlobalArray(626, 639) > 0
+            MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
+            boolean transition = readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 0
+            && readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd) > 0
             && rc.getLocation().distanceSquaredTo(mineLocation) <= promoteStats.helpRadius
             && rc.getID() % PromoteStats.proportionRat == 0;
             if (transition) {
@@ -1528,11 +1528,11 @@ public class BabyRat extends RobotPlayer {
     private static void PreparedPromoting() throws GameActionException {
         rc.setIndicatorDot(rc.getLocation(), 255, 0, 255);
         // If we have already promoted, transit -> SEARCHING
-        if (readGlobalArray(625, 625) == 1) {
+        if (readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 1) {
             ratStatus = RatState.SEARCHING;
             return;
         }
-        MapLocation mineLocation = decodeLocation(readGlobalArray(626, 639));
+        MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
 
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
@@ -1551,8 +1551,8 @@ public class BabyRat extends RobotPlayer {
     private static void promoteNewKing() throws GameActionException {
         if (!rc.canBecomeRatKing()) return;
         rc.becomeRatKing();
-        KingRat.writeGlobalArray(625, 625, 1);
-        KingRat.writeGlobalArray(626, 639, 0);
+        KingRat.writeGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit, 1);
+        KingRat.writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, 0);
     }
 
     private static MapLocation getNewMine(boolean willRNG) throws GameActionException {

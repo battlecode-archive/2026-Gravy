@@ -27,6 +27,11 @@ class PromoteStats {
     public static int pickCheeseRadius = 36;
     public static int breakDirtRadius = 2;
     public static int mineVicinity = 4;
+
+    // Some statics
+    public static final int hasBuiltBit = 625;
+    public static final int buildLocationSt = 626;
+    public static final int buildLocationEnd = 639;
 }
 
 public class RobotPlayer {
