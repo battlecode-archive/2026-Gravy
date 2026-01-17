@@ -554,11 +554,8 @@ public class KingRat extends RobotPlayer {
     private static boolean tryPrepareAnotherPromotion() throws GameActionException {
         if (turnCount < PromoteStats.minRound) return false;
         if (cheeseMineLocations.size() < promoteStats.minMinesKnown) return false;
-        if (rc.getGlobalCheese() < promoteStats.minCheese) return false;
         if (readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 1) return false;
-
-        int ratCountEstimate = ((rc.getCurrentRatCost() - 10) / 10) * 4;
-        if (ratCountEstimate < promoteStats.minRatCount) return false;
+        if (!goodEconomyFor2Kings()) return false;
 
         MapLocation otherCamp = findOtherCamp();
         if (otherCamp == null) return false;

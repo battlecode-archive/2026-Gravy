@@ -421,6 +421,13 @@ public class RobotPlayer {
         return true;
     }
 
+    public static boolean goodEconomyFor2Kings() throws GameActionException {
+        if (rc.getGlobalCheese() < promoteStats.minCheese) return false;
+        int ratCountEstimate = ((rc.getCurrentRatCost() - 10) / 10) * 4;
+        if (ratCountEstimate < promoteStats.minRatCount) return false;
+        return true;
+    }
+
     public static void run(RobotController rc) throws GameActionException {
         init(rc);
 
