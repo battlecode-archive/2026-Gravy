@@ -166,6 +166,11 @@ public class RobotPlayer {
             BabyRat.hypercheese = 40;
             BabyRat.maxCheeseAmount = 200;
         }
+
+        if (curRound >= 1950) {
+            KingRat.buildRatThreshold = 200;
+            KingRat.ratCostCap = 10000;
+        }
     }
 
     // Global array (640 bits) usage:
