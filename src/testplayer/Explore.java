@@ -102,7 +102,7 @@ public class Explore extends RobotPlayer {
         if (rc.getLocation().distanceSquaredTo(BabyRat.searchingLocation) <= 8){
             reset();
         }
-        BugNavigator.moveTo(BabyRat.searchingLocation, breakDirt);
+        BugNavigator.moveTo(BabyRat.searchingLocation, breakDirt, true);
     }
 
     public static void doRandomMove() throws GameActionException {

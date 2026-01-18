@@ -13,6 +13,8 @@ public class BugNavigator extends RobotPlayer {
     private static boolean side;
     private static int rotateCount;
     private static int traceCount;
+    private static Direction lastMoveDir;
+    private static int straightCount;
 
     public static boolean canMove(Direction dir, boolean breakDirt) throws GameActionException {
         if (rc.canMove(dir)) return true;
@@ -21,10 +23,14 @@ public class BugNavigator extends RobotPlayer {
     }
 
     public static void moveTo(MapLocation target) throws GameActionException {
-        moveTo(target, false);
+        moveTo(target, false, false);
     }
 
     public static void moveTo(MapLocation target, boolean breakDirt) throws GameActionException {
+        moveTo(target, breakDirt, false);
+    }
+
+    public static void moveTo(MapLocation target, boolean breakDirt, boolean radar) throws GameActionException {
         MapLocation loc = rc.getLocation();
         if (loc.equals(target)){
             return;
@@ -44,12 +50,14 @@ public class BugNavigator extends RobotPlayer {
         if (!tracing) {
             Direction dir = dirTo(target);
             if (rc.onTheMap(rc.getLocation().add(dir)) && canMove(dir, breakDirt)) {
-                moveWithTurn(dir, breakDirt);
+                if (radar) moveWithRadar(dir, breakDirt);
+                else moveWithTurn(dir, breakDirt);
                 traceCount = 0;
                 return;
             }
             if (rc.canRemoveDirt(rc.getLocation().add(dir)) && breakDirt){
-                moveWithTurn(dir, breakDirt);
+                if (radar) moveWithRadar(dir, breakDirt);
+                else moveWithTurn(dir, breakDirt);
                 traceCount = 0;
                 return;
             }
@@ -90,9 +98,9 @@ public class BugNavigator extends RobotPlayer {
             return;
         }
 
-        // realistically, why would a rat trace for more than 200 turns
+        // If you trace too much, reset already
         traceCount++;
-        if (traceCount >= 200){
+        if (traceCount >= mapWidth + mapHeight){
             reset(target);
             return;
         }
@@ -142,6 +150,8 @@ public class BugNavigator extends RobotPlayer {
         tracing = false;
         rotateCount = 0;
         traceCount = 0;
+        lastMoveDir = null;
+        straightCount = 0;
     }
 
     private static int sign(int n) {
@@ -250,6 +260,35 @@ public class BugNavigator extends RobotPlayer {
             tracing = false;
         } else {
             tracing = true;
+        }
+    }
+
+    private static void moveWithRadar(Direction dir, boolean breakDirt) throws GameActionException {
+        if (dir == Direction.CENTER || dir == null) return;
+        if (!rc.onTheMap(rc.getLocation().add(dir))) return;
+
+        if (dir == lastMoveDir) {
+            straightCount++;
+        } else {
+            lastMoveDir = dir;
+            straightCount = 0;
+        }
+
+        if ((straightCount & 1) == 0) {
+            if (rc.canTurn()) rc.turn(dir);
+            move(dir, breakDirt);
+            return;
+        }
+
+        if ((straightCount & 3) == 1) {
+            move(dir, breakDirt);
+            if (rc.canTurn()) rc.turn(dir.rotateLeft());
+            return;
+        }
+
+        if ((straightCount & 3) == 3) {
+            move(dir, breakDirt);
+            if (rc.canTurn()) rc.turn(dir.rotateRight());
         }
     }
 }
