@@ -46,7 +46,7 @@ public class KingRat extends RobotPlayer {
         CAMPING
     }
 
-    private static int waitTimer = 50;
+    private static int waitTimer = 30;
     private static KingState state = KingState.NORMAL;
 
     public static Random rng = new Random(6767);
@@ -470,6 +470,17 @@ public class KingRat extends RobotPlayer {
         return false;
     }
 
+    private static int evaluateMine(MapLocation mineLocation) throws GameActionException {
+        if (cheeseMineLocations.size() >= 10) {
+            MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
+            return centerLocation.distanceSquaredTo(mineLocation);
+        }
+        int sumDist = 0;
+        for (MapLocation otherMineLocation : cheeseMineLocations) 
+            sumDist += otherMineLocation.distanceSquaredTo(mineLocation);
+        return sumDist;
+    }
+
     private static MapLocation findValidCampMine() throws GameActionException {
         if (cheeseMineLocations.isEmpty()) return null;
         MapLocation destination = null;
@@ -484,10 +495,7 @@ public class KingRat extends RobotPlayer {
             if (distToKing > cm_distToKingUpperbound) continue;
 
             // Test how good mine location is
-            int sumDist = 0;
-            for (MapLocation otherMineLocation : cheeseMineLocations) {
-                sumDist += otherMineLocation.distanceSquaredTo(mineLocation);
-            }
+            int sumDist = evaluateMine(mineLocation);
 
             if (sumDist < minDist) {
                 minDist = sumDist;
@@ -539,7 +547,22 @@ public class KingRat extends RobotPlayer {
     /// When camping, choose next direction to gain best profits
     private static Direction chooseMovementDirection(MapLocation mineLocation) throws GameActionException {
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
-        if (mineLocation == null) return Direction.CENTER; // Don't do anything 
+        if (mineLocation == null) {
+            // Move to the center
+            int best = rc.getLocation().distanceSquaredTo(centerLocation);
+            Direction bestDir = Direction.CENTER;
+            for (Direction dir : directions) {
+                if (!rc.canMove(dir)) continue;
+                MapLocation futureLocation = rc.getLocation().add(dir);
+                if (futureLocation.distanceSquaredTo(centerLocation) < cm_distToCenterLowerbound) continue;
+                int distToCenter = futureLocation.distanceSquaredTo(centerLocation);
+                if (distToCenter < best) {
+                    best = distToCenter;
+                    bestDir = dir;
+                }
+            }
+            return bestDir;
+        }
 
         int minDist = rc.getLocation().distanceSquaredTo(mineLocation);
         Direction bestDirection = Direction.CENTER;
