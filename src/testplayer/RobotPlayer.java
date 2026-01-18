@@ -266,7 +266,7 @@ public class RobotPlayer {
         return closestTrapPosition;
     }
 
-    public static boolean isWithinSight(MapLocation curLocation, MapLocation enemyLocation, Direction enemyDirection) {
+    public static boolean isWithinRatSight(MapLocation curLocation, MapLocation enemyLocation, Direction enemyDirection) {
         if (curLocation.distanceSquaredTo(enemyLocation) > 20)
             return false;
 
@@ -277,6 +277,21 @@ public class RobotPlayer {
         return dirToCur == enemyDirection
                 || dirToCur == enemyDirection.rotateLeft()
                 || dirToCur == enemyDirection.rotateRight();
+    }
+
+    public static boolean isWithinCatSight(MapLocation curLocation, MapLocation enemyLocation, Direction enemyDirection) {
+        if (curLocation.distanceSquaredTo(enemyLocation) > 20)
+            return false;
+
+        Direction dirToCur = enemyLocation.directionTo(curLocation);
+        if (dirToCur == null)
+            return false;
+
+        return dirToCur == enemyDirection
+                || dirToCur == enemyDirection.rotateLeft()
+                || dirToCur == enemyDirection.rotateRight()
+                || dirToCur == enemyDirection.rotateRight().rotateRight()
+                || dirToCur == enemyDirection.rotateLeft().rotateLeft();
     }
 
     @SuppressWarnings("unused")
