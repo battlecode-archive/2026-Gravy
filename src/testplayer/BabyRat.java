@@ -1507,7 +1507,7 @@ public class BabyRat extends RobotPlayer {
 
         curLocation = rc.getLocation();
 
-        // Transit SEARCHING -> ?
+        // Transit TO_ASSIGNED_MINE -> ?
         boolean hasFoundSymmetryGlobally = SymmetryManager.hasFoundSymmetryGlobally();
 
         nearbyTiles = rc.senseNearbyMapInfos();
@@ -1536,6 +1536,10 @@ public class BabyRat extends RobotPlayer {
             ratStatus = RatState.RETURNING;
             targetCheeseLocation = null;
         }
+        else {
+            // Check if this is dominated by a rat king
+            if (assignedMine != null && assignedMine.distanceSquaredTo(kingRatLocation) <= promoteStats.pickCheeseRadius) ratStatus = RatState.SEARCHING;
+        }
     }
 
     private static void PreparedPromoting() throws GameActionException {
@@ -1555,7 +1559,7 @@ public class BabyRat extends RobotPlayer {
         }
         if (rc.getLocation().distanceSquaredTo(mineLocation) <= PromoteStats.pickCheeseRadius) tryToPickUpCheese();
 
-        BugNavigator.moveTo(mineLocation, true);
+        if (rc.getLocation().distanceSquaredTo(mineLocation) > 2) BugNavigator.moveTo(mineLocation, true);
         if (rc.canBecomeRatKing()) {
             promoteNewKing();
         }
@@ -1576,8 +1580,13 @@ public class BabyRat extends RobotPlayer {
         List<MapLocation> validMines = new ArrayList<>();
         for (int i = 0; i < numMines; i++) {
             MapLocation mineLocation = getMineLocation(i);
+            boolean closeToKing = false;
+            for(int j=3; j <= 3+12; j++) {
+                if (readGlobalArray(j, j+12-1) == 0) continue;
+                if (decodeLocation(readGlobalArray(j, j+12-1)).distanceSquaredTo(mineLocation) <= promoteStats.pickCheeseRadius) closeToKing = true;
+            }
             System.out.println("Mine number " + i + " is " + mineLocation.x + ", " + mineLocation.y + " with distance " + mineLocation.distanceSquaredTo(kingRatLocation));
-            if (mineLocation.distanceSquaredTo(kingRatLocation) <= 8)
+            if (closeToKing)
                 continue;
             validMines.add(mineLocation);
         }

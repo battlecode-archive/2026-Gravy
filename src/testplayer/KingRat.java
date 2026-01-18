@@ -245,6 +245,7 @@ public class KingRat extends RobotPlayer {
             int lastKingCount = readGlobalArray(0, 2);
             if (lastKingCount == 1) writeGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit, 0); // If one king
             writeGlobalArray(0, 2, 0);
+            writeGlobalArray(3, 3+24-1, 0);
         }
         MapLocation kingLoc = rc.getLocation();
         int idx = readGlobalArray(0, 2);
@@ -465,12 +466,15 @@ public class KingRat extends RobotPlayer {
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
 
         int minDist = 1_000_000_000;
+        MapLocation otherKing = decodeLocation(readGlobalArray(3, 3+12-1));
         for (MapLocation mineLocation : cheeseMineLocations) {
             int distToKing = mineLocation.distanceSquaredTo(rc.getLocation());
             int distToCenter = mineLocation.distanceSquaredTo(centerLocation);
 
             if (distToCenter < cm_distToCenterLowerbound) continue;
             if (distToKing > cm_distToKingUpperbound) continue;
+            // This mine must be far enough from first king
+            if (readGlobalArray(0, 2) > 0 && otherKing.distanceSquaredTo(mineLocation) < promoteStats.minDistance) continue;
 
             // Test how good mine location is
             int sumDist = evaluateMine(mineLocation);
@@ -544,6 +548,10 @@ public class KingRat extends RobotPlayer {
     }
 
     private static int evaluateMine(MapLocation mineLocation) throws GameActionException {
+        if (cheeseMineLocations.size() >= 10) {
+            MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
+            return centerLocation.distanceSquaredTo(mineLocation);
+        }
         int sumDist = 0;
         for (MapLocation otherMineLocation : cheeseMineLocations) {
             sumDist += otherMineLocation.distanceSquaredTo(mineLocation);

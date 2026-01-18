@@ -24,7 +24,7 @@ class PromoteStats {
     // 1/x of all rats rush to destination location
     public static int proportionRat = 1;
     public static int helpRadius = 100;
-    public static int pickCheeseRadius = 36;
+    public static int pickCheeseRadius = 25;
     public static int breakDirtRadius = 2;
 
     // Some statics
