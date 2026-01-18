@@ -384,7 +384,7 @@ public class KingRat extends RobotPlayer {
                 MapLocation spawnLocation = null;
                 for (Direction dir : directions) {
                     MapLocation tileLocation = enemyRatLocation.add(dir);
-                    if (rc.canBuildRat(tileLocation) && !isWithinSight(tileLocation, enemyRatLocation,
+                    if (rc.canBuildRat(tileLocation) && !isWithinRatSight(tileLocation, enemyRatLocation,
                             rc.senseRobotAtLocation(enemyRatLocation).getDirection())) {
                         spawnLocation = tileLocation;
                         break;
