@@ -858,6 +858,18 @@ public class BabyRat extends RobotPlayer {
         cheeseMineLocations.remove(id);
     }
 
+    private static void tryHelpPromoting() throws GameActionException {
+        MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
+        boolean transition = readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 0
+        && readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd) > 0
+        && rc.getLocation().distanceSquaredTo(mineLocation) <= promoteStats.helpRadius
+        && rc.getID() % PromoteStats.proportionRat == 0
+        && goodEconomyFor2Kings();
+        if (transition) {
+            ratStatus = RatState.PREPARED_PROMOTING;
+        }
+    }
+
     private static void Searching() throws GameActionException {
         MapLocation closestEnemyLocation = getClosestEnemy();
         tryAttackingEnemies(closestEnemyLocation);
@@ -971,17 +983,7 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
-        else {
-            MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
-            boolean transition = readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 0
-            && readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd) > 0
-            && rc.getLocation().distanceSquaredTo(mineLocation) <= promoteStats.helpRadius
-            && rc.getID() % PromoteStats.proportionRat == 0
-            && goodEconomyFor2Kings();
-            if (transition) {
-                ratStatus = RatState.PREPARED_PROMOTING;
-            }
-        }
+        else tryHelpPromoting();
     }
 
     private static void Returning() throws GameActionException {
@@ -1152,6 +1154,7 @@ public class BabyRat extends RobotPlayer {
             targetCheeseLocation = null;
             isReturningSymmetry = false;
         }
+        else tryHelpPromoting();
         // Only -> SEARCHING for SEARCHING has transitions to all other states with the
         // proper conditions
     }
@@ -1278,7 +1281,7 @@ public class BabyRat extends RobotPlayer {
                 baitCatLocation = null;
                 ratStatus = originalState;
             }
-        }
+        } else tryHelpPromoting();
     }
 
     private static void Aggressive() throws GameActionException {
@@ -1362,7 +1365,7 @@ public class BabyRat extends RobotPlayer {
             }
         } else if (isEnemyKingNearby() != null) {
             ratStatus = RatState.ATTACKING;
-        }
+        } else tryHelpPromoting();
     }
 
     // Determine if this camp is good enough to place traps at
