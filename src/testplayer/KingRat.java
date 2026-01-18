@@ -14,8 +14,8 @@ import battlecode.common.UnitType;
 public class KingRat extends RobotPlayer {
 
     public static int catTrapsInBeginning = 10;
-    public static int lateGameStartTurn = 1950;
-    public static int lateGameReserve = 200; // Late game, reserve this much cheese to allow king rats to live
+    public static int lateGameStartTurn = 1900;
+    public static int lateGameReserve = 400; // Late game, reserve this much cheese to allow king rats to live
     // For cheese mines (cm_), thresholds to consider this a viable cheese mine to camp at. Init at RobotPlayer
     public static int cm_distToCenterLowerbound; // Less than this, don't consider
     public static int cm_distToKingUpperbound; // More than this, don't consider

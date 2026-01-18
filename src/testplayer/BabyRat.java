@@ -9,6 +9,7 @@ import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotInfo;
 import battlecode.common.TrapType;
+import battlecode.common.UnitType;
 
 public class BabyRat extends RobotPlayer {
 
@@ -84,6 +85,10 @@ public class BabyRat extends RobotPlayer {
     private static int turnsMovingToTarget = 0;
     private static MapLocation oldSymLocation = null;
 
+    // PROMOTING values
+    private static MapLocation promoteLocation = null;
+    private static boolean promoted = false;
+
     // TO_ASSIGNED_MINE values
     private static MapLocation assignedMine = null;
     private static boolean hasGoneToFirstMine = false;
@@ -112,9 +117,6 @@ public class BabyRat extends RobotPlayer {
         originalKingLocation = updateKingRatLocation();
         SymmetryManager.setBase(originalKingLocation);
     }
-
-    // PROMOTING values
-    private static MapLocation promoteLocation = null;
 
     public static void run() throws GameActionException {
         // === GLOBAL BEHAVIOR ===
@@ -188,8 +190,18 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
-        if (rc.getRoundNum() >= 1950) {
-            ratStatus = RatState.PROMOTING;
+        if (rc.getRoundNum() >= 1900) {
+            if(myId % 2 == 0){
+                if(promoted == false){
+                    ratStatus = RatState.PROMOTING;
+                }
+                else{
+                    ratStatus = RatState.AGGRESSIVE;
+                }
+            }
+            else{
+                ratStatus = RatState.AGGRESSIVE;
+            }
         }
         updateCheeseMinesList();
 
@@ -1412,6 +1424,7 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Promoting() throws GameActionException {
+        rc.setIndicatorDot(curLocation,255, 0, 255);
         if (promoteLocation == null) {
             int minDist = 100000000;
             MapLocation kingLocation = updateKingRatLocation();
@@ -1429,6 +1442,7 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
+
         if (curLocation.distanceSquaredTo(promoteLocation) > 49) {
             BugNavigator.moveTo(promoteLocation, true);
         } else {
@@ -1466,6 +1480,14 @@ public class BabyRat extends RobotPlayer {
 
         if (rc.canBecomeRatKing()) {
             rc.becomeRatKing();
+            promoted = true;
+        }
+
+        if(rc.canSenseLocation(promoteLocation)){
+            RobotInfo checkingRobot = rc.senseRobotAtLocation(promoteLocation);
+            if(checkingRobot.getType() == UnitType.RAT_KING){
+                promoted = true;
+            }
         }
     }
 
