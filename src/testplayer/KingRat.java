@@ -38,6 +38,7 @@ public class KingRat extends RobotPlayer {
     static int midRatNumber = 60;
     static int catTrapsPlaced = 0;
     static Direction curCatTrapDirection = Direction.NORTH;
+    static int sumContributions;
 
     private static enum KingState {
         RUN_FROM_RAT, // Save ourself from enemy rat
@@ -57,7 +58,7 @@ public class KingRat extends RobotPlayer {
     static int lowHealth = 150, mediumHealth = 300;
 
     private static int getSpawnPosition() throws GameActionException {
-        int pick = rng.nextInt(100);
+        int pick = rng.nextInt(sumContributions);
         // rc.setIndicatorString("Current pick: " + pick);
         if (pick < aboveSpawnRate) {
             return 0; // Above
@@ -88,53 +89,20 @@ public class KingRat extends RobotPlayer {
     private static void updateThresholds() throws GameActionException {
         rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount * 67);
 
-        // Divide the map into 9 sections and adjust spawn rates accordingly
-        if (curLocation.x < mapWidth / 3 && curLocation.y > 2 * mapHeight / 3) { // Top-left
-            aboveSpawnRate = 5;
-            leftSpawnRate = 5;
-            belowSpawnRate = 45;
-            rightSpawnRate = 45;
-        } else if (curLocation.x > 2 * mapWidth / 3 && curLocation.y > 2 * mapHeight / 3) { // Top-right
-            aboveSpawnRate = 5;
-            rightSpawnRate = 5;
-            belowSpawnRate = 45;
-            leftSpawnRate = 45;
-        } else if (curLocation.x < mapWidth / 3 && curLocation.y < mapHeight / 3) { // Bottom-left
-            belowSpawnRate = 5;
-            leftSpawnRate = 5;
-            aboveSpawnRate = 45;
-            rightSpawnRate = 45;
-        } else if (curLocation.x > 2 * mapWidth / 3 && curLocation.y < mapHeight / 3) { // Bottom-right
-            belowSpawnRate = 5;
-            rightSpawnRate = 5;
-            aboveSpawnRate = 45;
-            leftSpawnRate = 45;
-        } else if (curLocation.x < mapWidth / 3) { // Middle-left
-            leftSpawnRate = 4;
-            aboveSpawnRate = 32;
-            belowSpawnRate = 32;
-            rightSpawnRate = 32;
-        } else if (curLocation.x > 2 * mapWidth / 3) { // Middle-right
-            rightSpawnRate = 4;
-            aboveSpawnRate = 32;
-            belowSpawnRate = 32;
-            leftSpawnRate = 32;
-        } else if (curLocation.y > 2 * mapHeight / 3) { // Middle-top
-            aboveSpawnRate = 4;
-            leftSpawnRate = 32;
-            rightSpawnRate = 32;
-            belowSpawnRate = 32;
-        } else if (curLocation.y < mapHeight / 3) { // Middle-bottom
-            belowSpawnRate = 4;
-            leftSpawnRate = 32;
-            rightSpawnRate = 32;
-            aboveSpawnRate = 32;
-        } else { // Center
-            aboveSpawnRate = 25;
-            belowSpawnRate = 25;
-            leftSpawnRate = 25;
-            rightSpawnRate = 25;
-        }
+        int curX = curLocation.x;
+        int curY = curLocation.y;
+
+        aboveSpawnRate = (mapHeight - curY + 1) >= 5 ? (mapHeight - curY + 1) : 0;
+        belowSpawnRate = (curY >= 5 ? curY : 0);
+        leftSpawnRate = (curX >= 5 ? curX : 0);
+        rightSpawnRate = (mapWidth - curX + 1) >= 5 ? (mapWidth - curX + 1) : 0;
+
+        aboveSpawnRate *= aboveSpawnRate;
+        belowSpawnRate *= belowSpawnRate;
+        leftSpawnRate *= leftSpawnRate;
+        rightSpawnRate *= rightSpawnRate;
+
+        sumContributions = aboveSpawnRate + belowSpawnRate + leftSpawnRate + rightSpawnRate;
 
         if (curRound > earlyGameThresh && curRound < midGameThresh) {
             ratCostCap = 80;
