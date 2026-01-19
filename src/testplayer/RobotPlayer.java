@@ -85,7 +85,7 @@ public class RobotPlayer {
     public static MapLocation kingRatLocation;
 
     public static MapLocation[] targets = new MapLocation[9];
-    public static boolean[] visitedTargets = new boolean[9];
+    public static int[] visitedTargets = new int[9];
 
     public static int symmetry = -1; // -1 = unknown, 0 = diagonal, 1 = vertical, 2 = horizontal
     public static int midX1, midX2, midY1, midY2;
@@ -117,7 +117,7 @@ public class RobotPlayer {
         for (int x : new int[] {2, mapWidth / 2, mapWidth - 3}) {
             for (int y : new int[] {2, mapHeight / 2, mapHeight - 3}) {
                 targets[id] = new MapLocation(x, y);
-                visitedTargets[id] = false;
+                visitedTargets[id] = -1;
                 id++;
             }
         }
