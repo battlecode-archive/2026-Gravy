@@ -89,7 +89,7 @@ public class Explore extends RobotPlayer {
 
     public static void reset(){
         MapLocation curLocation = rc.getLocation();
-        rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount*67);
+        rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount*67 + myId * 69);
         updateSearchTarget();
     }
 

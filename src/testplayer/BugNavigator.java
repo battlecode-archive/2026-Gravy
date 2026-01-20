@@ -2,6 +2,7 @@ package testplayer;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 
 public class BugNavigator extends RobotPlayer {
@@ -18,7 +19,10 @@ public class BugNavigator extends RobotPlayer {
 
     public static boolean canMove(Direction dir, boolean breakDirt) throws GameActionException {
         if (rc.canMove(dir)) return true;
-        if (breakDirt && rc.canRemoveDirt(rc.getLocation().add(dir))) return true;
+        if (!breakDirt) return false;
+        if (!rc.canSenseLocation(rc.getLocation().add(dir))) return false;
+        MapInfo tile = rc.senseMapInfo(rc.getLocation().add(dir));
+        if (tile.isDirt()) return true;
         return false;
     }
 
@@ -50,12 +54,6 @@ public class BugNavigator extends RobotPlayer {
         if (!tracing) {
             Direction dir = dirTo(target);
             if (rc.onTheMap(rc.getLocation().add(dir)) && canMove(dir, breakDirt)) {
-                if (radar) moveWithRadar(dir, breakDirt);
-                else moveWithTurn(dir, breakDirt);
-                traceCount = 0;
-                return;
-            }
-            if (rc.canRemoveDirt(rc.getLocation().add(dir)) && breakDirt){
                 if (radar) moveWithRadar(dir, breakDirt);
                 else moveWithTurn(dir, breakDirt);
                 traceCount = 0;
