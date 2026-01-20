@@ -84,12 +84,12 @@ public class Explore extends RobotPlayer {
             BabyRat.searchingLocation = candidateLocation[8];
             return;
         }
-        BabyRat.searchingLocation = new MapLocation(midX1, midX2);
+        BabyRat.searchingLocation = new MapLocation(midX1, midY1);
     }
 
     public static void reset(){
         MapLocation curLocation = rc.getLocation();
-        rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount*67);
+        rng = new Random(curLocation.x * 36 + curLocation.y * 63 + turnCount*67 + myId * 69);
         updateSearchTarget();
     }
 
