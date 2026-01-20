@@ -85,7 +85,7 @@ public class RobotPlayer {
     public static MapLocation kingRatLocation;
 
     public static MapLocation[] targets = new MapLocation[9];
-    public static boolean[] visitedTargets = new boolean[9];
+    public static int[] visitedTargets = new int[9];
 
     public static int symmetry = -1; // -1 = unknown, 0 = diagonal, 1 = vertical, 2 = horizontal
     public static int midX1, midX2, midY1, midY2;
@@ -117,7 +117,7 @@ public class RobotPlayer {
         for (int x : new int[] { 2, mapWidth / 2, mapWidth - 3 }) {
             for (int y : new int[] { 2, mapHeight / 2, mapHeight - 3 }) {
                 targets[id] = new MapLocation(x, y);
-                visitedTargets[id] = false;
+                visitedTargets[id] = -1;
                 id++;
             }
         }
@@ -125,22 +125,25 @@ public class RobotPlayer {
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 30;
-            KingRat.cm_distToCenterLowerbound = 35;
+            KingRat.cm_distToCenterLowerbound = 20;
             KingRat.cm_distToKingUpperbound = 75;
+            KingRat.cm_distToCenterUpperbound = 450;
             BabyRat.campTrapRadiusSqr = 35;
             BabyRat.aggressiveThresh = 40;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
-            KingRat.cm_distToCenterLowerbound = 75;
+            KingRat.cm_distToCenterLowerbound = 60;
             KingRat.cm_distToKingUpperbound = 125;
+            KingRat.cm_distToCenterUpperbound = 800;
             BabyRat.campTrapRadiusSqr = 70;
             BabyRat.aggressiveThresh = 50;
         } else {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
-            KingRat.cm_distToCenterLowerbound = 145;
+            KingRat.cm_distToCenterLowerbound = 120;
             KingRat.cm_distToKingUpperbound = 255;
+            KingRat.cm_distToCenterUpperbound = 1250;
             BabyRat.campTrapRadiusSqr = 115;
             BabyRat.aggressiveThresh = 60;
         }

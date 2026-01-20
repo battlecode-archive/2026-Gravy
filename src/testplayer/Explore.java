@@ -110,7 +110,7 @@ public class Explore extends RobotPlayer {
     }
 
     public static int getNewTarget() throws GameActionException {
-        if (curRound <= 2 && !visitedTargets[4]) {
+        if (curRound <= 2 && visitedTargets[4] == -1) {
             return 4;
         }
         List<Integer> notVisitedLocations = new ArrayList<>();
@@ -118,10 +118,10 @@ public class Explore extends RobotPlayer {
 
         int maxDist = 0, maxIndex = 4;
         for (int i = 0; i < 9; i++) {
-            if (visitedTargets[i])
+            if (curRound - visitedTargets[i] <= 300)
                 continue;
             int dist = curLocation.distanceSquaredTo(targets[i]);
-            if (dist < maxDist) {
+            if (dist > maxDist) {
                 maxDist = dist;
                 maxIndex = i;
             }
@@ -134,7 +134,7 @@ public class Explore extends RobotPlayer {
             return notVisitedLocations.get(myId % notVisitedLocations.size());
         } else {
             for (int i = 0; i < 9; i++) {
-                visitedTargets[i] = false;
+                visitedTargets[i] = -1;
             }
             return maxIndex;
         }

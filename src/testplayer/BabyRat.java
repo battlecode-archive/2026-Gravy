@@ -1566,7 +1566,7 @@ public class BabyRat extends RobotPlayer {
         if (curLocation.distanceSquaredTo(targetLocation) <= 2 || turnsMovingToTarget >= 100
                 || (rc.canSenseLocation(targetLocation) && rc.senseMapInfo(targetLocation).isWall())) {
             if (targetIndex != -1)
-                visitedTargets[targetIndex] = true;
+                visitedTargets[targetIndex] = curRound;
             targetIndex = -1;
             targetLocation = null;
             hasGoneToSymLoc = true;
