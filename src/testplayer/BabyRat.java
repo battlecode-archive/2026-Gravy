@@ -1166,7 +1166,7 @@ public class BabyRat extends RobotPlayer {
         MapLocation closestEnemyLocation = getClosestEnemy();
         // avoid unnecessary combat
         if (closestEnemyLocation != null) {
-            if (curLocation.distanceSquaredTo(closestEnemyLocation) > 8) {
+            if (curLocation.distanceSquaredTo(closestEnemyLocation) > 8 && closestEnemyLocation.distanceSquaredTo(kingRatLocation) > curLocation.distanceSquaredTo(kingRatLocation)) {
                 // Don't attack
             } else {
                 tryAttackingEnemies(closestEnemyLocation);

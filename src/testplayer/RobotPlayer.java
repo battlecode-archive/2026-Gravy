@@ -130,6 +130,8 @@ public class RobotPlayer {
             KingRat.cm_distToCenterUpperbound = 450;
             BabyRat.campTrapRadiusSqr = 35;
             BabyRat.aggressiveThresh = 40;
+            BabyRat.ratTrapThreshold = 2000;
+            BabyRat.ratTrapThreshold2 = 1750;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
