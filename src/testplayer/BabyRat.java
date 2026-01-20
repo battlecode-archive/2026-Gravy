@@ -673,6 +673,7 @@ public class BabyRat extends RobotPlayer {
     // Try to attack and trap nearby enemy baby rats & cats
     private static void tryAttackingEnemies(MapLocation closestEnemyLocation) throws GameActionException {
         // boolean hasStrafed = false;
+        curLocation = rc.getLocation();
         int carryID = -1;
         RobotInfo carryInfo = rc.getCarrying();
         if (carryInfo != null)
@@ -1092,6 +1093,10 @@ public class BabyRat extends RobotPlayer {
                 rc.turn(toEnemy);
         }
 
+        // Try attacking again after movement
+        closestEnemyLocation = getClosestEnemy();
+        tryAttackingEnemies(closestEnemyLocation);
+
         curLocation = rc.getLocation();
 
         // Transit SEARCHING -> ?
@@ -1303,6 +1308,10 @@ public class BabyRat extends RobotPlayer {
                 rc.turn(toEnemy);
         }
 
+        // Try attacking again after movement
+        closestEnemyLocation = getClosestEnemy();
+        tryAttackingEnemies(closestEnemyLocation);
+
         // Transit RETURNING -> ?
         boolean transitionedToBait = false;
         nearbyTiles = rc.senseNearbyMapInfos();
@@ -1384,6 +1393,10 @@ public class BabyRat extends RobotPlayer {
             if (toEnemy != Direction.CENTER)
                 rc.turn(toEnemy);
         }
+
+        // Try attacking again after movement
+        closestEnemyLocation = getClosestEnemy();
+        tryAttackingEnemies(closestEnemyLocation);
 
         int distToBaitLocation = rc.getLocation().distanceSquaredTo(baitCatLocation);
         // Transit BAITING -> ?
@@ -1471,6 +1484,10 @@ public class BabyRat extends RobotPlayer {
             MapLocation enemyLocation = decodeLocation(squeakMessage);
             System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
         }
+
+        // Try attacking again after movement
+        closestEnemyLocation = getClosestEnemy();
+        tryAttackingEnemies(closestEnemyLocation);
     }
 
     private static void Aggressive() throws GameActionException {
@@ -1539,6 +1556,10 @@ public class BabyRat extends RobotPlayer {
             if (toEnemy != Direction.CENTER)
                 rc.turn(toEnemy);
         }
+
+        // Try attacking again after movement
+        closestEnemyLocation = getClosestEnemy();
+        tryAttackingEnemies(closestEnemyLocation);
 
         curLocation = rc.getLocation();
 
@@ -1710,6 +1731,10 @@ public class BabyRat extends RobotPlayer {
             if (toEnemy != Direction.CENTER)
                 rc.turn(toEnemy);
         }
+
+        // Try attacking again after movement
+        closestEnemyLocation = getClosestEnemy();
+        tryAttackingEnemies(closestEnemyLocation);
 
         if (rc.getLocation().distanceSquaredTo(assignedMine) <= 2) {
             assignedMine = null;
