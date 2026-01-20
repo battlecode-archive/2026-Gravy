@@ -545,27 +545,10 @@ public class KingRat extends RobotPlayer {
     /// When camping, choose next direction to gain best profits
     private static Direction chooseMovementDirection(MapLocation mineLocation) throws GameActionException {
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
-        if (mineLocation == null) {
-            // Move to the center
-            int best = rc.getLocation().distanceSquaredTo(centerLocation);
-            Direction bestDir = Direction.CENTER;
-            for (Direction dir : directions) {
-                if (!rc.canMove(dir))
-                    continue;
-                MapLocation futureLocation = rc.getLocation().add(dir);
-                if (futureLocation.distanceSquaredTo(centerLocation) < cm_distToCenterLowerbound)
-                    continue;
-                int distToCenter = futureLocation.distanceSquaredTo(centerLocation);
-                if (distToCenter < best) {
-                    best = distToCenter;
-                    bestDir = dir;
-                }
-            }
-            return bestDir;
-        }
 
-        int minDist = rc.getLocation().distanceSquaredTo(mineLocation);
+        double bestEval = 0f; // Ensure we always move
         Direction bestDirection = Direction.CENTER;
+
         for (Direction dir : directions) {
             if (!rc.canMove(dir))
                 continue;
@@ -573,13 +556,32 @@ public class KingRat extends RobotPlayer {
             if (futureLocation.distanceSquaredTo(centerLocation) < cm_distToCenterLowerbound)
                 continue;
 
-            int distToMine = mineLocation.distanceSquaredTo(futureLocation);
-            if (distToMine < minDist) {
-                minDist = distToMine;
+            // Prioritize positions close to the center with a weight
+            double centerWeight = .5f;
+            double eval = evaluatePosition(futureLocation) + centerWeight * interpolate(centerLocation.distanceSquaredTo(futureLocation));
+            if (eval > bestEval) {
+                bestEval = eval;
                 bestDirection = dir;
             }
         }
         return bestDirection;
+    }
+
+    private static double interpolate(double x) throws GameActionException {
+        double minValue = 1;
+        double maxValue = 20;
+        double rateOfDecrease = .05f;
+
+        // Graph this for better understanding
+        return minValue + (maxValue - minValue) / (1f + rateOfDecrease / (maxValue - minValue) * x);
+    }
+
+    private static double evaluatePosition(MapLocation position) throws GameActionException {
+        double evaluation = 0f;
+        for (MapLocation mineLocation : cheeseMineLocations) {
+            evaluation += interpolate(mineLocation.distanceSquaredTo(position));
+        }
+        return evaluation;
     }
 
     private static void Camping() throws GameActionException {
