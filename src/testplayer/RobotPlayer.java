@@ -125,22 +125,25 @@ public class RobotPlayer {
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 30;
-            KingRat.cm_distToCenterLowerbound = 35;
+            KingRat.cm_distToCenterLowerbound = 20;
             KingRat.cm_distToKingUpperbound = 75;
+            KingRat.cm_distToCenterUpperbound = 450;
             BabyRat.campTrapRadiusSqr = 35;
             BabyRat.aggressiveThresh = 30;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
-            KingRat.cm_distToCenterLowerbound = 75;
+            KingRat.cm_distToCenterLowerbound = 60;
             KingRat.cm_distToKingUpperbound = 125;
+            KingRat.cm_distToCenterUpperbound = 800;
             BabyRat.campTrapRadiusSqr = 70;
             BabyRat.aggressiveThresh = 50;
         } else {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
-            KingRat.cm_distToCenterLowerbound = 145;
+            KingRat.cm_distToCenterLowerbound = 120;
             KingRat.cm_distToKingUpperbound = 255;
+            KingRat.cm_distToCenterUpperbound = 1250;
             BabyRat.campTrapRadiusSqr = 115;
             BabyRat.aggressiveThresh = 60;
         }

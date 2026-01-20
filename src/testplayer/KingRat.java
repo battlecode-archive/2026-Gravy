@@ -19,6 +19,7 @@ public class KingRat extends RobotPlayer {
     // For cheese mines (cm_), thresholds to consider this a viable cheese mine to camp at. Init at RobotPlayer
     public static int cm_distToCenterLowerbound; // Less than this, don't consider
     public static int cm_distToKingUpperbound; // More than this, don't consider
+    public static int cm_distToCenterUpperbound;
     // If we meet this, wait this many turns long before going to CAMPING again
     public static int catCooldown = 30;
     public static int enemyRatCooldown = 5;
@@ -47,7 +48,7 @@ public class KingRat extends RobotPlayer {
         CAMPING
     }
 
-    private static int waitTimer = 30;
+    private static int waitTimer = 20;
     private static KingState state = KingState.NORMAL;
 
     public static Random rng = new Random(6767);
@@ -460,6 +461,7 @@ public class KingRat extends RobotPlayer {
             int distToCenter = mineLocation.distanceSquaredTo(centerLocation);
 
             if (distToCenter < cm_distToCenterLowerbound) continue;
+            if (distToCenter > cm_distToCenterUpperbound) continue;
             if (distToKing > cm_distToKingUpperbound) continue;
 
             // Test how good mine location is
