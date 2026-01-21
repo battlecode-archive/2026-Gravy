@@ -42,8 +42,12 @@ public class BugNavigator extends RobotPlayer {
         rc.setIndicatorDot(target, 0, 0, 255);
         if (!rc.isMovementReady())
             return;
-        if (currentTarget == null || !currentTarget.equals(target)) {
+        if (currentTarget == null || currentTarget.distanceSquaredTo(target) > 2) {
             reset(target);
+        }
+        else if (!currentTarget.equals(target)){
+            currentTarget = target;
+            minDistanceToTarget = distance(loc, target);
         }
 
         if (distance(loc, target) < minDistanceToTarget) {
@@ -88,6 +92,7 @@ public class BugNavigator extends RobotPlayer {
             }
             tracingDir = dir;
             moveWithTurn(tracingDir, breakDirt);
+            rotateCount = 0;
             return;
         }
 
@@ -105,17 +110,15 @@ public class BugNavigator extends RobotPlayer {
         if (!side) {
             tracingDir = tracingDir.rotateLeft();
             tracingDir = tracingDir.rotateLeft();
+            int turn = -2;
             for (int i = 0; i < 8; i++) {
                 if (canMove(tracingDir, breakDirt) && rc.onTheMap(loc.add(tracingDir))) {
-                    if (i == 0) rotateCount++;
-                    else rotateCount = 0;
-                    if (rotateCount > 4){
-                        reset(target);
-                        return;
-                    }
+                    rotateCount += turn;
+                    if (rotateCount <= -8 || rotateCount >= 8) reset(target);
                     moveWithTurn(tracingDir, breakDirt);
                     return;
                 }
+                turn++;
                 tracingDir = tracingDir.rotateRight();
             }
             tracingDir = tracingDir.rotateRight();
@@ -123,17 +126,15 @@ public class BugNavigator extends RobotPlayer {
         } else {
             tracingDir = tracingDir.rotateRight();
             tracingDir = tracingDir.rotateRight();
+            int turn = 2;
             for (int i = 0; i < 8; i++) {
                 if (canMove(tracingDir, breakDirt) && rc.onTheMap(loc.add(tracingDir))) {
-                    if (i == 0) rotateCount++;
-                    else rotateCount = 0;
-                    if (rotateCount > 4){
-                        reset(target);
-                        return;
-                    }
+                    rotateCount += turn;
+                    if (rotateCount <= -8 || rotateCount >= 8) reset(target);
                     moveWithTurn(tracingDir, breakDirt);
                     return;
                 }
+                turn--;
                 tracingDir = tracingDir.rotateLeft();
             }
             tracingDir = tracingDir.rotateLeft();
@@ -211,7 +212,7 @@ public class BugNavigator extends RobotPlayer {
     }
 
     private static int distance(MapLocation a, MapLocation b) {
-        return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+        return a.distanceSquaredTo(b);
     }
 
     private static boolean checkRightBias(MapLocation target){
@@ -256,8 +257,6 @@ public class BugNavigator extends RobotPlayer {
         if (distance(rc.getLocation(), currentTarget) < minDistanceToTarget) {
             minDistanceToTarget = distance(rc.getLocation(), currentTarget);
             tracing = false;
-        } else {
-            tracing = true;
         }
     }
 

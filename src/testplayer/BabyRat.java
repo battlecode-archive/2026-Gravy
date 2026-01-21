@@ -773,9 +773,7 @@ public class BabyRat extends RobotPlayer {
                     if (!rc.canSenseLocation(closestEnemyLocation) && rc.canTurn()) {
                         rc.turn(curLocation.directionTo(closestEnemyLocation));
                     }
-                    if (enemyHealth <= 12 && rc.canAttack(closestEnemyLocation)) {
-                        rc.attack(closestEnemyLocation);
-                    } else if (rc.canCarryRat(closestEnemyLocation)) {
+                    if (rc.canCarryRat(closestEnemyLocation)) {
                         rc.carryRat(closestEnemyLocation);
                     } else {
                         // if flopped (we got baited & trapped)
@@ -830,7 +828,6 @@ public class BabyRat extends RobotPlayer {
                             curLocation = rc.getLocation();
                             rc.turn(curLocation.directionTo(closestEnemyLocation));
                         }
-                        // Aggressive trapping style so place only mid game
                         if (allCheeseAmount >= ratTrapThreshold
                                 && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
                                 && numTrapsNearEnemy <= 1
@@ -871,6 +868,7 @@ public class BabyRat extends RobotPlayer {
                         // Enemy is right next to us
                         // Since we can't carry the rat --> rat has >= health --> maneuver
                         // Enemy rat MUST BE diagonal to our rat & is looking diagonally
+                        // I think side maneuver is better because it messes with toDirection
                         int diffHealth = enemyHealth - myHealth;
                         if (rc.canAttack(closestEnemyLocation) && diffHealth <= diffHealthThreshToAttack) {
                             rc.attack(closestEnemyLocation, 2);
@@ -1107,9 +1105,9 @@ public class BabyRat extends RobotPlayer {
         // Transit SEARCHING -> ?
         boolean hasFoundSymmetryGlobally = SymmetryManager.hasFoundSymmetryGlobally();
 
-        nearbyTiles = rc.senseNearbyMapInfos();
         MapLocation enemyKingLocation = isEnemyKingNearby();
 
+        nearbyTiles = rc.senseNearbyMapInfos();
         catLocation = isCatNearby();
         // TOO Too much cheese, ABSOLUTE RETURN
         if (rc.getRawCheese() >= hypercheese) {
@@ -1171,8 +1169,7 @@ public class BabyRat extends RobotPlayer {
         MapLocation closestEnemyLocation = getClosestEnemy();
         // avoid unnecessary combat
         if (closestEnemyLocation != null) {
-            if (curLocation.distanceSquaredTo(closestEnemyLocation) > 8 && closestEnemyLocation
-                    .distanceSquaredTo(kingRatLocation) > curLocation.distanceSquaredTo(kingRatLocation)) {
+            if (curLocation.distanceSquaredTo(closestEnemyLocation) > 8 && closestEnemyLocation.distanceSquaredTo(kingRatLocation) > curLocation.distanceSquaredTo(kingRatLocation)) {
                 // Don't attack
             } else {
                 tryAttackingEnemies(closestEnemyLocation);
@@ -1221,6 +1218,8 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
+        nearbyTiles = rc.senseNearbyMapInfos();
+
         Direction toKingRat = curLocation.directionTo(kingRatLocation);
         if (curLocation.distanceSquaredTo(kingRatLocation) <= 8 && rc.getDirection() != toKingRat && rc.canTurn()) {
             rc.turn(toKingRat);
@@ -1248,10 +1247,10 @@ public class BabyRat extends RobotPlayer {
                 scoutingTurns = 0;
             }
         } else if (isReturningSymmetry) { // returning symmetry
-            if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
-                rc.transferCheese(kingRatLocation, rawCheeseAmount);
-            }
             if (curLocation.distanceSquaredTo(kingRatLocation) <= 16) {
+                if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
+                    rc.transferCheese(kingRatLocation, rawCheeseAmount);
+                }
                 if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                     int symSqueak = SymmetryManager.writeBrokenSymmetry();
                     if (symSqueak > 0)
@@ -1267,9 +1266,6 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         } else { // returning enemy location
-            if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
-                rc.transferCheese(kingRatLocation, rawCheeseAmount);
-            }
             if (curLocation.distanceSquaredTo(kingRatLocation) <= 16) {
                 sendSqueak(MessageType.ENEMY_KING_RAT_LOCATION, enemyLocMessage);
                 transferredEnemyLocation = true;
@@ -1750,9 +1746,9 @@ public class BabyRat extends RobotPlayer {
         // Transit TAM -> ?
         boolean hasFoundSymmetryGlobally = SymmetryManager.hasFoundSymmetryGlobally();
 
-        nearbyTiles = rc.senseNearbyMapInfos();
         MapLocation enemyKingLocation = isEnemyKingNearby();
 
+        nearbyTiles = rc.senseNearbyMapInfos();
         catLocation = isCatNearby();
         // TOO Too much cheese, ABSOLUTE RETURN
         if (rc.getRawCheese() >= hypercheese) {
