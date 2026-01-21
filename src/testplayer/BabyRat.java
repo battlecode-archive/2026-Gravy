@@ -31,7 +31,7 @@ public class BabyRat extends RobotPlayer {
     public static int numMinesToConsider;
     public static int moreTAMThresh = 30;
     public static int smallDistanceThresh, midDistanceThresh, largeDistanceThresh;
-    public static int smallDistanceWeight = 3, midDistanceWeight = 2, largeDistanceWeight = 1;
+    public static int smallDistanceWeight, midDistanceWeight, largeDistanceWeight;
 
     private static RatState ratStatus = RatState.SEARCHING;
     private static RatState originalState = RatState.SEARCHING;
