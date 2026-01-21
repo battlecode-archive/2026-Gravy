@@ -30,7 +30,7 @@ public class BabyRat extends RobotPlayer {
     public static int numMinesToConsider;
     public static int moreTAMThresh = 30;
     public static int smallDistanceThresh, midDistanceThresh, largeDistanceThresh;
-    public static int smallDistanceWeight = 60, midDistanceWeight = 50, largeDistanceWeight = 30;
+    public static int smallDistanceWeight = 50, midDistanceWeight = 50, largeDistanceWeight = 50;
 
     private static RatState ratStatus = RatState.SEARCHING;
     private static RatState originalState = RatState.SEARCHING;
@@ -1920,10 +1920,38 @@ public class BabyRat extends RobotPlayer {
         int n = candidates.length;
         if (n == 0)
             return new MapLocation(mapWidth / 2, mapHeight / 2);
+        int sumWeights = 0;
+        for (int i = 0; i < n; i++) {
+            int dist = candidates[i].distanceSquaredTo(kingRatLocation);
+            // closer mines are more likely to be chosen
+            if (dist <= smallDistanceThresh * smallDistanceThresh) {
+                sumWeights += smallDistanceWeight;
+            } else if (dist <= midDistanceThresh * midDistanceThresh) {
+                sumWeights += midDistanceWeight;
+            } else {
+                sumWeights += largeDistanceWeight;
+            }
+        }
         rng = new Random(curLocation.x * 36 + curLocation.y * 63 + curRound * 67 + myId * 69);
-        return candidates[rng.nextInt(n)];
+        int value = rng.nextInt(sumWeights);
+        int sum = 0;
+        for (int i = 0; i < n; i++) {
+            int dist = candidates[i].distanceSquaredTo(kingRatLocation);
+            int weight;
+            if (dist <= smallDistanceThresh * smallDistanceThresh) {
+                weight = smallDistanceWeight;
+            } else if (dist <= midDistanceThresh * midDistanceThresh) {
+                weight = midDistanceWeight;
+            } else {
+                weight = largeDistanceWeight;
+            }
+            sum += weight;
+            if (value < sum) {
+                return candidates[i];
+            }
+        }
+        return candidates[n-1];
     }
-
 
     /// Find all cheese mines within vision and update our remembered list
     private static void updateCheeseMinesList() {

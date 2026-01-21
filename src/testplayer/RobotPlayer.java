@@ -188,8 +188,8 @@ public class RobotPlayer {
         kingRatLocation = updateKingRatLocation();
         nearbyRobots = rc.senseNearbyRobots();
 
-        if (curRound > 250) {
-            if (globalCheeseAmount <= 1000) {
+        if (curRound > earlyGameThresh) {
+            if (globalCheeseAmount <= 600) {
                 BabyRat.hypercheese = 20;
                 BabyRat.maxCheeseAmount = 200;
             } else {
