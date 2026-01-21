@@ -2,6 +2,7 @@ package testplayer;
 
 import java.util.Random;
 
+import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -241,7 +242,7 @@ public class BabyRat extends RobotPlayer {
         int minDist = 1000000;
         MapLocation nearestKing = null;
         // String ret = "";
-        for (MapInfo tile : nearbyTiles) {
+        for (MapInfo tile : rc.senseNearbyMapInfos()) {
             MapLocation tileLocation = tile.getMapLocation();
             if (!rc.canSenseRobotAtLocation(tileLocation)) {
                 continue;
@@ -474,7 +475,7 @@ public class BabyRat extends RobotPlayer {
 
     private static boolean checkOtherEnemies(MapLocation myLocation, Direction myDirection, int targetEnemyID)
             throws GameActionException {
-        for (RobotInfo info : nearbyRobots) {
+        for (RobotInfo info : rc.senseNearbyRobots()) {
             if (info.getID() == targetEnemyID)
                 continue;
             if (info.getTeam() == myTeam || !info.getType().isBabyRatType())
@@ -730,16 +731,12 @@ public class BabyRat extends RobotPlayer {
             }
             if (rc.canAttack(closestEnemyLocation) && enemyHealth <= 12) {
                 rc.attack(closestEnemyLocation);
-                closestEnemyLocation = null;
             } else if (rc.canCarryRat(closestEnemyLocation)) {
                 // Case 1: Close enough & health is low enough to attack + carry without
                 // strafing
                 rc.setIndicatorString("Case 1");
                 rc.carryRat(closestEnemyLocation);
-                closestEnemyLocation = null;
             }
-            if (closestEnemyLocation == null)
-                return;
 
             if (numAllies >= numEnemies) {
                 // if (strafeDirection == null) {
@@ -782,10 +779,6 @@ public class BabyRat extends RobotPlayer {
                         rc.carryRat(closestEnemyLocation);
                     } else {
                         // if flopped (we got baited & trapped)
-                        myHealth = rc.getHealth();
-                        if (enemyHealth - myHealth <= diffHealthThreshToAttack && rc.canAttack(closestEnemyLocation)) {
-                            rc.attack(closestEnemyLocation);
-                        }
                         if (allCheeseAmount >= ratTrapThreshold
                                 && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
                                 && numTrapsNearEnemy <= 1
@@ -1006,59 +999,6 @@ public class BabyRat extends RobotPlayer {
         }
     }
 
-    private static void tryAttackingEnemiesWithoutMovement(MapLocation closestEnemyLocation)
-            throws GameActionException {
-        if (closestEnemyLocation == null)
-            return;
-        // boolean hasStrafed = false;
-        curLocation = rc.getLocation();
-        int carryID = -1;
-        RobotInfo carryInfo = rc.getCarrying();
-        if (carryInfo != null)
-            carryID = carryInfo.getID();
-        if (carryID != -1) {
-            // rc.setIndicatorString("I am carrying a rat " + carryID);
-            if (rc.canThrowRat()) {
-                rc.throwRat();
-            }
-        }
-
-        RobotInfo enemyInfo = rc.senseRobotAtLocation(closestEnemyLocation);
-        int enemyHealth = enemyInfo.getHealth();
-        int numTrapsNearEnemy = numTrapsNearLocation(closestEnemyLocation);
-        int distToEnemy = curLocation.distanceSquaredTo(closestEnemyLocation);
-        Direction enemyDirection = enemyInfo.getDirection();
-
-        if (rc.canAttack(closestEnemyLocation) && enemyHealth <= 12) {
-            rc.attack(closestEnemyLocation);
-        } else if (rc.canCarryRat(closestEnemyLocation)) {
-            // Case 1: Close enough & health is low enough to attack + carry without
-            // strafing
-            rc.setIndicatorString("Case 1");
-            rc.carryRat(closestEnemyLocation);
-        } else if (distToEnemy <= 8) {
-            int diffHealth = enemyHealth - myHealth;
-            if (rc.canAttack(closestEnemyLocation) && diffHealth <= diffHealthThreshToAttack) {
-                rc.attack(closestEnemyLocation, 2);
-            }
-
-            if (allCheeseAmount >= ratTrapThreshold2
-                    && rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
-                    && numTrapsNearEnemy <= 1
-                    && enemyHealth >= minHealthToPlaceTrap
-                    && isWithinRatSight(curLocation, closestEnemyLocation, enemyDirection)) {
-                MapLocation closestTrapLocation = nearestRatTrapTo(closestEnemyLocation);
-                if (closestTrapLocation != null && closestTrapLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
-                    rc.placeRatTrap(closestTrapLocation);
-                }
-            }
-
-            if (rc.canAttack(closestEnemyLocation)) {
-                rc.attack(closestEnemyLocation, 2);
-            }
-        }
-    }
-
     private static void squeakMineLocationToKing() throws GameActionException {
         if (cheeseMineLocations.isEmpty())
             return;
@@ -1160,7 +1100,7 @@ public class BabyRat extends RobotPlayer {
 
         // Try attacking again after movement
         closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemiesWithoutMovement(closestEnemyLocation);
+        tryAttackingEnemies(closestEnemyLocation);
 
         curLocation = rc.getLocation();
 
@@ -1282,7 +1222,7 @@ public class BabyRat extends RobotPlayer {
         }
 
         Direction toKingRat = curLocation.directionTo(kingRatLocation);
-        if (curLocation.distanceSquaredTo(kingRatLocation) <= 20 && rc.getDirection() != toKingRat && rc.canTurn()) {
+        if (curLocation.distanceSquaredTo(kingRatLocation) <= 8 && rc.getDirection() != toKingRat && rc.canTurn()) {
             rc.turn(toKingRat);
         }
         boolean transferedCheese = false, transferedSymmetry = false, transferredEnemyLocation = false;
@@ -1331,9 +1271,6 @@ public class BabyRat extends RobotPlayer {
                 rc.transferCheese(kingRatLocation, rawCheeseAmount);
             }
             if (curLocation.distanceSquaredTo(kingRatLocation) <= 16) {
-                if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
-                    rc.transferCheese(kingRatLocation, rawCheeseAmount);
-                }
                 sendSqueak(MessageType.ENEMY_KING_RAT_LOCATION, enemyLocMessage);
                 transferredEnemyLocation = true;
                 enemyLocMessage = -1;
@@ -1377,7 +1314,7 @@ public class BabyRat extends RobotPlayer {
 
         // Try attacking again after movement
         closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemiesWithoutMovement(closestEnemyLocation);
+        tryAttackingEnemies(closestEnemyLocation);
 
         // Transit RETURNING -> ?
         boolean transitionedToBait = false;
@@ -1463,7 +1400,7 @@ public class BabyRat extends RobotPlayer {
 
         // Try attacking again after movement
         closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemiesWithoutMovement(closestEnemyLocation);
+        tryAttackingEnemies(closestEnemyLocation);
 
         int distToBaitLocation = rc.getLocation().distanceSquaredTo(baitCatLocation);
         // Transit BAITING -> ?
@@ -1554,7 +1491,7 @@ public class BabyRat extends RobotPlayer {
 
         // Try attacking again after movement
         closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemiesWithoutMovement(closestEnemyLocation);
+        tryAttackingEnemies(closestEnemyLocation);
     }
 
     private static void Aggressive() throws GameActionException {
@@ -1571,7 +1508,7 @@ public class BabyRat extends RobotPlayer {
                 closestEnemyLocation = getClosestEnemy();
             }
         }
-        tryAttackingEnemiesWithoutMovement(closestEnemyLocation);
+        tryAttackingEnemies(closestEnemyLocation);
 
         if (targetEnemyLocation != null) {
             // rc.setIndicatorString(
@@ -1626,7 +1563,7 @@ public class BabyRat extends RobotPlayer {
 
         // Try attacking again after movement
         closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemiesWithoutMovement(closestEnemyLocation);
+        tryAttackingEnemies(closestEnemyLocation);
 
         curLocation = rc.getLocation();
 
@@ -1801,7 +1738,7 @@ public class BabyRat extends RobotPlayer {
 
         // Try attacking again after movement
         closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemiesWithoutMovement(closestEnemyLocation);
+        tryAttackingEnemies(closestEnemyLocation);
 
         if (rc.getLocation().distanceSquaredTo(assignedMine) <= 2) {
             assignedMine = null;
