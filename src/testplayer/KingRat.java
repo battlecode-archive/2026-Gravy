@@ -214,7 +214,7 @@ public class KingRat extends RobotPlayer {
         MapLocation kingLoc = rc.getLocation();
         int idx = readGlobalArray(0, 2);
         writeGlobalArray(3 + idx * 12, 14 + idx * 12, encodeLocation(kingLoc));
-        writeGlobalArray(0, 2, (idx + 1) % 5);
+        writeGlobalArray(0, 2, (idx + 1) % 2);
 
         kingRatLocation = kingLoc;
     }
