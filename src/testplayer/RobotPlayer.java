@@ -11,7 +11,6 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotController;
-import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 
 public class RobotPlayer {
@@ -97,7 +96,6 @@ public class RobotPlayer {
 
     public static MapInfo[] nearbyTiles;
     public static Message[] nearbySqueaks, last5RoundSqueaks;
-    public static RobotInfo[] nearbyRobots;
 
     public static Random rng = new Random(6767);
 
@@ -134,9 +132,6 @@ public class RobotPlayer {
             BabyRat.aggressiveThresh = 40;
             BabyRat.ratTrapThreshold = 2000;
             BabyRat.ratTrapThreshold2 = 1750;
-            BabyRat.smallDistanceThresh = 20;
-            BabyRat.midDistanceThresh = 35; 
-            BabyRat.largeDistanceThresh = 60;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
@@ -145,9 +140,6 @@ public class RobotPlayer {
             KingRat.cm_distToCenterUpperbound = 800;
             BabyRat.campTrapRadiusSqr = 70;
             BabyRat.aggressiveThresh = 50;
-            BabyRat.smallDistanceThresh = 30;
-            BabyRat.midDistanceThresh = 45; 
-            BabyRat.largeDistanceThresh = 90;
         } else {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
@@ -156,9 +148,6 @@ public class RobotPlayer {
             KingRat.cm_distToCenterUpperbound = 1250;
             BabyRat.campTrapRadiusSqr = 115;
             BabyRat.aggressiveThresh = 60;
-            BabyRat.smallDistanceThresh = 45;
-            BabyRat.midDistanceThresh = 60; 
-            BabyRat.largeDistanceThresh = 100;
         }
 
         if (rc.getType().isBabyRatType()) {
@@ -186,7 +175,6 @@ public class RobotPlayer {
         myHealth = rc.getHealth();
         numMines = getNumGlobalMines();
         kingRatLocation = updateKingRatLocation();
-        nearbyRobots = rc.senseNearbyRobots();
 
         if (curRound > 250) {
             if (globalCheeseAmount <= 1000) {
