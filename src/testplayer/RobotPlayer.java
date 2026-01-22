@@ -90,7 +90,7 @@ public class RobotPlayer {
     public static int symmetry = -1; // -1 = unknown, 0 = diagonal, 1 = vertical, 2 = horizontal
     public static int midX1, midX2, midY1, midY2;
 
-    public static int myId;
+    public static int myId, betterID;
     public static Team myTeam;
     public static Team opponentTeam;
 
@@ -109,7 +109,10 @@ public class RobotPlayer {
         midY1 = (mapHeight - 1) / 2;
         midY2 = (mapHeight) / 2;
 
+        curLocation = rc.getLocation();
         myId = rc.getID();
+        rng = new Random(curLocation.x * 36 + curLocation.y * 63 + myId * 67 + rc.getRoundNum() * 69);
+        betterID = rng.nextInt(1000000);
         myTeam = rc.getTeam();
         opponentTeam = myTeam.opponent();
 
