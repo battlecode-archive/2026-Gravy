@@ -53,6 +53,7 @@ public class KingRat extends RobotPlayer {
     private static KingState state = KingState.NORMAL;
 
     public static Random rng = new Random(6767);
+    private static MapLocation previousSpawnLocation = null;
 
     // Positional spawn rates to avoid spawning too many rats on one side
     static int aboveSpawnRate = 25, belowSpawnRate = 25, leftSpawnRate = 25, rightSpawnRate = 25;
@@ -558,7 +559,8 @@ public class KingRat extends RobotPlayer {
 
             // Prioritize positions close to the center with a weight
             double centerWeight = .5f;
-            double eval = evaluatePosition(futureLocation) + centerWeight * interpolate(centerLocation.distanceSquaredTo(futureLocation));
+            double eval = evaluatePosition(futureLocation)
+                    + centerWeight * interpolate(centerLocation.distanceSquaredTo(futureLocation));
             if (eval > bestEval) {
                 bestEval = eval;
                 bestDirection = dir;
@@ -723,15 +725,41 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void tryToSpawnRat() throws GameActionException {
-        int spawnPosition = getSpawnPosition();
-        for (MapInfo tile : nearbyTiles) {
-            MapLocation tileLocation = tile.getMapLocation();
-            // Build rat if we're rich
-            // Slightly controlled reproduction because we are not animals
-            if (checkSpotForRatSpawn(tileLocation, spawnPosition)) {
-                rc.buildRat(tileLocation);
+        if (!rc.isActionReady()) return;
+        if (previousSpawnLocation != null) {
+            if (rc.senseMapInfo(previousSpawnLocation).isDirt() && rc.canRemoveDirt(previousSpawnLocation)) {
+                rc.removeDirt(previousSpawnLocation);
+            }
+            if (rc.canBuildRat(previousSpawnLocation)) {
+                rc.buildRat(previousSpawnLocation);
                 lastRoundSinceSpawn = curRound;
-                return;
+                previousSpawnLocation = null;
+            }
+        } else {
+            int spawnPosition = getSpawnPosition();
+            MapLocation spawnLocationHasDirt = null;
+            for (MapInfo tile : nearbyTiles) {
+                MapLocation tileLocation = tile.getMapLocation();
+                // Build rat if we're rich
+                // Slightly controlled reproduction because we are not animals
+                if (globalCheeseAmount >= buildRatThreshold
+                        && checkPosition(tileLocation, spawnPosition)
+                        && rc.getCurrentRatCost() <= ratCostCap) {
+                    if (rc.canBuildRat(tileLocation)) {
+                        rc.buildRat(tileLocation);
+                        lastRoundSinceSpawn = curRound;
+                        return;
+                    } else if (rc.senseMapInfo(tileLocation).isDirt()
+                            && tileLocation.distanceSquaredTo(curLocation) <= 8) {
+                        spawnLocationHasDirt = tileLocation;
+                    }
+                }
+            }
+            if (spawnLocationHasDirt != null) {
+                previousSpawnLocation = spawnLocationHasDirt;
+                if (rc.canRemoveDirt(previousSpawnLocation)) {
+                    rc.removeDirt(previousSpawnLocation);
+                }
             }
         }
     }
