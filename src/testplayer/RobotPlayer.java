@@ -15,9 +15,9 @@ import battlecode.common.Team;
 
 class PromoteStats {
     public static int maxKings = 2;
-    public static int minRatCount = 16;
-    public static int minCheese = 800; 
-    public static int minMinesKnown = 3;
+    public static int minRatCount = 20;
+    public static int minCheese = 1100; 
+    public static int minMinesKnown = 5;
     public static int minDistance = 100;
     public static int minRound = 100;
 

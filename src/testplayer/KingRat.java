@@ -556,6 +556,7 @@ public class KingRat extends RobotPlayer {
         for (MapLocation otherMineLocation : cheeseMineLocations) {
             sumDist += otherMineLocation.distanceSquaredTo(mineLocation);
         }
+        sumDist += rc.getLocation().distanceSquaredTo(mineLocation);
         return sumDist;
     }
 

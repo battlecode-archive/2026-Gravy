@@ -183,8 +183,14 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
-        if (rc.getRoundNum() >= 1950) {
-            ratStatus = RatState.PROMOTING;
+        if (rc.getRoundNum() >= 1900) {
+            boolean promoted = readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 1;
+            if(promoted){
+                ratStatus = RatState.AGGRESSIVE;
+            }
+            else{
+                ratStatus = RatState.PROMOTING;
+            }
         }
         updateCheeseMinesList();
 
@@ -1549,11 +1555,11 @@ public class BabyRat extends RobotPlayer {
         rc.setIndicatorDot(rc.getLocation(), 255, 0, 255);
         // If we have already promoted, transit -> SEARCHING
         if (!goodEconomyFor2Kings() || readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 1) {
-            ratStatus = RatState.SEARCHING;
+            ratStatus = originalState;
             return;
         }
         MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
-
+        rc.setIndicatorString("Current promotion location is " + mineLocation.x + ", " + mineLocation.y);
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
             if (tile.isDirt() 
@@ -1563,7 +1569,7 @@ public class BabyRat extends RobotPlayer {
         if (rc.getLocation().distanceSquaredTo(mineLocation) <= PromoteStats.pickCheeseRadius) tryToPickUpCheese();
 
         if (rc.getLocation().distanceSquaredTo(mineLocation) > 2) BugNavigator.moveTo(mineLocation, true);
-        if (rc.canBecomeRatKing()) {
+        if (rc.canBecomeRatKing() && rc.getLocation().distanceSquaredTo(mineLocation) <= 2) {
             promoteNewKing();
         }
     }
