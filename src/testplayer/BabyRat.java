@@ -2,7 +2,6 @@ package testplayer;
 
 import java.util.Random;
 
-import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -52,6 +51,7 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation originalKingLocation = null;
     private static MapLocation targetEnemyLocation = null;
     private static boolean breakDirt = false;
+    public static boolean willNotMove = false;
 
     // RATNAPPING values
     private static int turnsCarrying = 0;
@@ -145,6 +145,7 @@ public class BabyRat extends RobotPlayer {
 
     public static void run() throws GameActionException {
         // === GLOBAL BEHAVIOR ===
+        willNotMove = false;
         tryToPickUpCheese();
         allCheeseAmount = rc.getRawCheese() + rc.getGlobalCheese(); // RACE CONDITIONS YALL THESE THINGS COST 1 BYTECODE
         // update symmetry
@@ -773,11 +774,18 @@ public class BabyRat extends RobotPlayer {
                     if (!rc.canSenseLocation(closestEnemyLocation) && rc.canTurn()) {
                         rc.turn(curLocation.directionTo(closestEnemyLocation));
                     }
-                    if (rc.canCarryRat(closestEnemyLocation)) {
+                    if (enemyHealth <= 12 && rc.canAttack(closestEnemyLocation)) {
+                        rc.attack(closestEnemyLocation);
+                    } else if (rc.canCarryRat(closestEnemyLocation)) {
                         rc.carryRat(closestEnemyLocation);
                     } else {
                         // if flopped (we got baited & trapped)
-                        if (allCheeseAmount >= ratTrapThreshold
+                        myHealth = rc.getHealth();
+                        int diffHealth = enemyHealth - myHealth;
+                        if (diffHealth <= diffHealthThreshToAttack && rc.canAttack(closestEnemyLocation)) {
+                            rc.attack(closestEnemyLocation, 2);
+                        }
+                        if (allCheeseAmount >= ratTrapThreshold2
                                 && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
                                 && numTrapsNearEnemy <= 1
                                 && enemyHealth >= minHealthToPlaceTrap) {
@@ -828,7 +836,8 @@ public class BabyRat extends RobotPlayer {
                             curLocation = rc.getLocation();
                             rc.turn(curLocation.directionTo(closestEnemyLocation));
                         }
-                        if (allCheeseAmount >= ratTrapThreshold
+                        myHealth = rc.getHealth();
+                        if (myHealth < enemyHealth && allCheeseAmount >= ratTrapThreshold
                                 && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
                                 && numTrapsNearEnemy <= 1
                                 && enemyHealth >= minHealthToPlaceTrap) {
@@ -839,26 +848,9 @@ public class BabyRat extends RobotPlayer {
                             }
                         }
                     } else {
-                        if (allCheeseAmount >= ratTrapThreshold2
-                                && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
-                                && numTrapsNearEnemy <= 1
-                                && enemyHealth >= minHealthToPlaceTrap) {
-                            MapLocation trapLocation = nearestRatTrapTo(closestEnemyLocation);
-                            if (trapLocation != null && trapLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
-                                rc.placeRatTrap(trapLocation);
-                                lastRoundSinceRatTrap = curRound;
-                            }
-                        }
-                        Direction oppToEnemy = toEnemy.opposite();
-                        if (rc.canMove(oppToEnemy)) {
-                            // If can't maneuver sideways, maneuver diagonally
-                            rc.move(oppToEnemy);
-                        } else if (rc.canMove(oppToEnemy.rotateLeft())) {
-                            // Try maneuvering sideways
-                            rc.move(oppToEnemy.rotateLeft());
-                        } else if (rc.canMove(oppToEnemy.rotateRight())) {
-                            // Try maneuvering sideways
-                            rc.move(oppToEnemy.rotateRight());
+                        willNotMove = true;
+                        if (rc.canTurn()) {
+                            rc.turn(toEnemy);
                         }
                     }
                 } else if (distToEnemy <= 8 && !hasWallsBetween) { // THIS IS NOT A TUNABLE VARIABLE
@@ -878,19 +870,8 @@ public class BabyRat extends RobotPlayer {
                                 && rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
                                 && numTrapsNearEnemy <= 1
                                 && enemyHealth >= minHealthToPlaceTrap) {
-                            MapLocation closestTrapLocation = null;
-                            int minDist = 1000000;
-                            for (Direction dir : directions) {
-                                MapLocation trapLocation = closestEnemyLocation.add(dir);
-                                if (rc.canPlaceRatTrap(trapLocation)) {
-                                    int dist = trapLocation.distanceSquaredTo(closestEnemyLocation);
-                                    if (dist < minDist) {
-                                        minDist = dist;
-                                        closestTrapLocation = trapLocation;
-                                    }
-                                }
-                            }
-                            if (closestTrapLocation != null) {
+                            MapLocation closestTrapLocation = nearestRatTrapTo(closestEnemyLocation);
+                            if (closestTrapLocation != null && closestTrapLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
                                 rc.placeRatTrap(closestTrapLocation);
                             }
                         }
@@ -911,39 +892,101 @@ public class BabyRat extends RobotPlayer {
                         curLocation = rc.getLocation();
                     } else {
                         // rc.setIndicatorString("Case 5.2");
-                        if (allCheeseAmount >= ratTrapThreshold2
-                                && rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
-                                && numTrapsNearEnemy <= 1
-                                && enemyHealth >= minHealthToPlaceTrap) {
-                            MapLocation closestTrapLocation = null;
-                            int minDist = 1000000;
-                            for (Direction dir : directions) {
-                                MapLocation trapLocation = closestEnemyLocation.add(dir);
-                                if (rc.canPlaceRatTrap(trapLocation)) {
-                                    int dist = trapLocation.distanceSquaredTo(closestEnemyLocation);
-                                    if (dist < minDist) {
-                                        minDist = dist;
-                                        closestTrapLocation = trapLocation;
+                        if (myHealth < enemyHealth) {
+                            if (allCheeseAmount >= ratTrapThreshold2
+                                    && rc.isActionReady() && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
+                                    && numTrapsNearEnemy <= 1
+                                    && enemyHealth >= minHealthToPlaceTrap) {
+                                MapLocation closestTrapLocation = null;
+                                int minDist = 1000000;
+
+                                for (Direction dir : directions) {
+                                    MapLocation trapLocation = closestEnemyLocation.add(dir);
+                                    if (rc.canPlaceRatTrap(trapLocation)) {
+                                        int dist = trapLocation.distanceSquaredTo(closestEnemyLocation);
+                                        if (dist < minDist) {
+                                            minDist = dist;
+                                            closestTrapLocation = trapLocation;
+                                        }
                                     }
                                 }
+                                if (closestTrapLocation != null
+                                        && closestTrapLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
+                                    rc.placeRatTrap(closestTrapLocation);
+                                }
                             }
-                            if (closestTrapLocation != null) {
-                                rc.placeRatTrap(closestTrapLocation);
-                            }
-                        }
 
-                        Direction oppToEnemy = toEnemy.opposite();
-                        // rc.setIndicatorString("Opposite to enemy direction is " + oppToEnemy);
-                        if (rc.canMove(oppToEnemy)) {
-                            rc.move(oppToEnemy);
-                        } else if (rc.canMove(oppToEnemy.rotateLeft())) {
-                            rc.move(oppToEnemy.rotateLeft());
-                        } else if (rc.canMove(oppToEnemy.rotateRight())) {
-                            rc.move(oppToEnemy.rotateRight());
+                            Direction oppToEnemy = toEnemy.opposite();
+                            // rc.setIndicatorString("Opposite to enemy direction is " + oppToEnemy);
+                            if (rc.canMove(oppToEnemy)) {
+                                rc.move(oppToEnemy);
+                            } else if (rc.canMove(oppToEnemy.rotateLeft())) {
+                                rc.move(oppToEnemy.rotateLeft());
+                            } else if (rc.canMove(oppToEnemy.rotateRight())) {
+                                rc.move(oppToEnemy.rotateRight());
+                            }
+                        } else {
+                            if (numAllies > numEnemies) {
+                                // Move towards enemy if we have more allies than enemies
+                                Direction moveDirection = null;
+                                for (Direction dir : new Direction[] { toEnemy, toEnemy.rotateLeft(),
+                                        toEnemy.rotateRight() }) {
+                                    MapLocation newLocation = curLocation.add(dir);
+                                    if (rc.canMove(dir) && newLocation.distanceSquaredTo(closestEnemyLocation) == 2) {
+                                        moveDirection = dir;
+                                        break;
+                                    }
+                                }
+                                // If can move optimally, move
+                                if (moveDirection != null) {
+                                    rc.move(moveDirection);
+                                    curLocation = rc.getLocation();
+                                    if (rc.canTurn()) {
+                                        rc.turn(curLocation.directionTo(closestEnemyLocation));
+                                    }
+                                    myHealth = rc.getHealth();
+                                    if (myHealth < enemyHealth && allCheeseAmount >= ratTrapThreshold
+                                            && curRound - lastRoundSinceRatTrap >= minRoundsBetweenTraps
+                                            && numTrapsNearEnemy <= 1
+                                            && enemyHealth >= minHealthToPlaceTrap) {
+                                        MapLocation trapLocation = nearestRatTrapTo(closestEnemyLocation);
+                                        if (trapLocation != null
+                                                && trapLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
+                                            rc.placeRatTrap(trapLocation);
+                                            lastRoundSinceRatTrap = curRound;
+                                        }
+                                    }
+                                    if (rc.canAttack(closestEnemyLocation)) {
+                                        rc.attack(closestEnemyLocation);
+                                    }
+                                } else { // else retreat
+                                    Direction oppToEnemy = toEnemy.opposite();
+                                    // rc.setIndicatorString("Opposite to enemy direction is " + oppToEnemy);
+                                    if (rc.canMove(oppToEnemy)) {
+                                        rc.move(oppToEnemy);
+                                    } else if (rc.canMove(oppToEnemy.rotateLeft())) {
+                                        rc.move(oppToEnemy.rotateLeft());
+                                    } else if (rc.canMove(oppToEnemy.rotateRight())) {
+                                        rc.move(oppToEnemy.rotateRight());
+                                    }
+                                }
+                            } else {
+                                // Retreat if we have equalw allies than enemies
+                                Direction oppToEnemy = toEnemy.opposite();
+                                // rc.setIndicatorString("Opposite to enemy direction is " + oppToEnemy);
+                                if (rc.canMove(oppToEnemy)) {
+                                    rc.move(oppToEnemy);
+                                } else if (rc.canMove(oppToEnemy.rotateLeft())) {
+                                    rc.move(oppToEnemy.rotateLeft());
+                                } else if (rc.canMove(oppToEnemy.rotateRight())) {
+                                    rc.move(oppToEnemy.rotateRight());
+                                }
+                            }
                         }
                     }
                 }
-            } else {
+            } else if (!hasWallsBetween) {
+                
                 int diffHealth = enemyHealth - myHealth;
                 if (rc.canAttack(closestEnemyLocation) && diffHealth <= diffHealthThreshToAttack) {
                     rc.attack(closestEnemyLocation, 2);
@@ -984,6 +1027,23 @@ public class BabyRat extends RobotPlayer {
                 }
 
                 curLocation = rc.getLocation();
+            }
+        } else if (closestEnemyLocation != null) {
+            // If enemy is far away, move towards enemy if have more allies than enemies
+            boolean hasWallsBetween = checkWallsBetween(curLocation, closestEnemyLocation);
+            if (numAllies >= numEnemies && !hasWallsBetween) {
+                // Move towards enemy
+                Direction toEnemy = curLocation.directionTo(closestEnemyLocation);
+                if (rc.canMove(toEnemy)) {
+                    rc.move(toEnemy);
+                } else if (rc.canMove(toEnemy.rotateLeft())) {
+                    rc.move(toEnemy.rotateLeft());
+                } else if (rc.canMove(toEnemy.rotateRight())) {
+                    rc.move(toEnemy.rotateRight());
+                }
+                curLocation = rc.getLocation();
+            } else {
+                willNotMove = true;
             }
         }
         if (rc.getCarrying() != null) {
@@ -1169,7 +1229,8 @@ public class BabyRat extends RobotPlayer {
         MapLocation closestEnemyLocation = getClosestEnemy();
         // avoid unnecessary combat
         if (closestEnemyLocation != null) {
-            if (curLocation.distanceSquaredTo(closestEnemyLocation) > 8 && closestEnemyLocation.distanceSquaredTo(kingRatLocation) > curLocation.distanceSquaredTo(kingRatLocation)) {
+            if (curLocation.distanceSquaredTo(closestEnemyLocation) > 8 && closestEnemyLocation
+                    .distanceSquaredTo(kingRatLocation) > curLocation.distanceSquaredTo(kingRatLocation)) {
                 // Don't attack
             } else {
                 tryAttackingEnemies(closestEnemyLocation);
@@ -1883,7 +1944,7 @@ public class BabyRat extends RobotPlayer {
                 return candidates[i];
             }
         }
-        return candidates[n-1];
+        return candidates[n - 1];
     }
 
     /// Find all cheese mines within vision and update our remembered list

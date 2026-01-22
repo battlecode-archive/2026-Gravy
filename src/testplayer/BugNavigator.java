@@ -35,6 +35,9 @@ public class BugNavigator extends RobotPlayer {
     }
 
     public static void moveTo(MapLocation target, boolean breakDirt, boolean radar) throws GameActionException {
+        if (BabyRat.willNotMove){
+            return;
+        }
         MapLocation loc = rc.getLocation();
         if (loc.equals(target)){
             return;
