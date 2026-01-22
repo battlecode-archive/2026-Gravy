@@ -88,6 +88,10 @@ public class BabyRat extends RobotPlayer {
     // PROMOTING values
     private static MapLocation promoteLocation = null;
     private static boolean promoted = false;
+    private static int promoteDistThreshold = 100;//if dist from the mine to king more than this, promote
+    private static int promoteCheeseThreshold = 1200;//if cheese more than this, promote
+    private static int turnsPromoting = 0;
+    private static int maxTurnsPromoting = 50;
 
     // TO_ASSIGNED_MINE values
     private static MapLocation assignedMine = null;
@@ -190,9 +194,20 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
-        if (rc.getRoundNum() >= 1900) {
+        if(curRound >= 300 &&curRound <= 1100 && getPromoteLocation() != null && globalCheeseAmount >= promoteCheeseThreshold && !promoted){
+            int currentRatCost = rc.getCurrentRatCost();
+            int ratNum = ((currentRatCost - 10) / 10) * 4;
+            if(ratNum > 15){
+                if(myId % (Math.max((ratNum / 8) - 1, 1)) == 0){
+                    originalState = ratStatus;
+                    ratStatus = RatState.PROMOTING;
+                }
+            }
+        }
+
+        if (curRound >= 1900) {
             if(myId % 2 == 0){
-                if(promoted == false){
+                if(!promoted){
                     ratStatus = RatState.PROMOTING;
                 }
                 else{
@@ -893,6 +908,30 @@ public class BabyRat extends RobotPlayer {
         cheeseMineLocations.remove(id);
     }
 
+    private static MapLocation getPromoteLocation() throws GameActionException{
+        MapLocation checkingPromoteLocation = null;
+
+        if(curRound >= 1900){
+            int minDist = 1_000_000_000;
+            MapLocation kingLocation = updateKingRatLocation();
+            for (int i = 0; i <= 1; i++) {
+                for (int j = 0; j <= 1; j++) {
+                    MapLocation checking = new MapLocation(i * (mapWidth - 1), j * (mapHeight - 1));
+                    if (kingLocation == null) {
+                        continue;
+                    }
+                    int dist = checking.distanceSquaredTo(kingLocation);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        checkingPromoteLocation = checking;
+                    }
+                }
+            }
+        }
+
+        return checkingPromoteLocation;
+    }
+
     private static void Searching() throws GameActionException {
         if (searchingLocation == null) {
             Explore.flag = false;
@@ -1097,7 +1136,6 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
-
         nearbyTiles = rc.senseNearbyMapInfos();
 
         Direction toKingRat = curLocation.directionTo(kingRatLocation);
@@ -1407,68 +1445,102 @@ public class BabyRat extends RobotPlayer {
 
     private static void Promoting() throws GameActionException {
         rc.setIndicatorDot(curLocation,255, 0, 255);
-        if (promoteLocation == null) {
-            int minDist = 100000000;
-            MapLocation kingLocation = updateKingRatLocation();
-            for (int i = 0; i <= 1; i++) {
-                for (int j = 0; j <= 1; j++) {
-                    MapLocation checking = new MapLocation(i * (mapWidth - 1), j * (mapHeight - 1));
-                    if (kingLocation == null) {
-                        continue;
-                    }
-                    int dist = checking.distanceSquaredTo(kingLocation);
-                    if (dist < minDist) {
-                        minDist = dist;
-                        promoteLocation = checking;
-                    }
+        if(curRound >= 1200 && curRound <= 1900){
+            ratStatus = originalState;
+            return;
+        }
+        MapLocation closestEnemyLocation = getClosestEnemy();
+        tryAttackingEnemies(closestEnemyLocation);
+
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+            if (tile.getCheeseAmount() > 0) {
+                if (rc.canPickUpCheese(tileLocation)) {
+                    rc.pickUpCheese(tileLocation);
                 }
             }
         }
 
-        if (curLocation.distanceSquaredTo(promoteLocation) > 49) {
-            BugNavigator.moveTo(promoteLocation, true);
-        } else {
-            Direction toPromote = curLocation.directionTo(promoteLocation);
-            if (rc.canTurn() && rc.getDirection() != toPromote) {
-                rc.turn(toPromote);
+        promoteLocation = getPromoteLocation();
+        //transit
+        if(promoteLocation == null){
+            ratStatus = originalState;
+            return;
+        }
+
+        Direction toPromote = curLocation.directionTo(promoteLocation);
+        if (rc.canTurn() && rc.getDirection() != toPromote) {
+            rc.turn(toPromote);
+        }
+        while (true) {
+            for(RobotInfo closeRobot : rc.senseNearbyRobots()){
+                MapLocation checkLocation = closeRobot.getLocation();
+                if(closeRobot.getType() == UnitType.RAT_KING && checkLocation.distanceSquaredTo(promoteLocation) <= 9){
+                    promoted = true;
+                    turnsPromoting = 0;
+                    ratStatus = originalState;
+                    return;
+                }
             }
-            while (true) {
-                boolean canMoveCloser = false;
-                int dist = curLocation.distanceSquaredTo(promoteLocation);
-                if (rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist) {
-                    rc.move(toPromote);
-                    canMoveCloser = true;
-                }
 
-                toPromote = toPromote.rotateLeft();
+            if(rc.getRoundNum() > 1200){
+                ratStatus = originalState;
+                return;
+            }
+            
+            boolean canMoveCloser = false;
+            int dist = curLocation.distanceSquaredTo(promoteLocation);
+            if (rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist) {
+                rc.move(toPromote);
+                canMoveCloser = true;
+            }
 
-                if (rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist) {
-                    rc.move(toPromote);
-                    canMoveCloser = true;
-                }
+            toPromote = toPromote.rotateLeft();
 
-                toPromote = toPromote.rotateRight().rotateRight();
+            if (rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist) {
+                rc.move(toPromote);
+                canMoveCloser = true;
+            }
 
-                if (rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist) {
-                    rc.move(toPromote);
-                    canMoveCloser = true;
-                }
+            toPromote = toPromote.rotateRight().rotateRight();
 
-                if (!canMoveCloser) {
+            if (rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist) {
+                rc.move(toPromote);
+                canMoveCloser = true;
+            }
+
+            turnsPromoting++;
+
+            if (!canMoveCloser) {
+                if(curLocation.distanceSquaredTo(promoteLocation) <= 8){
                     break;
                 }
+                else{
+                    ratStatus = originalState;
+                    turnsPromoting = 0;
+                    return;
+                }
+            }
+
+            if(turnsPromoting >= maxTurnsPromoting){
+                ratStatus = originalState;
+                turnsPromoting = 0;
+                return;
             }
         }
 
-        if (rc.canBecomeRatKing()) {
+        if (rc.canBecomeRatKing() && curLocation.distanceSquaredTo(promoteLocation) <= 4){
             rc.becomeRatKing();
             promoted = true;
         }
 
-        if(rc.canSenseLocation(promoteLocation)){
-            RobotInfo checkingRobot = rc.senseRobotAtLocation(promoteLocation);
+        for(MapInfo checkLoc : nearbyTiles){
+            MapLocation checkLocation = checkLoc.getMapLocation();
+            RobotInfo checkingRobot = rc.senseRobotAtLocation(checkLocation);
             if(checkingRobot.getType() == UnitType.RAT_KING){
                 promoted = true;
+                ratStatus = originalState;
+                return;
             }
         }
     }
