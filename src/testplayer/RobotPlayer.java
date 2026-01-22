@@ -132,6 +132,13 @@ public class RobotPlayer {
             BabyRat.aggressiveThresh = 40;
             BabyRat.ratTrapThreshold = 2000;
             BabyRat.ratTrapThreshold2 = 1750;
+
+            BabyRat.smallDistanceThresh = 15;
+            BabyRat.midDistanceThresh = 25;
+            BabyRat.largeDistanceThresh = 100;
+            BabyRat.smallDistanceWeight = 3;
+            BabyRat.midDistanceWeight = 2;
+            BabyRat.largeDistanceWeight = 1;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
@@ -140,6 +147,13 @@ public class RobotPlayer {
             KingRat.cm_distToCenterUpperbound = 800;
             BabyRat.campTrapRadiusSqr = 70;
             BabyRat.aggressiveThresh = 50;
+
+            BabyRat.smallDistanceThresh = 17;
+            BabyRat.midDistanceThresh = 30;
+            BabyRat.largeDistanceThresh = 100;
+            BabyRat.smallDistanceWeight = 3;
+            BabyRat.midDistanceWeight = 2;
+            BabyRat.largeDistanceWeight = 1;
         } else {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
@@ -148,6 +162,13 @@ public class RobotPlayer {
             KingRat.cm_distToCenterUpperbound = 1250;
             BabyRat.campTrapRadiusSqr = 115;
             BabyRat.aggressiveThresh = 60;
+
+            BabyRat.smallDistanceThresh = 27;
+            BabyRat.midDistanceThresh = 45;
+            BabyRat.largeDistanceThresh = 100;
+            BabyRat.smallDistanceWeight = 3;
+            BabyRat.midDistanceWeight = 2;
+            BabyRat.largeDistanceWeight = 1;
         }
 
         if (rc.getType().isBabyRatType()) {
