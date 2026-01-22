@@ -7,6 +7,7 @@ import java.util.Random;
 import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
@@ -325,21 +326,69 @@ public class RobotPlayer {
                 || dirToCur == enemyDirection.rotateRight();
     }
 
-    public static boolean isWithinCatSight(MapLocation curLocation, MapLocation enemyLocation,
-            Direction enemyDirection) {
-        if (curLocation.distanceSquaredTo(enemyLocation) > 20)
-            return false;
+    public static boolean isWithinCatSight(MapLocation curLocation, MapLocation enemyLocation, Direction enemyDirection) {
+        final int CAT_VISION_RADIUS_SQR = 17;
 
-        Direction dirToCur = enemyLocation.directionTo(curLocation);
-        if (dirToCur == null)
+        // Distance check
+        if (enemyLocation.distanceSquaredTo(curLocation) > CAT_VISION_RADIUS_SQR) {
             return false;
+        }
 
-        return dirToCur == enemyDirection
-                || dirToCur == enemyDirection.rotateLeft()
-                || dirToCur == enemyDirection.rotateRight()
-                || dirToCur == enemyDirection.rotateRight().rotateRight()
-                || dirToCur == enemyDirection.rotateLeft().rotateLeft();
+        // Vector from enemy → current location
+        int vx = curLocation.x - enemyLocation.x;
+        int vy = curLocation.y - enemyLocation.y;
+
+        // Facing direction vector
+        int fx = enemyDirection.dx;
+        int fy = enemyDirection.dy;
+
+        // Dot product: > 0 means within the forward half-circle
+        return vx * fx + vy * fy >= 0;
     }
+
+    // If cat continues to move, will it enter trap ?
+    public static boolean willCatEnter3x3(MapLocation catPos, Direction dir, MapLocation trapPos) {
+        int minX = trapPos.x;
+        int minY = trapPos.y;
+        int maxX = trapPos.x + 3;
+        int maxY = trapPos.y + 3;
+
+        int ox = catPos.x;
+        int oy = catPos.y;
+
+        int dx = dir.dx;
+        int dy = dir.dy;
+
+        // Not moving
+        if (dx == 0 && dy == 0) return false;
+
+        double tMin = Double.NEGATIVE_INFINITY;
+        double tMax = Double.POSITIVE_INFINITY;
+
+        // X slab
+        if (dx != 0) {
+            double tx1 = (minX - ox) / (double) dx;
+            double tx2 = (maxX - ox) / (double) dx;
+            tMin = Math.max(tMin, Math.min(tx1, tx2));
+            tMax = Math.min(tMax, Math.max(tx1, tx2));
+        } else if (ox < minX || ox >= maxX) {
+            return false;
+        }
+
+        // Y slab
+        if (dy != 0) {
+            double ty1 = (minY - oy) / (double) dy;
+            double ty2 = (maxY - oy) / (double) dy;
+            tMin = Math.max(tMin, Math.min(ty1, ty2));
+            tMax = Math.min(tMax, Math.max(ty1, ty2));
+        } else if (oy < minY || oy >= maxY) {
+            return false;
+        }
+
+        // Intersection exists for t ≥ 0
+        return tMax >= Math.max(0, tMin);
+    }
+
 
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {

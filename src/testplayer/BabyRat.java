@@ -701,8 +701,8 @@ public class BabyRat extends RobotPlayer {
         if (carryInfo != null)
             carryID = carryInfo.getID();
         int numEnemies = getNumEnemies(), numAllies = getNumAllies() + 1;
-        rc.setIndicatorString("Number of enemies + allies is " + numEnemies +
-                numAllies);
+        //rc.setIndicatorString("Number of enemies + allies is " + numEnemies +
+                //numAllies);
         // if (closestEnemyLocation != null)
         //     rc.setIndicatorString("Closest enemy is at " + closestEnemyLocation.x + ", " + closestEnemyLocation.y);
 
@@ -1459,24 +1459,21 @@ public class BabyRat extends RobotPlayer {
 
         rc.setIndicatorDot(rc.getLocation(), 0, 124, 255);
 
-        if (baitCatLocation != null) {
-            // sendSqueak(MessageType.BAITING, 0);
+        // Find nearby cat
+        RobotInfo catInfo = null;
+        MapLocation catLocation = null;
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLoc = tile.getMapLocation();
+            RobotInfo robotTile = rc.senseRobotAtLocation(tileLoc);
 
-            if (delayTurns > 0) {
-                BugNavigator.moveTo(baitCatLocation);
-                nearbyTiles = rc.senseNearbyMapInfos();
-                delayTurns--;
-            } else {
-                if (rc.canTurn()) {
-                    Direction toCat = rc.getLocation().directionTo(catLocation);
-                    if (toCat != Direction.CENTER)
-                        rc.turn(toCat);
-                    nearbyTiles = rc.senseNearbyMapInfos();
-                    catLocation = isCatNearby();
-                }
-                delayTurns++;
-            }
+            if (robotTile == null) continue;
+            if (!robotTile.getType().isCatType()) continue;
+            catInfo = robotTile;
+            catLocation = tileLoc; // Because of the stupid 2x2 box goddammit
+            break;
         }
+        handleCat(catInfo, catLocation);
+
         if (targetEnemyLocation != null && rc.canSenseLocation(targetEnemyLocation)) {
             targetEnemyLocation = null;
         }
@@ -1518,6 +1515,56 @@ public class BabyRat extends RobotPlayer {
                 ratStatus = originalState;
                 targetEnemyLocation = null;
             }
+        }
+    }
+
+    private static void handleCat(RobotInfo catInfo, MapLocation catLocation) throws GameActionException {
+        if (catInfo == null) return;
+        Direction catDirection = catInfo.getDirection();
+        rc.setIndicatorString("Cat at " + catLocation + " facing " + catDirection);
+
+        // First, try placing traps
+        int catTrapThresh = 700;
+        if (allCheeseAmount >= catTrapThresh) {
+            int minDist = 9; // Only place in radius 9
+            MapLocation trapLocation = null;
+            for (MapInfo tile : nearbyTiles) {
+                MapLocation tileLoc = tile.getMapLocation();
+                if (!rc.canPlaceCatTrap(tileLoc)) continue;
+                if (!isWithinCatSight(tileLoc, catLocation, catDirection) || !willCatEnter3x3(catLocation, catDirection, tileLoc)) continue;
+
+                int dist = tileLoc.distanceSquaredTo(catLocation);
+                // Try placing trap in front
+                if (dist <= minDist) {
+                    minDist = dist;
+                    trapLocation = tileLoc;
+                }
+            }
+            if (trapLocation != null && rc.canPlaceCatTrap(trapLocation)) rc.placeCatTrap(trapLocation);
+        }
+
+        // Try attacking
+        tryAttackingCat(catLocation);
+
+        boolean inCatSight = isWithinCatSight(rc.getLocation(), catLocation, catDirection);
+        if (!inCatSight) BugNavigator.moveTo(catLocation);
+        else {
+            // Turn and carry on with life
+            if (rc.canTurn()) rc.turn(rc.getLocation().directionTo(catLocation).opposite());
+        }
+        // Try attacking again
+        tryAttackingCat(catLocation);
+    }
+
+    private static void tryAttackingCat(MapLocation catLocation) throws GameActionException {
+        for (MapLocation potentialCatLoc : rc.getAllLocationsWithinRadiusSquared(catLocation, 2)) {
+            RobotInfo robotInfo = rc.senseRobotAtLocation(potentialCatLoc);
+            if (robotInfo == null) continue;
+            if (!robotInfo.getType().isCatType()) continue;
+            if (!rc.canAttack(potentialCatLoc)) continue;
+
+            rc.attack(potentialCatLoc);
+            return;
         }
     }
 
