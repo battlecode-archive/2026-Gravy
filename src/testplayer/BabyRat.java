@@ -1196,10 +1196,6 @@ public class BabyRat extends RobotPlayer {
                 rc.turn(toEnemy);
         }
 
-        // Try attacking again after movement
-        closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemies(closestEnemyLocation);
-
         curLocation = rc.getLocation();
 
         // Transit SEARCHING -> ?
@@ -1409,10 +1405,6 @@ public class BabyRat extends RobotPlayer {
                 rc.turn(toEnemy);
         }
 
-        // Try attacking again after movement
-        closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemies(closestEnemyLocation);
-
         // Transit RETURNING -> ?
         boolean transitionedToBait = false;
         nearbyTiles = rc.senseNearbyMapInfos();
@@ -1420,7 +1412,7 @@ public class BabyRat extends RobotPlayer {
         // to searching
         catLocation = isCatNearby();
         // DO NOT BAIT CAT OVER TO OUR HOME, except when we have a fuck ton of cheese
-        if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
+        if (catLocation != null  && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
             MapLocation baitLocation = getBaitLocation();
             if (baitLocation != null) {
                 ratStatus = RatState.BAITING;
@@ -1491,10 +1483,6 @@ public class BabyRat extends RobotPlayer {
             if (toEnemy != Direction.CENTER)
                 rc.turn(toEnemy);
         }
-
-        // Try attacking again after movement
-        closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemies(closestEnemyLocation);
 
         int distToBaitLocation = rc.getLocation().distanceSquaredTo(baitCatLocation);
         // Transit BAITING -> ?
@@ -1632,10 +1620,6 @@ public class BabyRat extends RobotPlayer {
             MapLocation enemyLocation = decodeLocation(squeakMessage);
             System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
         }
-
-        // Try attacking again after movement
-        closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemies(closestEnemyLocation);
     }
 
     private static void Aggressive() throws GameActionException {
@@ -1705,10 +1689,6 @@ public class BabyRat extends RobotPlayer {
                 rc.turn(toEnemy);
         }
 
-        // Try attacking again after movement
-        closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemies(closestEnemyLocation);
-
         curLocation = rc.getLocation();
 
         if (curLocation.distanceSquaredTo(targetLocation) <= 2 || turnsMovingToTarget >= 100
@@ -1722,7 +1702,7 @@ public class BabyRat extends RobotPlayer {
         // Transition to other states
         nearbyTiles = rc.senseNearbyMapInfos();
         catLocation = isCatNearby();
-        if (catLocation != null && distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
+        if (catLocation != null &&  distanceToKing() >= baitingDistance && numberBaitingRats() == 0) {
             MapLocation baitLocation = getBaitLocation();
             if (baitLocation != null) {
                 ratStatus = RatState.BAITING;
@@ -1879,10 +1859,6 @@ public class BabyRat extends RobotPlayer {
             if (toEnemy != Direction.CENTER)
                 rc.turn(toEnemy);
         }
-
-        // Try attacking again after movement
-        closestEnemyLocation = getClosestEnemy();
-        tryAttackingEnemies(closestEnemyLocation);
 
         if (rc.getLocation().distanceSquaredTo(assignedMine) <= 2) {
             assignedMine = null;
