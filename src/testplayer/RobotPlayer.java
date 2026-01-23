@@ -7,6 +7,7 @@ import java.util.Random;
 import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
@@ -54,7 +55,7 @@ public class RobotPlayer {
 
     public static enum MessageType {
         SYMMETRY(0), // Communicate symmetry type to king
-        ENEMY_KING_RAT_LOCATION(1), 
+        ENEMY_KING_RAT_LOCATION(1),
         ENEMY_BABY_RAT_LOCATION(2),
         BAITING(3), // Baiting cat
         CHEESE_MINE(4); // Communicate cheese mine location to king
@@ -82,7 +83,7 @@ public class RobotPlayer {
     public static class DecodedMessage {
         MessageType type;
         int messageContent;
-        
+
         DecodedMessage(MessageType type, int messageContent) {
             this.type = type;
             this.messageContent = messageContent;
@@ -109,12 +110,12 @@ public class RobotPlayer {
     public static MapLocation kingRatLocation;
 
     public static MapLocation[] targets = new MapLocation[9];
-    public static boolean[] visitedTargets = new boolean[9];
+    public static int[] visitedTargets = new int[9];
 
     public static int symmetry = -1; // -1 = unknown, 0 = diagonal, 1 = vertical, 2 = horizontal
     public static int midX1, midX2, midY1, midY2;
 
-    public static int myId;
+    public static int myId, betterID;
     public static Team myTeam;
     public static Team opponentTeam;
 
@@ -133,15 +134,18 @@ public class RobotPlayer {
         midY1 = (mapHeight - 1) / 2;
         midY2 = (mapHeight) / 2;
 
+        curLocation = rc.getLocation();
         myId = rc.getID();
+        rng = new Random(curLocation.x * 36 + curLocation.y * 63 + myId * 67 + rc.getRoundNum() * 69);
+        betterID = rng.nextInt(1000000);
         myTeam = rc.getTeam();
         opponentTeam = myTeam.opponent();
 
         int id = 0;
-        for (int x : new int[] {2, mapWidth / 2, mapWidth - 3}) {
-            for (int y : new int[] {2, mapHeight / 2, mapHeight - 3}) {
+        for (int x : new int[] { 2, mapWidth / 2, mapWidth - 3 }) {
+            for (int y : new int[] { 2, mapHeight / 2, mapHeight - 3 }) {
                 targets[id] = new MapLocation(x, y);
-                visitedTargets[id] = false;
+                visitedTargets[id] = -1;
                 id++;
             }
         }
@@ -149,29 +153,71 @@ public class RobotPlayer {
         if (mapWidth * mapHeight <= smallMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 30;
-            KingRat.cm_distToCenterLowerbound = 35;
+            KingRat.cm_distToCenterLowerbound = 20;
             KingRat.cm_distToKingUpperbound = 75;
+            KingRat.cm_distToCenterUpperbound = 450;
             BabyRat.campTrapRadiusSqr = 35;
-            BabyRat.aggressiveThresh = 30;
+            BabyRat.aggressiveThresh = 40;
+            BabyRat.ratTrapThreshold = 2000;
+            BabyRat.ratTrapThreshold2 = 1750;
+
+            BabyRat.smallDistanceThresh = 15;
+            BabyRat.midDistanceThresh = 25;
+            BabyRat.largeDistanceThresh = 100;
+            BabyRat.smallDistanceWeight = 3;
+            BabyRat.midDistanceWeight = 2;
+            BabyRat.largeDistanceWeight = 1;
+            BabyRat.minMinesToAssign = 2;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
-            KingRat.cm_distToCenterLowerbound = 75;
+            KingRat.cm_distToCenterLowerbound = 60;
             KingRat.cm_distToKingUpperbound = 125;
+            KingRat.cm_distToCenterUpperbound = 800;
             BabyRat.campTrapRadiusSqr = 70;
             BabyRat.aggressiveThresh = 50;
+
+            BabyRat.smallDistanceThresh = 17;
+            BabyRat.midDistanceThresh = 30;
+            BabyRat.largeDistanceThresh = 100;
+            BabyRat.smallDistanceWeight = 3;
+            BabyRat.midDistanceWeight = 2;
+            BabyRat.largeDistanceWeight = 1;
         } else {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;
-            KingRat.cm_distToCenterLowerbound = 145;
+            KingRat.cm_distToCenterLowerbound = 120;
             KingRat.cm_distToKingUpperbound = 255;
+            KingRat.cm_distToCenterUpperbound = 1250;
             BabyRat.campTrapRadiusSqr = 115;
             BabyRat.aggressiveThresh = 60;
+
+            BabyRat.smallDistanceThresh = 27;
+            BabyRat.midDistanceThresh = 45;
+            BabyRat.largeDistanceThresh = 100;
+            BabyRat.smallDistanceWeight = 3;
+            BabyRat.midDistanceWeight = 2;
+            BabyRat.largeDistanceWeight = 1;
         }
 
         if (rc.getType().isBabyRatType()) {
             BabyRat.init();
         }
+    }
+
+    public static MapLocation findNearestKing() throws GameActionException {
+        List<MapLocation> kings = getAllKingLocations();
+        int minDist = 1_000_000_000;
+        MapLocation nearestKing = null;
+
+        for (MapLocation king : kings) {
+            int dist = king.distanceSquaredTo(rc.getLocation());
+            if (dist < minDist) {
+                minDist = dist;
+                nearestKing = king;
+            }
+        }
+        return nearestKing;
     }
 
     public static void updateGlobals() throws GameActionException {
@@ -185,10 +231,21 @@ public class RobotPlayer {
         currentRatCost = rc.getCurrentRatCost();
         myHealth = rc.getHealth();
         numMines = getNumGlobalMines();
+        kingRatLocation = findNearestKing();
 
-        if (curRound > 250) {
-            BabyRat.hypercheese = 40;
-            BabyRat.maxCheeseAmount = 200;
+        if (curRound > earlyGameThresh) {
+            if (globalCheeseAmount <= 600) {
+                BabyRat.hypercheese = 20;
+                BabyRat.maxCheeseAmount = 200;
+            } else {
+                BabyRat.hypercheese = 40;
+                BabyRat.maxCheeseAmount = 200;
+            }
+        }
+
+        if (curRound >= 1950) {
+            KingRat.buildRatThreshold = 200;
+            KingRat.ratCostCap = 10000;
         }
     }
 
@@ -255,7 +312,8 @@ public class RobotPlayer {
     }
 
     public static MapLocation getEnemyKingLocation() throws GameActionException {
-        if (!hasFoundEnemyKingGlobally()) return null;
+        if (!hasFoundEnemyKingGlobally())
+            return null;
         int kingValue = readGlobalArray(67, 78);
         int kingX = kingValue / 60;
         int kingY = kingValue % 60;
@@ -263,7 +321,7 @@ public class RobotPlayer {
     }
 
     public static MapLocation getMineLocation(int index) throws GameActionException {
-        return decodeLocation(readGlobalArray(85 + 12*index, 85 + 12*(index+1) - 1));
+        return decodeLocation(readGlobalArray(85 + 12 * index, 85 + 12 * (index + 1) - 1));
     }
 
     public static boolean similarMapLocation(MapLocation A, MapLocation B) throws GameActionException {
@@ -275,10 +333,11 @@ public class RobotPlayer {
     }
 
     public static void move(Direction dir, boolean breakDirt) throws GameActionException {
-        if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))){
+        if (breakDirt && rc.canRemoveDirt(curLocation.add(dir))) {
             rc.removeDirt(curLocation.add(dir));
         }
-        if (rc.canMove(dir)) rc.move(dir);
+        if (rc.canMove(dir))
+            rc.move(dir);
     }
 
     // Return location of nearest rat trap possible.
@@ -311,7 +370,8 @@ public class RobotPlayer {
         return closestTrapPosition;
     }
 
-    public static boolean isWithinSight(MapLocation curLocation, MapLocation enemyLocation, Direction enemyDirection) {
+    public static boolean isWithinRatSight(MapLocation curLocation, MapLocation enemyLocation,
+            Direction enemyDirection) {
         if (curLocation.distanceSquaredTo(enemyLocation) > 20)
             return false;
 
@@ -323,6 +383,70 @@ public class RobotPlayer {
                 || dirToCur == enemyDirection.rotateLeft()
                 || dirToCur == enemyDirection.rotateRight();
     }
+
+    public static boolean isWithinCatSight(MapLocation curLocation, MapLocation enemyLocation, Direction enemyDirection) {
+        final int CAT_VISION_RADIUS_SQR = 17;
+
+        // Distance check
+        if (enemyLocation.distanceSquaredTo(curLocation) > CAT_VISION_RADIUS_SQR) {
+            return false;
+        }
+
+        // Vector from enemy → current location
+        int vx = curLocation.x - enemyLocation.x;
+        int vy = curLocation.y - enemyLocation.y;
+
+        // Facing direction vector
+        int fx = enemyDirection.dx;
+        int fy = enemyDirection.dy;
+
+        // Dot product: > 0 means within the forward half-circle
+        return vx * fx + vy * fy >= 0;
+    }
+
+    // If cat continues to move, will it enter trap ?
+    public static boolean willCatEnter3x3(MapLocation catPos, Direction dir, MapLocation trapPos) {
+        int minX = trapPos.x;
+        int minY = trapPos.y;
+        int maxX = trapPos.x + 3;
+        int maxY = trapPos.y + 3;
+
+        int ox = catPos.x;
+        int oy = catPos.y;
+
+        int dx = dir.dx;
+        int dy = dir.dy;
+
+        // Not moving
+        if (dx == 0 && dy == 0) return false;
+
+        double tMin = Double.NEGATIVE_INFINITY;
+        double tMax = Double.POSITIVE_INFINITY;
+
+        // X slab
+        if (dx != 0) {
+            double tx1 = (minX - ox) / (double) dx;
+            double tx2 = (maxX - ox) / (double) dx;
+            tMin = Math.max(tMin, Math.min(tx1, tx2));
+            tMax = Math.min(tMax, Math.max(tx1, tx2));
+        } else if (ox < minX || ox >= maxX) {
+            return false;
+        }
+
+        // Y slab
+        if (dy != 0) {
+            double ty1 = (minY - oy) / (double) dy;
+            double ty2 = (maxY - oy) / (double) dy;
+            tMin = Math.max(tMin, Math.min(ty1, ty2));
+            tMax = Math.min(tMax, Math.max(ty1, ty2));
+        } else if (oy < minY || oy >= maxY) {
+            return false;
+        }
+
+        // Intersection exists for t ≥ 0
+        return tMax >= Math.max(0, tMin);
+    }
+
 
     @SuppressWarnings("unused")
     private static void turn() throws GameActionException {
@@ -403,8 +527,7 @@ public class RobotPlayer {
 
     public static boolean findLocationinGlobal(MapLocation loc) throws GameActionException {
         System.out.println("Checking position " + loc.x + ", " + loc.y);
-        for (int i = 0; i < numMines; i++) 
-        {
+        for (int i = 0; i < numMines; i++) {
             MapLocation mineLocation = getMineLocation(i);
             System.out.println("In global " + mineLocation.x + ", " + mineLocation.y);
             if (mineLocation.x == loc.x && mineLocation.y == loc.y) {
@@ -415,7 +538,7 @@ public class RobotPlayer {
         return false;
     }
 
-    /// Add this location to list if 
+    /// Add this location to list if
     public static boolean recordCheeseMine(MapLocation tileLocation) {
         if (cheeseMineSet.contains(tileLocation))
             return false;
