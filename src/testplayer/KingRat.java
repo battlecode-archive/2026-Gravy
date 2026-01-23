@@ -115,6 +115,8 @@ public class KingRat extends RobotPlayer {
 
         if (currentRatCost <= lowRatNumber) {
             buildRatThreshold = 0;
+        } else if (currentRatCost <= 30) {
+            buildRatThreshold = 500;
         } else if (currentRatCost <= midRatNumber) {
             buildRatThreshold = 1000;
         } else {

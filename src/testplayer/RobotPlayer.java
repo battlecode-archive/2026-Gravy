@@ -142,6 +142,7 @@ public class RobotPlayer {
             BabyRat.smallDistanceWeight = 3;
             BabyRat.midDistanceWeight = 2;
             BabyRat.largeDistanceWeight = 1;
+            BabyRat.minMinesToAssign = 2;
         } else if (mapWidth * mapHeight <= mediumMapThreshold) {
             KingRat.buildRatThreshold = 800;
             KingRat.ratCostCap = 40;

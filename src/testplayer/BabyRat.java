@@ -105,19 +105,19 @@ public class BabyRat extends RobotPlayer {
             } else {
                 int numRats = (currentRatCost / 10 - 1) * 4;
                 if (numRats >= numMines * 3) {
-                    if (myId % 3 == 0) {
+                    if (betterID % 3 == 0) {
                         return RatState.TO_ASSIGNED_MINE;
                     } else {
                         return RatState.SEARCHING;
                     }
                 } else if (numRats >= numMines * 2) {
-                    if (myId % 2 == 0) {
+                    if (betterID % 2 == 0) {
                         return RatState.TO_ASSIGNED_MINE;
                     } else {
                         return RatState.SEARCHING;
                     }
                 } else {
-                    if (myId % 3 != 2) {
+                    if (betterID % 3 != 2) {
                         return RatState.TO_ASSIGNED_MINE;
                     } else {
                         return RatState.SEARCHING;
@@ -125,10 +125,10 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         } else {
-            if (myId % 2 == 1)
+            if (betterID % 2 == 1)
                 return RatState.AGGRESSIVE;
             else {
-                if ((myId % 3 == 0) || numMines == 0)
+                if ((betterID % 3 == 0) || numMines == 0)
                     return RatState.SEARCHING;
                 else
                     return RatState.TO_ASSIGNED_MINE;
@@ -180,7 +180,7 @@ public class BabyRat extends RobotPlayer {
         }
 
         if (rc.getRoundNum() >= 1900) {
-            if (myId % 2 == 0) {
+            if (betterID % 2 == 0) {
                 if (promoted == false) {
                     ratStatus = RatState.PROMOTING;
                 } else {
@@ -566,7 +566,8 @@ public class BabyRat extends RobotPlayer {
             if (!(x == x0 && y == y0) && !(x == x1 && y == y1)) {
                 MapLocation loc = new MapLocation(x, y);
                 if (rc.canSenseLocation(loc)) {
-                    if (!rc.senseMapInfo(loc).isPassable()) {
+                    MapInfo tileInfo = rc.senseMapInfo(loc);
+                    if (tileInfo.isWall() || tileInfo.isDirt()) {
                         return true;
                     }
                 } else {
@@ -655,7 +656,9 @@ public class BabyRat extends RobotPlayer {
                 continue;
             }
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
-            if (tileRobot.getType().isBabyRatType() && tileRobot.getTeam() != myTeam && tileRobot.getID() != carryID) {
+            if (tileRobot.getType().isBabyRatType() && tileRobot.getTeam() != myTeam && tileRobot.getID() != carryID
+                    && Math.max(Math.abs(curLocation.x - tileLocation.x),
+                            Math.abs(curLocation.y - tileLocation.y)) <= 3) {
                 count++;
             }
         }
@@ -704,7 +707,12 @@ public class BabyRat extends RobotPlayer {
         rc.setIndicatorString("Number of enemies + allies is " + numEnemies +
                 numAllies);
         // if (closestEnemyLocation != null)
-        //     rc.setIndicatorString("Closest enemy is at " + closestEnemyLocation.x + ", " + closestEnemyLocation.y);
+        // rc.setIndicatorString("Closest enemy is at " + closestEnemyLocation.x + ", "
+        // + closestEnemyLocation.y);
+        if (closestEnemyLocation != null) {
+            // Don't break dirt when enemy is nearby
+            breakDirt = false;
+        }
 
         MapLocation tempCatLocation = isCatNearby();
         // If number of allies >= number of enemies
@@ -1065,7 +1073,7 @@ public class BabyRat extends RobotPlayer {
         curLocation = rc.getLocation();
         closestEnemyLocation = getClosestEnemy();
         numEnemies = getNumEnemies();
-        if (closestEnemyLocation != null && rc.canTurn()) {
+        if (closestEnemyLocation != null && rc.canTurn() && !checkWallsBetween(curLocation, closestEnemyLocation)) {
             if (numEnemies > numAllies || canBeStrafedByEnemy(curLocation, rc.getDirection(), closestEnemyLocation)) {
                 Direction toEnemy = curLocation.directionTo(closestEnemyLocation);
                 if (toEnemy != Direction.CENTER) {

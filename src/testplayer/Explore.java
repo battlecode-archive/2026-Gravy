@@ -94,6 +94,8 @@ public class Explore extends RobotPlayer {
     }
 
     public static void doRandomMove(boolean breakDirt) throws GameActionException {
+        if (BabyRat.willNotMove) 
+            return;
         if (!flag){
             init();
             reset();
