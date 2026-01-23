@@ -1,8 +1,7 @@
 package testplayer;
 
-import java.util.Random;
 import java.util.List;
-import java.util.ArrayList;
+import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
@@ -289,8 +288,6 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation findCampPosition(MapLocation cheeseMineLocation) throws GameActionException {
-        System.out.println("Finding camp position near cheese at: " + cheeseMineLocation.x + ", "
-                + cheeseMineLocation.y);
         // Manually check 4 positions around the cheese mine
         int countRats = 4;
         boolean aboveClear = false, belowClear = false, leftClear = false, rightClear = false;
@@ -447,7 +444,6 @@ public class BabyRat extends RobotPlayer {
             if (msg.getSenderID() == myId || message.type != MessageType.ENEMY_BABY_RAT_LOCATION)
                 continue;
             MapLocation loc = decodeLocation(message.messageContent);
-            System.out.println("Enemy is at " + loc.x + ", " + loc.y);
             int dist = curLocation.distanceSquaredTo(loc);
             if (dist < minDist) {
                 minDist = dist;
@@ -488,7 +484,6 @@ public class BabyRat extends RobotPlayer {
             if (info.getTeam() == myTeam || !info.getType().isBabyRatType())
                 continue;
             MapLocation enemyLocation = info.getLocation();
-            System.out.println("Enemy locations at " + enemyLocation.x + ", " + enemyLocation.y);
             if (canBeStrafedByEnemy(myLocation, myDirection, enemyLocation))
                 return true;
         }
@@ -1133,7 +1128,6 @@ public class BabyRat extends RobotPlayer {
         MapLocation closestMineLocation = null;
         for (int i = 0; i < cheeseMineLocations.size(); i++) {
             MapLocation mineLocation = cheeseMineLocations.get(i);
-            System.out.println("Trying position " + mineLocation.x + ", " + mineLocation.y);
             boolean hasAppearedInGlobalArray = findLocationinGlobal(mineLocation);
             if (hasAppearedInGlobalArray)
                 continue;
@@ -1147,7 +1141,6 @@ public class BabyRat extends RobotPlayer {
 
         if (id == -1)
             return;
-        System.out.println("I will squeak position " + closestMineLocation.x + ", " + closestMineLocation.y);
         sendSqueak(MessageType.CHEESE_MINE, encodeLocation(closestMineLocation));
         cheeseMineLocations.remove(id);
     }
@@ -1271,9 +1264,7 @@ public class BabyRat extends RobotPlayer {
         }
         // Found enemy king, start attacking
         else if (enemyKingLocation != null) {
-            System.out.println("Enemy king is at " + enemyKingLocation.x + ", " + enemyKingLocation.y);
             // Has not found symmetry, attack
-            System.out.println("Enemy king location is " + enemyKingLocation.x + ", " + enemyKingLocation.y);
             if (!hasFoundEnemyKingGlobally()) {
                 ratStatus = RatState.RETURNING;
                 targetCheeseLocation = null;
@@ -1641,9 +1632,7 @@ public class BabyRat extends RobotPlayer {
             if (closestTrapPosition != null) {
                 rc.placeRatTrap(closestTrapPosition);
                 lastRoundSinceRatTrap = curRound;
-                System.out.println("Squeaked position " + squeakMessage);
                 MapLocation enemyLocation = decodeLocation(squeakMessage);
-                System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
             }
         }
 
@@ -1665,9 +1654,7 @@ public class BabyRat extends RobotPlayer {
         // If can attack enemy king rat, do so
         if (rc.canAttack(enemyKingLocation)) {
             rc.attack(enemyKingLocation);
-            System.out.println("Squeaked position " + squeakMessage);
             MapLocation enemyLocation = decodeLocation(squeakMessage);
-            System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
         }
 
         // Try attacking again after movement
@@ -1959,7 +1946,6 @@ public class BabyRat extends RobotPlayer {
             targetEnemyLocation = null;
             assignedMine = null;
         } else if (enemyKingLocation != null) {
-            System.out.println("Enemy king is at " + enemyKingLocation.x + ", " + enemyKingLocation.y);
             if (!hasFoundEnemyKingGlobally()) {
                 ratStatus = RatState.RETURNING;
                 targetCheeseLocation = null;

@@ -1,8 +1,7 @@
 package testplayer;
 
-import java.util.Random;
 import java.util.List;
-import java.util.ArrayList;
+import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
@@ -156,32 +155,27 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void updateSymmetryBroken(int value) throws GameActionException {
-        // System.out.println(value);
+        if (symmetry != -1) return;
         if ((readGlobalArray(63 + 0, 63 + 0) == 0) && (value & 1) != 0) {
             writeGlobalArray(63 + 0, 63 + 0, 1);
-            System.out.println("King received broken symmetry 0");
         }
         if ((readGlobalArray(63 + 1, 63 + 1) == 0) && (value & 2) != 0) {
             writeGlobalArray(63 + 1, 63 + 1, 1);
-            System.out.println("King received broken symmetry 1");
         }
         if ((readGlobalArray(63 + 2, 63 + 2) == 0) && (value & 4) != 0) {
             writeGlobalArray(63 + 2, 63 + 2, 1);
-            System.out.println("King received broken symmetry 2");
         }
     }
 
     private static void writeNewMine(MapLocation mineLocation) throws GameActionException {
         if (numMines >= maxGlobalMines)
             return;
-        System.out.println("Writing new mine location " + mineLocation.x + ", " + mineLocation.y);
         writeGlobalArray(85 + 12 * numMines, 85 + 12 * (numMines + 1) - 1, encodeLocation(mineLocation));
         numMines++;
         writeGlobalArray(79, 84, numMines);
     }
 
     private static void updateEnemyKingLocation(int value) throws GameActionException {
-        // System.out.println(value);
         MapLocation enemyKingLocation = decodeLocation(value);
         writeGlobalArray(67, 78, encodeLocation(enemyKingLocation));
         if (!hasFoundEnemyKingGlobally())
@@ -193,7 +187,6 @@ public class KingRat extends RobotPlayer {
         if (i >= numMines) return;
         MapLocation mineLocation = getMineLocation(i);
         MapLocation symMineLocation = SymmetryManager.getSymmetric(mineLocation);
-        // System.out.println("Symmetric mine location is at " + symMineLocation.x + ", " + symMineLocation.y);
         boolean isNewMine = recordCheeseMine(symMineLocation);
         if (isNewMine) {
             writeNewMine(symMineLocation);
@@ -202,8 +195,6 @@ public class KingRat extends RobotPlayer {
 
     private static void updateCheeseMinesList(int value) throws GameActionException {
         MapLocation mineLocation = decodeLocation(value);
-        // System.out.println("Heard squeak for location " + mineLocation.x + ", " +
-        // mineLocation.y);
         boolean isNewMine = recordCheeseMine(mineLocation);
         if (isNewMine) {
             writeNewMine(mineLocation);
@@ -222,6 +213,8 @@ public class KingRat extends RobotPlayer {
             // We do a fresh restart
             int lastKingCount = readGlobalArray(0, 2);
             writeGlobalArray(0, 2, 0);
+            // Rewrite positions of dead kings to zero
+            for (int i = 4; i >= lastKingCount; i--) writeGlobalArray(3 + 12 * i, 14 + 12 * i, 0);
         }
         MapLocation kingLoc = rc.getLocation();
         int idx = readGlobalArray(0, 2);
@@ -535,12 +528,14 @@ public class KingRat extends RobotPlayer {
     }
 
     /// When camping, choose next direction to gain best profits
-    private static Direction chooseMovementDirection(MapLocation mineLocation) throws GameActionException {
+    private static Direction chooseMovementDirection() throws GameActionException {
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
 
-        double bestEval = 0f; // Ensure we always move
+        float bestEval = 0f; // Ensure we always move
         Direction bestDirection = Direction.CENTER;
 
+        List<MapLocation> kings = getAllKingLocations();
+        int kingCount = readGlobalArray(0, 2); // Give priority to early-processed kings
         for (Direction dir : directions) {
             if (!rc.canMove(dir))
                 continue;
@@ -549,15 +544,27 @@ public class KingRat extends RobotPlayer {
                 continue;
 
             // Prioritize positions close to the center with a weight
-            double centerWeight = .5f;
-            double eval = evaluatePosition(futureLocation)
-                    + centerWeight * interpolate(centerLocation.distanceSquaredTo(futureLocation));
+            float centerWeight = .5f;
+            float kingDensityWeight = -2f; // Try to stay far from other kings to increase spread
+            float eval = evaluatePosition(futureLocation)
+                    + centerWeight * interpolate(centerLocation.distanceSquaredTo(futureLocation))
+                    + kingDensityWeight * evaluateDensityOfKing(kingCount, futureLocation, kings);
             if (eval > bestEval) {
                 bestEval = eval;
                 bestDirection = dir;
             }
         }
         return bestDirection;
+    }
+
+    private static float evaluateDensityOfKing(int kingCount, MapLocation location, List<MapLocation> kings) throws GameActionException {
+        float density = 0f;
+        for (int i = 0; i < Math.min(kings.size(), kingCount - 1); i++) {
+            int dist = kings.get(i).distanceSquaredTo(location);
+            if (dist >= promoteStats.minDistance) continue;
+            density += interpolate(kings.get(i).distanceSquaredTo(location));
+        }
+        return density;
     }
 
     private static int evaluateMine(MapLocation mineLocation) throws GameActionException {
@@ -612,17 +619,17 @@ public class KingRat extends RobotPlayer {
         return bestMine;
     }
 
-    private static double interpolate(double x) throws GameActionException {
-        double minValue = 1;
-        double maxValue = 20;
-        double rateOfDecrease = .05f;
+    private static float interpolate(float x) throws GameActionException {
+        float minValue = 1;
+        float maxValue = 20;
+        float rateOfDecrease = .05f;
 
         // Graph this for better understanding
         return minValue + (maxValue - minValue) / (1f + rateOfDecrease / (maxValue - minValue) * x);
     }
 
-    private static double evaluatePosition(MapLocation position) throws GameActionException {
-        double evaluation = 0f;
+    private static float evaluatePosition(MapLocation position) throws GameActionException {
+        float evaluation = 0f;
         for (MapLocation mineLocation : cheeseMineLocations) {
             evaluation += interpolate(mineLocation.distanceSquaredTo(position));
         }
@@ -630,22 +637,16 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void Camping() throws GameActionException {
-        // if (!cheeseMineLocations.isEmpty())
-        // rc.setIndicatorString(cheeseMineLocations.get(0).x + ", " +
-        // cheeseMineLocations.get(0).y);
         boolean foundEnemyRat = foundNearbyEnemyRat();
         boolean foundCat = foundNearbyCat();
 
         tryToSpawnRat();
         tryToPickUpCheese();
 
-        MapLocation campLocation = findValidCampMine();
-        rc.setIndicatorString("Camping at " + (campLocation != null ? (campLocation.x + ", " + campLocation.y) : "null"));
-        // If we're stable on this camp, find another candidate to promote king at
-        if (true || rc.getLocation().distanceSquaredTo(campLocation) == 0) {
-            tryPrepareAnotherPromotion();
-        }
-        Direction dir = chooseMovementDirection(campLocation);
+        // Find another candidate to promote king at
+        tryPrepareAnotherPromotion();
+        
+        Direction dir = chooseMovementDirection();
 
         if (rc.canMove(dir)) {
             // If can move and after moving it's not too close to center, do it.
