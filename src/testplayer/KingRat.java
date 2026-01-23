@@ -214,7 +214,7 @@ public class KingRat extends RobotPlayer {
             int lastKingCount = readGlobalArray(0, 2);
             writeGlobalArray(0, 2, 0);
             // Rewrite positions of dead kings to zero
-            for (int i = 4; i >= lastKingCount; i--) writeGlobalArray(3 + 12 * i, 14 + 12 * i, 0);
+            clearBits(3 + 12 * lastKingCount, 3 + 12*5 - 1);
         }
         MapLocation kingLoc = rc.getLocation();
         int idx = readGlobalArray(0, 2);
@@ -409,6 +409,25 @@ public class KingRat extends RobotPlayer {
             rc.attack(enemyRatLocation);
     }
 
+    /// found[0] is cat, found[1] is enemy baby rat
+    private static void findNearbyHazards(boolean[] found) throws GameActionException {
+        for (MapInfo tile : nearbyTiles) {
+            MapLocation tileLocation = tile.getMapLocation();
+
+            if (!rc.canSenseRobotAtLocation(tileLocation))
+                continue;
+
+            RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
+            UnitType tileType = tileRobot.getType();
+
+            // Anticipate nearby cat
+            if (tileType.isCatType()) {
+                found[0] = true;
+            }
+            else if (tileRobot.getTeam() == rc.getTeam().opponent()) found[1] = true;
+        }
+    }
+
     private static boolean foundNearbyCat() throws GameActionException {
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
@@ -486,9 +505,6 @@ public class KingRat extends RobotPlayer {
         int sumY = 0;
         int considered = 0;
         for (MapLocation mineLocation : cheeseMineLocations) {
-            int distToKing = mineLocation.distanceSquaredTo(rc.getLocation());
-            // if (distToKing > cm_distToKingUpperbound) continue;
-
             sumX += mineLocation.x;
             sumY += mineLocation.y;
             considered++;
@@ -506,8 +522,10 @@ public class KingRat extends RobotPlayer {
 
     private static void Normal() throws GameActionException {
         waitTimer--;
-        boolean foundEnemyRat = foundNearbyEnemyRat();
-        boolean foundCat = foundNearbyCat();
+        boolean[] temp = new boolean[2];
+        findNearbyHazards(temp);
+        boolean foundCat = temp[0];
+        boolean foundEnemyRat = temp[1];
 
         tryToSpawnRat();
         tryToPickUpCheese();
@@ -637,8 +655,10 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void Camping() throws GameActionException {
-        boolean foundEnemyRat = foundNearbyEnemyRat();
-        boolean foundCat = foundNearbyCat();
+        boolean[] temp = new boolean[2];
+        findNearbyHazards(temp);
+        boolean foundCat = temp[0];
+        boolean foundEnemyRat = temp[1];
 
         tryToSpawnRat();
         tryToPickUpCheese();
@@ -710,7 +730,7 @@ public class KingRat extends RobotPlayer {
 
     private static void RunFromRat() throws GameActionException {
         waitTimer = Math.max(waitTimer, enemyRatCooldown);
-        boolean foundCat = foundNearbyCat();
+        boolean foundCat = false;
         MapLocation enemyRatLocation = null;
         UnitType enemyType = null;
 
@@ -722,6 +742,8 @@ public class KingRat extends RobotPlayer {
 
             RobotInfo tileRobot = rc.senseRobotAtLocation(tileLocation);
             UnitType tileType = tileRobot.getType();
+
+            if (tileType.isCatType()) foundCat = true;
             Team tileTeam = tileRobot.getTeam();
 
             // Find enemy rat location
@@ -787,7 +809,7 @@ public class KingRat extends RobotPlayer {
         } else {
             int spawnPosition = getSpawnPosition();
             MapLocation spawnLocationHasDirt = null;
-            for (MapInfo tile : nearbyTiles) {
+            for (MapInfo tile : rc.senseNearbyMapInfos(GameConstants.BUILD_ROBOT_RADIUS_SQUARED)) {
                 MapLocation tileLocation = tile.getMapLocation();
                 // Build rat if we're rich
                 // Slightly controlled reproduction because we are not animals
@@ -814,12 +836,9 @@ public class KingRat extends RobotPlayer {
     }
 
     private static void tryToPickUpCheese() throws GameActionException {
-        for (MapInfo tile : nearbyTiles) {
-            MapLocation tileLocation = tile.getMapLocation();
-            if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(tileLocation)) {
-                rc.pickUpCheese(tileLocation);
-            }
-        }
+        MapLocation curLoc = rc.getLocation();
+        MapInfo tile = rc.senseMapInfo(curLoc);
+        if (tile.getCheeseAmount() > 0 && rc.canPickUpCheese(curLoc)) rc.pickUpCheese(curLoc);
     }
 
     private static boolean checkSpotForRatSpawn(MapLocation tileLocation, int spawnPosition)
