@@ -738,23 +738,35 @@ public class KingRat extends RobotPlayer {
                 previousSpawnLocation = null;
             }
         } else {
-            int spawnPosition = getSpawnPosition();
             MapLocation spawnLocationHasDirt = null;
-            for (MapInfo tile : nearbyTiles) {
-                MapLocation tileLocation = tile.getMapLocation();
-                // Build rat if we're rich
-                // Slightly controlled reproduction because we are not animals
-                if (globalCheeseAmount >= buildRatThreshold
-                        && checkPosition(tileLocation, spawnPosition)
-                        && rc.getCurrentRatCost() <= ratCostCap) {
-                    if (rc.canBuildRat(tileLocation)) {
-                        rc.buildRat(tileLocation);
-                        lastRoundSinceSpawn = curRound;
-                        return;
-                    } else if (rc.senseMapInfo(tileLocation).isDirt()
-                            && tileLocation.distanceSquaredTo(curLocation) <= 8) {
-                        spawnLocationHasDirt = tileLocation;
+
+            // Build rat if we're rich
+            // Slightly controlled reproduction because we are not animals
+            if (globalCheeseAmount >= buildRatThreshold
+                && rc.getCurrentRatCost() <= ratCostCap){
+                
+                MapLocation bestSpawn = null;
+                int bestEval = 0;
+                for (MapInfo tile : nearbyTiles) {
+                    MapLocation tileLocation = tile.getMapLocation();
+                    int dist = tileLocation.distanceSquaredTo(curLocation);
+                    if (dist < 4 || dist > 8) continue;
+
+                    int eval = evalSpawnLocation(tileLocation);
+                    if (eval > bestEval){
+                        bestEval = eval;
+                        bestSpawn = tileLocation;
                     }
+                }
+                if (bestSpawn == null)
+                    return;
+                if (rc.canBuildRat(bestSpawn)){
+                    rc.buildRat(bestSpawn);
+                    lastRoundSinceSpawn = curRound;
+                    return;
+                }
+                else if (rc.senseMapInfo(bestSpawn).isDirt()){
+                    spawnLocationHasDirt = bestSpawn;
                 }
             }
             if (spawnLocationHasDirt != null) {
@@ -764,6 +776,16 @@ public class KingRat extends RobotPlayer {
                 }
             }
         }
+    }
+
+    private static int evalSpawnLocation(MapLocation spawnLocation) throws GameActionException{
+        if (rc.canBuildRat(spawnLocation)){
+            return 10000 + mapWidth + mapHeight - spawnLocation.distanceSquaredTo(new MapLocation(midX1, midY1));
+        }
+        if (rc.senseMapInfo(spawnLocation).isDirt()){
+            return 10000 - spawnLocation.distanceSquaredTo(new MapLocation(midX1, midY1));
+        }
+        return 0;
     }
 
     private static void tryToPickUpCheese() throws GameActionException {
