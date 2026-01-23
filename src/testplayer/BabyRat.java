@@ -6,6 +6,7 @@ import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
@@ -117,7 +118,7 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation promoteLocation = null;
 
     public static void run() throws GameActionException {
-        rc.setIndicatorString("I'm still a baby!");
+        // rc.setIndicatorString("I'm still a baby!");
         // === GLOBAL BEHAVIOR ===
         tryToPickUpCheese();
         allCheeseAmount = rc.getRawCheese() + rc.getGlobalCheese(); // RACE CONDITIONS YALL THESE THINGS COST 1 BYTECODE
@@ -184,7 +185,7 @@ public class BabyRat extends RobotPlayer {
         }
 
         if (rc.getRoundNum() >= 1900) {
-            boolean promoted = readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 1;
+            boolean promoted = readGlobalArray(0, 2) >= 2;
             if(promoted){
                 ratStatus = RatState.AGGRESSIVE;
             }
@@ -793,12 +794,10 @@ public class BabyRat extends RobotPlayer {
     private static MapLocation updateKingRatLocation() throws GameActionException {
         int minDist = 1_000_000_000;
         MapLocation nearestKing = null;
-        // Read king rat location from shared array
-        for (int st = 3; st <= 3+12; st += 12) {
-            int kingValue = readGlobalArray(st, st + 12 - 1);
-            if (kingValue == 0) continue; // This fatass cannot fit into (0, 0)
-            MapLocation kingPos = decodeLocation(kingValue);
 
+        List<MapLocation> kingLocations = getAllKingLocations();
+        // Read king rat location from shared array
+        for (MapLocation kingPos : kingLocations) {
             int dist = kingPos.distanceSquaredTo(rc.getLocation());
             if (dist <= minDist) {
                 minDist = dist;
@@ -866,7 +865,7 @@ public class BabyRat extends RobotPlayer {
 
     private static void tryHelpPromoting() throws GameActionException {
         MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
-        boolean transition = readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 0
+        boolean transition = readGlobalArray(0, 2) <= promoteStats.maxKings
         && readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd) > 0
         && rc.getLocation().distanceSquaredTo(mineLocation) <= promoteStats.helpRadius
         && rc.getID() % PromoteStats.proportionRat == 0
@@ -1395,9 +1394,9 @@ public class BabyRat extends RobotPlayer {
         if (promoteLocation == null) {
             int minDist = 100000000;
             MapLocation kingLocation = updateKingRatLocation();
-            for (int i = 0; i <= 1; i++) {
-                for (int j = 0; j <= 1; j++) {
-                    MapLocation checking = new MapLocation(i * (mapWidth - 1), j * (mapHeight - 1));
+            for (int i = 0; i <= 3; i++) {
+                for (int j = 0; j <= 3; j++) {
+                    MapLocation checking = new MapLocation(i * (mapWidth - 1) / 3, j * (mapHeight - 1) / 3);
                     if (kingLocation == null) {
                         continue;
                     }
@@ -1409,7 +1408,7 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
-        if (curLocation.distanceSquaredTo(promoteLocation) > 49) {
+        if (curLocation.distanceSquaredTo(promoteLocation) > 16) {
             BugNavigator.moveTo(promoteLocation, true);
         } else {
             Direction toPromote = curLocation.directionTo(promoteLocation);
@@ -1552,12 +1551,12 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void PreparedPromoting() throws GameActionException {
-        rc.setIndicatorDot(rc.getLocation(), 255, 0, 255);
         // If we have already promoted, transit -> SEARCHING
-        if (!goodEconomyFor2Kings() || readGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit) == 1) {
-            ratStatus = originalState;
+        if (!goodEconomyFor2Kings() || readGlobalArray(0, 2) > promoteStats.maxKings || (curRound > GameConstants.RAT_KING_CUTOFF_ROUND && readGlobalArray(0, 2) > 1)) {
+            ratStatus = RatState.SEARCHING;
             return;
         }
+        rc.setIndicatorDot(rc.getLocation(), 255, 0, 255);
         MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
         rc.setIndicatorString("Current promotion location is " + mineLocation.x + ", " + mineLocation.y);
         for (MapInfo tile : nearbyTiles) {
@@ -1577,7 +1576,6 @@ public class BabyRat extends RobotPlayer {
     private static void promoteNewKing() throws GameActionException {
         if (!rc.canBecomeRatKing()) return;
         rc.becomeRatKing();
-        writeGlobalArray(promoteStats.hasBuiltBit, promoteStats.hasBuiltBit, 1);
         writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, 0);
         int kingRats = readGlobalArray(0, 2);
         writeGlobalArray(0, 2, kingRats + 1);
@@ -1587,12 +1585,12 @@ public class BabyRat extends RobotPlayer {
 
     private static MapLocation getNewMine(boolean willRNG) throws GameActionException {
         List<MapLocation> validMines = new ArrayList<>();
+        List<MapLocation> kingLocations = getAllKingLocations();
         for (int i = 0; i < numMines; i++) {
             MapLocation mineLocation = getMineLocation(i);
             boolean closeToKing = false;
-            for(int j=3; j <= 3+12; j++) {
-                if (readGlobalArray(j, j+12-1) == 0) continue;
-                if (decodeLocation(readGlobalArray(j, j+12-1)).distanceSquaredTo(mineLocation) <= promoteStats.pickCheeseRadius) closeToKing = true;
+            for(MapLocation kingPos : kingLocations) {
+                if (kingPos.distanceSquaredTo(mineLocation) <= promoteStats.pickCheeseRadius) closeToKing = true;
             }
             System.out.println("Mine number " + i + " is " + mineLocation.x + ", " + mineLocation.y + " with distance " + mineLocation.distanceSquaredTo(kingRatLocation));
             if (closeToKing)

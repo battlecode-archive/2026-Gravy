@@ -14,11 +14,13 @@ import battlecode.common.RobotController;
 import battlecode.common.Team;
 
 class PromoteStats {
-    public static int maxKings = 2;
+    public static int maxKings = 5;
     public static int minRatCount = 20;
-    public static int minCheese = 1100; 
+    public static int minCheese;
+    public static int baseCheese = 900;
+    public static int cheesePerKing = 200;
     public static int minMinesKnown = 5;
-    public static int minDistance = 100;
+    public static int minDistance = 81;
     public static int minRound = 100;
 
     // 1/x of all rats rush to destination location
@@ -28,7 +30,6 @@ class PromoteStats {
     public static int breakDirtRadius = 2;
 
     // Some statics
-    public static final int hasBuiltBit = 625;
     public static final int buildLocationSt = 626;
     public static final int buildLocationEnd = 639;
 }
@@ -197,8 +198,8 @@ public class RobotPlayer {
     // bit 66-84: enemy king location
     // bit 65-504: store mine positions
     // bit 505-516: store last update round
-    // bit 625: promoted yet ?
-    // bit 626-639: next promotion location
+    // bit 623-636: next promotion location
+    // bit 637-639: king counters
 
     // Returns int that starts from bit start to bit end (0-indexed)
     public static int readGlobalArray(int start, int end) throws GameActionException {
@@ -332,6 +333,9 @@ public class RobotPlayer {
 
         // Try/catch blocks stop unhandled exceptions, which cause your robot to
         // explode.
+
+        promoteStats.minCheese = promoteStats.baseCheese  + readGlobalArray(0, 2) * promoteStats.cheesePerKing;
+
         try {
             globalTurn();
 
@@ -425,6 +429,16 @@ public class RobotPlayer {
         int ratCountEstimate = ((rc.getCurrentRatCost() - 10) / 10) * 4;
         if (ratCountEstimate < promoteStats.minRatCount) return false;
         return true;
+    }
+
+    public static List<MapLocation> getAllKingLocations() throws GameActionException {
+        List<MapLocation> kingLocationsList = new ArrayList<>();
+        for (int i = 0; i < promoteStats.maxKings; i++) {
+            int encodedLocation = readGlobalArray(3 + i * 12, 14 + i * 12);
+            if (encodedLocation == 0) continue; // No king here
+            kingLocationsList.add(decodeLocation(encodedLocation));
+        }
+        return kingLocationsList;
     }
 
     public static void run(RobotController rc) throws GameActionException {
