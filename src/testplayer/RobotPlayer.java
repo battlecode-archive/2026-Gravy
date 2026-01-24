@@ -17,10 +17,10 @@ class PromoteStats {
     public static int maxKings = 5;
     public static int minRatCount = 20;
     public static int minCheese;
-    public static int baseCheese = 900;
+    public static int baseCheese = 800;
     public static int cheesePerKing = 200;
-    public static int minMinesKnown = 5;
-    public static int minDistance = 323;
+    public static int minMinesKnown = 4;
+    public static int minDistance = 144;
     public static int minRound = 100;
 
     // 1/x of all rats rush to destination location

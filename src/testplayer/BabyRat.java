@@ -1173,9 +1173,12 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void tryHelpPromoting() throws GameActionException {
-        MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
+        int buildLocValue = readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd);
+        if (buildLocValue == 0) return;
+        // Now it's a valid position
+        MapLocation mineLocation = decodeLocation(buildLocValue);
+
         boolean transition = readGlobalArray(0, 2) <= promoteStats.maxKings
-        && readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd) > 0
         && rc.getLocation().distanceSquaredTo(mineLocation) <= promoteStats.helpRadius
         && rc.getID() % PromoteStats.proportionRat == 0
         && goodEconomyFor2Kings();
@@ -2009,13 +2012,15 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void PreparedPromoting() throws GameActionException {
+        int buildLocValue = readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd);
         // If we have already promoted, transit -> SEARCHING
-        if (!goodEconomyFor2Kings() || readGlobalArray(0, 2) > promoteStats.maxKings || (curRound > GameConstants.RAT_KING_CUTOFF_ROUND && readGlobalArray(0, 2) > 1)) {
+        if (buildLocValue == 0 || !goodEconomyFor2Kings() || readGlobalArray(0, 2) >= promoteStats.maxKings || (curRound > GameConstants.RAT_KING_CUTOFF_ROUND && readGlobalArray(0, 2) > 1)) {
             ratStatus = RatState.SEARCHING;
             return;
         }
         rc.setIndicatorDot(rc.getLocation(), 255, 0, 255);
-        MapLocation mineLocation = decodeLocation(readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd));
+        
+        MapLocation mineLocation = decodeLocation(buildLocValue);
         rc.setIndicatorString("Current promotion location is " + mineLocation.x + ", " + mineLocation.y);
         for (MapInfo tile : nearbyTiles) {
             MapLocation tileLocation = tile.getMapLocation();
@@ -2023,9 +2028,17 @@ public class BabyRat extends RobotPlayer {
             && tileLocation.distanceSquaredTo(curLocation) <= PromoteStats.breakDirtRadius
             && rc.canRemoveDirt(tileLocation)) rc.removeDirt(tileLocation);
         }
-        if (rc.getLocation().distanceSquaredTo(mineLocation) <= PromoteStats.pickCheeseRadius) tryToPickUpCheese();
+        MapLocation curLocation = rc.getLocation();
+        if (curLocation.distanceSquaredTo(mineLocation) <= PromoteStats.pickCheeseRadius) tryToPickUpCheese();
 
-        if (rc.getLocation().distanceSquaredTo(mineLocation) > 2) BugNavigator.moveTo(mineLocation, true);
+        if (curLocation.distanceSquaredTo(mineLocation) > 2) {
+            BugNavigator.moveTo(mineLocation, true);
+        } else if (curLocation.distanceSquaredTo(mineLocation) > 0) {
+            // Try to move to center if can
+            Direction toMine = curLocation.directionTo(mineLocation);
+            if (rc.canMove(toMine)) rc.move(toMine);
+        }
+
         if (rc.canBecomeRatKing() && rc.getLocation().distanceSquaredTo(mineLocation) <= 2) {
             promoteNewKing();
         }
@@ -2037,8 +2050,6 @@ public class BabyRat extends RobotPlayer {
         writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, 0);
         int kingRats = readGlobalArray(0, 2);
         writeGlobalArray(0, 2, kingRats + 1);
-
-        rc.setIndicatorString("" + readGlobalArray(0, 2));
     }
 
     private static MapLocation[] getClosestMines(int k) throws GameActionException {
