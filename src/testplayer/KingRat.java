@@ -214,7 +214,7 @@ public class KingRat extends RobotPlayer {
             int lastKingCount = readGlobalArray(0, 2);
             writeGlobalArray(0, 2, 0);
             // Rewrite positions of dead kings to zero
-            clearBits(3 + 12 * lastKingCount, 3 + 12*5 - 1);
+            writeGlobalArray(3 + 12 * lastKingCount, 3 + 12*5 - 1, 0);
         }
         MapLocation kingLoc = rc.getLocation();
         int idx = readGlobalArray(0, 2);

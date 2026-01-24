@@ -299,42 +299,6 @@ public class RobotPlayer {
         }
     }
 
-    public static void clearBits(int l, int r) throws GameActionException {
-        int startWord = l / 10;
-        int endWord   = r / 10;
-
-        for (int word = startWord; word <= endWord; word++) {
-            int wordStartBit = word * 10;
-            int wordEndBit   = wordStartBit + 9;
-
-            // Fully covered word → single write
-            if (l <= wordStartBit && r >= wordEndBit) {
-                rc.writeSharedArray(word, 0);
-                continue;
-            }
-
-            int value = rc.readSharedArray(word);
-
-            int fromGlobal = Math.max(l, wordStartBit);
-            int toGlobal   = Math.min(r, wordEndBit);
-
-            // Convert to local bit indices (0 = MSB, 9 = LSB)
-            int fromLocal = 9 - (fromGlobal - wordStartBit);
-            int toLocal   = 9 - (toGlobal - wordStartBit);
-
-            int high = Math.min(fromLocal, toLocal);
-            int low  = Math.max(fromLocal, toLocal);
-
-            // Mask: 0s in [high..low], 1s elsewhere
-            int mask =
-                    (~(((1 << (low - high + 1)) - 1) << (9 - low))) & 0x3FF;
-
-            value &= mask;
-            rc.writeSharedArray(word, value);
-        }
-    }
-
-
     public static boolean hasFoundEnemyKingGlobally() throws GameActionException {
         return readGlobalArray(66, 66) == 1;
     }
