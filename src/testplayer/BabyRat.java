@@ -1409,7 +1409,7 @@ public class BabyRat extends RobotPlayer {
             transferedSymmetry = true;
         }
 
-        if (isReturningEnemyLocation && hasFoundEnemyKingGlobally()) {
+        if (isReturningEnemyLocation && hasFoundEnemyKingGlobally() && decodeLocation(enemyLocMessage).distanceSquaredTo(getEnemyKingLocation()) <= 8) {
             transferredEnemyLocation = true;
         }
         squeakMineLocationToKing(); // Prefer squeaking symmetry types over cheese mines
