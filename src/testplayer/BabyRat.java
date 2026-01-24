@@ -1205,6 +1205,8 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
+        tryTransferCheeseToKing(kingRatLocation);
+
         if (targetEnemyLocation != null) {
             BugNavigator.moveTo(targetEnemyLocation, true);
         } else if (targetCheeseLocation == null) {
@@ -1355,8 +1357,7 @@ public class BabyRat extends RobotPlayer {
         // isReturningEnemyLocation + " raw cheese "
         // + rawCheeseAmount);
         if (!isReturningSymmetry && !isReturningEnemyLocation) { // returning cheese
-            if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
-                rc.transferCheese(kingRatLocation, rawCheeseAmount);
+            if (tryTransferCheeseToKing(kingRatLocation)) {
                 if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                     int symSqueak = SymmetryManager.writeBrokenSymmetry();
                     if (symSqueak > 0)
@@ -1374,9 +1375,7 @@ public class BabyRat extends RobotPlayer {
             }
         } else if (isReturningSymmetry) { // returning symmetry
             if (curLocation.distanceSquaredTo(kingRatLocation) <= 16) {
-                if (rc.canTransferCheese(kingRatLocation, rawCheeseAmount)) {
-                    rc.transferCheese(kingRatLocation, rawCheeseAmount);
-                }
+                tryTransferCheeseToKing(kingRatLocation);
                 if (!SymmetryManager.hasFoundSymmetryGlobally()) {
                     int symSqueak = SymmetryManager.writeBrokenSymmetry();
                     if (symSqueak > 0)
@@ -1482,6 +1481,9 @@ public class BabyRat extends RobotPlayer {
             }
         }
         tryAttackingEnemies(closestEnemyLocation);
+
+        // Try transfer first
+        tryTransferCheeseToKing(kingRatLocation);
 
         if (targetEnemyLocation != null) {
             BugNavigator.moveTo(targetEnemyLocation, true);
@@ -1641,6 +1643,9 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
+        // Try transfer first
+        tryTransferCheeseToKing(kingRatLocation);
+
         if (curLocation.distanceSquaredTo(enemyKingLocation) > 2) {
             // Move closer to enemy king rat
             BugNavigator.moveTo(enemyKingLocation, true);
@@ -1680,6 +1685,8 @@ public class BabyRat extends RobotPlayer {
             }
         }
         tryAttackingEnemies(closestEnemyLocation);
+        // Try transfer first
+        tryTransferCheeseToKing(kingRatLocation);
 
         if (targetEnemyLocation != null) {
             // rc.setIndicatorString(
@@ -1783,6 +1790,9 @@ public class BabyRat extends RobotPlayer {
             }
         }
 
+        // Try transfer first
+        tryTransferCheeseToKing(kingRatLocation);
+
         if (curLocation.distanceSquaredTo(promoteLocation) > 49) {
             BugNavigator.moveTo(promoteLocation, true);
         } else {
@@ -1881,6 +1891,9 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
+
+        // Try transfer first
+        tryTransferCheeseToKing(kingRatLocation);
 
         if (targetEnemyLocation != null) {
             BugNavigator.moveTo(targetEnemyLocation, true);
@@ -2075,5 +2088,21 @@ public class BabyRat extends RobotPlayer {
                 rc.pickUpCheese(tileLocation);
             }
         }
+    }
+
+    private static boolean tryTransferCheeseToKing(MapLocation kingLoc) throws GameActionException {
+        // We can transfer to any of the 3x3 square of the king
+        if (rc.canTransferCheese(kingLoc, rawCheeseAmount)) {
+            rc.transferCheese(kingLoc, rawCheeseAmount);
+            return true;
+        }
+        for (Direction dir : directions) {
+            MapLocation otherKingLoc = kingLoc.add(dir);
+            if (rc.canTransferCheese(otherKingLoc, rawCheeseAmount)) {
+                rc.transferCheese(otherKingLoc, rawCheeseAmount);
+                return true;
+            }
+        }
+        return false;
     }
 }
