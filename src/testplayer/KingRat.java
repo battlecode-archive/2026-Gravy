@@ -488,10 +488,6 @@ public class KingRat extends RobotPlayer {
         handleMovement(null, null);
     }
 
-    private static float lerp(float a, float b, float t) {
-        return (1f-t) * a + t * b;
-    }
-
     /// When camping, choose next direction to gain best profits
     private static Direction chooseMovementDirection() throws GameActionException {
         if (!rc.isMovementReady()) return Direction.CENTER;
@@ -503,25 +499,14 @@ public class KingRat extends RobotPlayer {
         float bestEval = -1_000_000_000f; // Ensure we always move
         Direction bestDirection = Direction.CENTER;
 
-        float lowHealthScaleFactor = 2.5f;
-        int toCenterLowerbound = (int)(cm_distToCenterLowerbound * lerp(1f, lowHealthScaleFactor, (float)rc.getHealth() / 600f));
-
         List<MapLocation> kings = getAllKingLocations();
         int kingCount = readGlobalArray(0, 2); // Give priority to early-processed kings
         for (Direction dir : directions) {
             if (!rc.canMove(dir))
                 continue;
             MapLocation futureLocation = rc.getLocation().add(dir);
-            int distToCenter = rc.getLocation().distanceSquaredTo(centerLocation);
-            int futureDistToCenter = futureLocation.distanceSquaredTo(centerLocation);
-            if (distToCenter >= toCenterLowerbound) {
-                if (futureDistToCenter < toCenterLowerbound)
-                    continue; // Don't step too close into center
-            }
-            else {
-                // Try to step further away from center
-                if (futureDistToCenter < distToCenter) continue;
-            }
+            if (futureLocation.distanceSquaredTo(centerLocation) < cm_distToCenterLowerbound)
+                continue;
 
             // Prioritize positions close to the center with a weight
             float eval = evaluatePosition(futureLocation)
