@@ -15,19 +15,23 @@ import battlecode.common.Team;
 
 class PromoteStats {
     public static int maxKings = 5;
-    public static int minRatCount = 20;
-    public static int minCheese;
-    public static int baseCheese = 800;
-    public static int cheesePerKing = 200;
-    public static int minMinesKnown = 4;
-    public static int minDistance = 144;
-    public static int minRound = 100;
+    public static int minRatCount = 20; // Min rat count to begin another round of promotion
+    public static int minCheeseBegin; // If we have this much cheese, try promoting
+    public static int baseCheeseBegin = 800;
+    public static int cheeseBeginPerKing = 200;
+    public static int minCheeseCancel; // If we are promoting, and we have lower than this, cancel
+    public static int baseCheeseCancel = 800;
+    public static int cheeseCancelPerKing = 200;
+
+    public static int minMinesKnown = 4; // Only start promoting once we know this many mines
+    public static int minDistance = 144; // Choose a mine that's farther than this from any other king
+    public static int minRound = 100; // Min round to start promoting
 
     // 1/x of all rats rush to destination location
     public static int proportionRat = 1;
-    public static int helpRadius = 175;
-    public static int pickCheeseRadius = 25;
-    public static int breakDirtRadius = 2;
+    public static int helpRadius = 175; // Rats in this radius go towards promote location
+    public static int pickCheeseRadius = 25; // Rats this much distance from location pick up cheese
+    public static int breakDirtRadius = 2; // Break dirt in this radius of promote location
 
     // Some statics
     public static final int buildLocationSt = 626;
@@ -457,7 +461,8 @@ public class RobotPlayer {
         // Try/catch blocks stop unhandled exceptions, which cause your robot to
         // explode.
 
-        promoteStats.minCheese = promoteStats.baseCheese  + readGlobalArray(0, 2) * promoteStats.cheesePerKing;
+        promoteStats.minCheeseBegin = promoteStats.baseCheeseBegin  + readGlobalArray(0, 2) * promoteStats.cheeseBeginPerKing;
+        promoteStats.minCheeseCancel = promoteStats.baseCheeseCancel  + readGlobalArray(0, 2) * promoteStats.cheeseCancelPerKing;
 
         try {
             globalTurn();
@@ -543,10 +548,15 @@ public class RobotPlayer {
         return true;
     }
 
-    public static boolean goodEconomyFor2Kings() throws GameActionException {
-        if (rc.getGlobalCheese() < promoteStats.minCheese) return false;
+    public static boolean goodEconomyToPromote(boolean isPromoting) throws GameActionException {
         int ratCountEstimate = ((rc.getCurrentRatCost() - 10) / 10) * 4;
         if (ratCountEstimate < promoteStats.minRatCount) return false;
+        if (!isPromoting) {
+            if (rc.getGlobalCheese() < promoteStats.minCheeseBegin) return false;
+        } else {
+            if (rc.getGlobalCheese() < promoteStats.minCheeseCancel) return false;
+        }
+        
         return true;
     }
 

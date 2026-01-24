@@ -53,6 +53,7 @@ public class KingRat extends RobotPlayer {
     }
 
     private static int waitTimer = 20;
+    private static boolean isPromoting = false;
     private static KingState state = KingState.NORMAL;
 
     public static Random rng = new Random(6767);
@@ -550,15 +551,19 @@ public class KingRat extends RobotPlayer {
     }
 
     private static boolean tryPrepareAnotherPromotion() throws GameActionException {
+        // Only the first king decides
+        if (readGlobalArray(505, 516) == turnCount) return false;
+
         if (curRound < PromoteStats.minRound) return false;
         if (curRound > GameConstants.RAT_KING_CUTOFF_ROUND && readGlobalArray(0, 2) > 1) return false;
         if (cheeseMineLocations.size() < promoteStats.minMinesKnown) return false;
         if (readGlobalArray(0, 2) > promoteStats.maxKings) return false;
-        if (!goodEconomyFor2Kings()) return false;
+        if (!goodEconomyToPromote(isPromoting)) return false;
 
         MapLocation otherCamp = findOtherCamp();
         if (otherCamp == null) return false;
 
+        rc.setIndicatorString("Trying promote at " + otherCamp);
         writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, encodeLocation(otherCamp));
         return true;
     }
@@ -613,7 +618,7 @@ public class KingRat extends RobotPlayer {
         tryToPickUpCheese();
 
         // Find another candidate to promote king at
-        tryPrepareAnotherPromotion();
+        isPromoting = tryPrepareAnotherPromotion();
         
         Direction dir = chooseMovementDirection();
 

@@ -1181,7 +1181,7 @@ public class BabyRat extends RobotPlayer {
         boolean transition = readGlobalArray(0, 2) <= promoteStats.maxKings
         && rc.getLocation().distanceSquaredTo(mineLocation) <= promoteStats.helpRadius
         && rc.getID() % PromoteStats.proportionRat == 0
-        && goodEconomyFor2Kings();
+        && goodEconomyToPromote(false);
         if (transition) {
             ratStatus = RatState.PREPARED_PROMOTING;
         }
@@ -2014,7 +2014,7 @@ public class BabyRat extends RobotPlayer {
     private static void PreparedPromoting() throws GameActionException {
         int buildLocValue = readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd);
         // If we have already promoted, transit -> SEARCHING
-        if (buildLocValue == 0 || !goodEconomyFor2Kings() || readGlobalArray(0, 2) >= promoteStats.maxKings || (curRound > GameConstants.RAT_KING_CUTOFF_ROUND && readGlobalArray(0, 2) > 1)) {
+        if (buildLocValue == 0 || !goodEconomyToPromote(true) || readGlobalArray(0, 2) >= promoteStats.maxKings || (curRound > GameConstants.RAT_KING_CUTOFF_ROUND && readGlobalArray(0, 2) > 1)) {
             ratStatus = RatState.SEARCHING;
             return;
         }
