@@ -299,13 +299,13 @@ public class KingRat extends RobotPlayer {
             if (value > 0)
                 updateSymmetryBroken(value);
         }
-        String tmp = "Symmetry is " + symmetry + " Num mines is " + numMines;
-        if (hasFoundEnemyKingGlobally()) {
-            tmp = tmp + " Enemy king at " + getEnemyKingLocation().x + ", " + getEnemyKingLocation().y;
-        } else {
-            tmp = tmp + " Enemy king unknown";
-        }
-        rc.setIndicatorString(tmp);
+        // String tmp = "Symmetry is " + symmetry + " Num mines is " + numMines;
+        // if (hasFoundEnemyKingGlobally()) {
+        //     tmp = tmp + " Enemy king at " + getEnemyKingLocation().x + ", " + getEnemyKingLocation().y;
+        // } else {
+        //     tmp = tmp + " Enemy king unknown";
+        // }
+        // rc.setIndicatorString(tmp);
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation)
@@ -462,64 +462,7 @@ public class KingRat extends RobotPlayer {
         }
         return false;
     }
-
-    private static MapLocation findValidCampMine() throws GameActionException {
-        if (cheeseMineLocations.isEmpty())
-            return null;
-        MapLocation destination = null;
-        MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
-
-        int minDist = 1_000_000_000;
-        List<MapLocation> kingsLoc = getAllKingLocations();
-        for (MapLocation mineLocation : cheeseMineLocations) {
-            int distToKing = mineLocation.distanceSquaredTo(rc.getLocation());
-            int distToCenter = mineLocation.distanceSquaredTo(centerLocation);
-
-            if (distToCenter < cm_distToCenterLowerbound) continue;
-            if (distToKing > cm_distToKingUpperbound) continue;
-            // This mine must be far enough from first king
-
-            boolean closeToKing = false;
-            for (MapLocation kingLoc : kingsLoc) {
-                if (kingLoc.distanceSquaredTo(rc.getLocation()) <= 2) continue;
-                if (kingLoc.distanceSquaredTo(mineLocation) < promoteStats.minDistance) {
-                    closeToKing = true;
-                    break;
-                }
-            }
-            if (closeToKing) continue;
-
-            // Test how good mine location is
-            int sumDist = evaluateMine(mineLocation);
-
-            if (sumDist < minDist) {
-                minDist = sumDist;
-                destination = mineLocation;
-            }
-        }
-        if (destination != null)
-            return destination;
-
-        // If not, tend to the center of mines
-        int sumX = 0;
-        int sumY = 0;
-        int considered = 0;
-        for (MapLocation mineLocation : cheeseMineLocations) {
-            sumX += mineLocation.x;
-            sumY += mineLocation.y;
-            considered++;
-        }
-
-        if (considered == 0)
-            return null;
-        // Take the average cuz that's the center of mass
-        sumX /= considered;
-        sumY /= considered;
-        sumX = Math.clamp(sumX, 0, mapWidth - 1);
-        sumY = Math.clamp(sumY, 0, mapHeight - 1);
-        return new MapLocation(sumX, sumY);
-    }
-
+    
     private static void Normal() throws GameActionException {
         waitTimer--;
         boolean[] temp = new boolean[2];
@@ -547,9 +490,13 @@ public class KingRat extends RobotPlayer {
 
     /// When camping, choose next direction to gain best profits
     private static Direction chooseMovementDirection() throws GameActionException {
+        if (!rc.isMovementReady()) return Direction.CENTER;
+
+        float centerWeight = .5f;
+        float kingDensityWeight = -30f; // Try to stay far from other kings to increase spread
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
 
-        float bestEval = 0f; // Ensure we always move
+        float bestEval = -1_000_000_000f; // Ensure we always move
         Direction bestDirection = Direction.CENTER;
 
         List<MapLocation> kings = getAllKingLocations();
@@ -562,11 +509,10 @@ public class KingRat extends RobotPlayer {
                 continue;
 
             // Prioritize positions close to the center with a weight
-            float centerWeight = .5f;
-            float kingDensityWeight = -2f; // Try to stay far from other kings to increase spread
             float eval = evaluatePosition(futureLocation)
                     + centerWeight * interpolate(centerLocation.distanceSquaredTo(futureLocation))
                     + kingDensityWeight * evaluateDensityOfKing(kingCount, futureLocation, kings);
+
             if (eval > bestEval) {
                 bestEval = eval;
                 bestDirection = dir;
@@ -576,23 +522,26 @@ public class KingRat extends RobotPlayer {
     }
 
     private static float evaluateDensityOfKing(int kingCount, MapLocation location, List<MapLocation> kings) throws GameActionException {
+        int lastUpdate = readGlobalArray(505, 516);
+        if (lastUpdate != turnCount) return 0f;
+        
         float density = 0f;
-        for (int i = 0; i < Math.min(kings.size(), kingCount - 1); i++) {
+        for (int i = 0; i < Math.min(kings.size(), kingCount); i++) {
             int dist = kings.get(i).distanceSquaredTo(location);
             if (dist >= promoteStats.minDistance) continue;
-            density += interpolate(kings.get(i).distanceSquaredTo(location));
+            density += interpolate(dist);
         }
         return density;
     }
 
-    private static int evaluateMine(MapLocation mineLocation) throws GameActionException {
+    private static float evaluateMine(MapLocation mineLocation) throws GameActionException {
         if (cheeseMineLocations.size() >= 10) {
             MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
             return centerLocation.distanceSquaredTo(mineLocation);
         }
-        int sumDist = 0;
+        float sumDist = 0;
         for (MapLocation otherMineLocation : cheeseMineLocations) {
-            sumDist += otherMineLocation.distanceSquaredTo(mineLocation);
+            sumDist += interpolate(otherMineLocation.distanceSquaredTo(mineLocation));
         }
         // for (MapLocation kingLoc : getAllKingLocations()) {
         //     sumDist += kingLoc.distanceSquaredTo(mineLocation);
@@ -616,19 +565,19 @@ public class KingRat extends RobotPlayer {
 
     /// Currently configured to work with only 2 kings
     private static MapLocation findOtherCamp() throws GameActionException {
-        int minValue = 1_000_000_000;
+        float minValue = 1_000_000_000;
         MapLocation bestMine = null;
         List<MapLocation> kingsLoc = getAllKingLocations();
         for (MapLocation mineLocation : cheeseMineLocations) {
             boolean ok = true;
-            for(MapLocation kingLoc : kingsLoc){
+            for (MapLocation kingLoc : kingsLoc){
                 if (kingLoc.distanceSquaredTo(mineLocation) <= promoteStats.minDistance) {
                     ok = false;
                     break;
                 }
             }
             if (!ok) continue;
-            int campValue = evaluateMine(mineLocation);
+            float campValue = evaluateMine(mineLocation);
             if (campValue < minValue) {
                 minValue = campValue;
                 bestMine = mineLocation;
@@ -638,8 +587,8 @@ public class KingRat extends RobotPlayer {
     }
 
     private static float interpolate(float x) throws GameActionException {
-        float minValue = 1;
-        float maxValue = 20;
+        float minValue = 1f;
+        float maxValue = 20f;
         float rateOfDecrease = .05f;
 
         // Graph this for better understanding
