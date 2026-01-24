@@ -4,6 +4,7 @@ import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
@@ -545,6 +546,10 @@ public class KingRat extends RobotPlayer {
         handleMovement(null, null);
     }
 
+    private static float lerp(float a, float b, float t) {
+        return (1f-t) * a + t * b;
+    }
+
     /// When camping, choose next direction to gain best profits
     private static Direction chooseMovementDirection(MapLocation mineLocation) throws GameActionException {
         MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
@@ -552,12 +557,23 @@ public class KingRat extends RobotPlayer {
         double bestEval = 0f; // Ensure we always move
         Direction bestDirection = Direction.CENTER;
 
+        float lowHealthScaleFactor = 2.5f;
+        int toCenterLowerbound = (int)(cm_distToCenterLowerbound * lerp(1f, lowHealthScaleFactor, (float)rc.getHealth() / 600f));
+
         for (Direction dir : directions) {
             if (!rc.canMove(dir))
                 continue;
             MapLocation futureLocation = rc.getLocation().add(dir);
-            if (futureLocation.distanceSquaredTo(centerLocation) < cm_distToCenterLowerbound)
-                continue;
+            int distToCenter = rc.getLocation().distanceSquaredTo(centerLocation);
+            int futureDistToCenter = futureLocation.distanceSquaredTo(centerLocation);
+            if (distToCenter >= toCenterLowerbound) {
+                if (futureDistToCenter < toCenterLowerbound)
+                    continue; // Don't step too close into center
+            }
+            else {
+                // Try to step further away from center
+                if (futureDistToCenter < distToCenter) continue;
+            }
 
             // Prioritize positions close to the center with a weight
             double centerWeight = .5f;
