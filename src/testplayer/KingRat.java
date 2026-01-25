@@ -539,7 +539,7 @@ public class KingRat extends RobotPlayer {
     private static float evaluateMine(MapLocation mineLocation) throws GameActionException {
         if (cheeseMineLocations.size() >= 10) {
             MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
-            return centerLocation.distanceSquaredTo(mineLocation);
+            return interpolate(centerLocation.distanceSquaredTo(mineLocation));
         }
         float sumDist = 0;
         for (MapLocation otherMineLocation : cheeseMineLocations) {
@@ -585,7 +585,8 @@ public class KingRat extends RobotPlayer {
         }   
 
         // Else, redecide 
-        float minValue = 1_000_000_000;
+        float kingDistanceWeight = 0f;
+        float maxValue = 0f;
         MapLocation bestMine = null;
         for (MapLocation mineLocation : cheeseMineLocations) {
             boolean ok = true;
@@ -596,9 +597,9 @@ public class KingRat extends RobotPlayer {
                 }
             }
             if (!ok) continue;
-            float campValue = evaluateMine(mineLocation);
-            if (campValue < minValue) {
-                minValue = campValue;
+            float campValue = evaluateMine(mineLocation) + kingDistanceWeight * interpolate(mineLocation.distanceSquaredTo(rc.getLocation()));
+            if (campValue > maxValue) {
+                maxValue = campValue;
                 bestMine = mineLocation;
             }
         }
