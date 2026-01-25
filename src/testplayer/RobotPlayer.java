@@ -25,6 +25,7 @@ class PromoteStats {
 
     public static int minMinesKnown = 4; // Only start promoting once we know this many mines
     public static int minDistance = 144; // Choose a mine that's farther than this from any other king
+    public static int minRedecideDistance = 75; // Min distance to redecide promoting location
     public static int minRound = 100; // Min round to start promoting
 
     // 1/x of all rats rush to destination location

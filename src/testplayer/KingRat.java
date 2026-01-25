@@ -54,6 +54,7 @@ public class KingRat extends RobotPlayer {
 
     private static int waitTimer = 20;
     private static boolean isPromoting = false;
+    private static MapLocation lastPromoteLocation = null;
     private static KingState state = KingState.NORMAL;
 
     public static Random rng = new Random(6767);
@@ -560,19 +561,32 @@ public class KingRat extends RobotPlayer {
         if (readGlobalArray(0, 2) > promoteStats.maxKings) return false;
         if (!goodEconomyToPromote(isPromoting)) return false;
 
-        MapLocation otherCamp = findOtherCamp();
-        if (otherCamp == null) return false;
+        lastPromoteLocation = findOtherCamp(lastPromoteLocation);
+        if (lastPromoteLocation == null) return false;
 
-        rc.setIndicatorString("Trying promote at " + otherCamp);
-        writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, encodeLocation(otherCamp));
+        rc.setIndicatorString("Trying promote at " + lastPromoteLocation);
+        writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, encodeLocation(lastPromoteLocation));
         return true;
     }
 
     /// Currently configured to work with only 2 kings
-    private static MapLocation findOtherCamp() throws GameActionException {
+    private static MapLocation findOtherCamp(MapLocation lastPromoteLocation) throws GameActionException {
+        List<MapLocation> kingsLoc = getAllKingLocations();
+        if (lastPromoteLocation != null) {
+            boolean closeToKing = false;
+            // Check validity of last location
+            for (MapLocation kingLoc : kingsLoc){
+                if (kingLoc.distanceSquaredTo(lastPromoteLocation) <= promoteStats.minRedecideDistance) {
+                    closeToKing = true;
+                    break;
+                }
+            }
+            if (!closeToKing) return lastPromoteLocation;
+        }   
+
+        // Else, redecide 
         float minValue = 1_000_000_000;
         MapLocation bestMine = null;
-        List<MapLocation> kingsLoc = getAllKingLocations();
         for (MapLocation mineLocation : cheeseMineLocations) {
             boolean ok = true;
             for (MapLocation kingLoc : kingsLoc){

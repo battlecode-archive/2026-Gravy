@@ -2049,6 +2049,7 @@ public class BabyRat extends RobotPlayer {
         rc.becomeRatKing();
         writeGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd, 0);
         int kingRats = readGlobalArray(0, 2);
+        writeGlobalArray(3 + kingRats * 12, 14 + kingRats * 12, encodeLocation(rc.getLocation()));
         writeGlobalArray(0, 2, kingRats + 1);
     }
 
