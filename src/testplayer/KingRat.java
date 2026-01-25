@@ -4,7 +4,6 @@ import java.util.Random;
 
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
-import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
@@ -558,7 +557,7 @@ public class KingRat extends RobotPlayer {
         Direction bestDirection = Direction.CENTER;
 
         float lowHealthScaleFactor = 2.5f;
-        int toCenterLowerbound = (int)(cm_distToCenterLowerbound * lerp(1f, lowHealthScaleFactor, (float)rc.getHealth() / 600f));
+        int toCenterLowerbound = (int)(cm_distToCenterLowerbound * lerp(lowHealthScaleFactor, 1f, (float)rc.getHealth() / 600f));
 
         for (Direction dir : directions) {
             if (!rc.canMove(dir))
