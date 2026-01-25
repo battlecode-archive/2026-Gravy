@@ -100,6 +100,10 @@ public class RobotPlayer {
     // Promoting condition
     public static PromoteStats promoteStats;
 
+    // To fix rat king position flickering
+    private static int lastKingCount = -1;
+    private static int lastKingIndex = -1;
+
     public static int smallMapThreshold = 1200;
     public static int mediumMapThreshold = 2000;
     public static int largeMapThreshold = 3600;
@@ -210,18 +214,31 @@ public class RobotPlayer {
     }
 
     public static MapLocation findNearestKing() throws GameActionException {
-        List<MapLocation> kings = getAllKingLocations();
-        int minDist = 1_000_000_000;
-        MapLocation nearestKing = null;
-
-        for (MapLocation king : kings) {
-            int dist = king.distanceSquaredTo(rc.getLocation());
-            if (dist < minDist) {
-                minDist = dist;
-                nearestKing = king;
-            }
+        List<MapLocation> kingLocations = getAllKingLocations();
+        if (readGlobalArray(0, 2) == lastKingCount) {
+            return kingLocations.get(lastKingIndex);
         }
-        return nearestKing;
+        else {
+            // Redecide closest king
+            int minDist = 1_000_000_000;
+            int nearestIndex = -1;
+            MapLocation nearestKing = null;
+
+            // Read king rat location from shared array
+            for (int i = 0; i < kingLocations.size(); i++) {
+                MapLocation kingPos = kingLocations.get(i);
+                int dist = kingPos.distanceSquaredTo(rc.getLocation());
+                if (dist <= minDist) {
+                    minDist = dist;
+                    nearestKing = kingPos;
+                    nearestIndex = i;
+                }
+            }
+
+            lastKingCount = readGlobalArray(0, 2);
+            lastKingIndex = nearestIndex;
+            return nearestKing;
+        }
     }
 
     public static void updateGlobals() throws GameActionException {

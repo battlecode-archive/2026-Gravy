@@ -191,10 +191,10 @@ public class BabyRat extends RobotPlayer {
                 if (promoted == false) {
                     ratStatus = RatState.PROMOTING;
                 } else {
-                    ratStatus = RatState.AGGRESSIVE;
+                    ratStatus = originalState;
                 }
             } else {
-                ratStatus = RatState.AGGRESSIVE;
+                ratStatus = originalState;
             }
         }
         updateCheeseMinesList();
@@ -553,7 +553,7 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation getBaitLocation() throws GameActionException {
-        MapLocation kingLocation = updateKingRatLocation();
+        MapLocation kingLocation = findNearestKing();
         if (kingLocation == null) {
             // If we can't find the king rat, just pick a default location
             return new MapLocation(0, 0);
@@ -1801,7 +1801,7 @@ public class BabyRat extends RobotPlayer {
         rc.setIndicatorDot(curLocation, 255, 0, 255);
         if (promoteLocation == null) {
             int minDist = 100000000;
-            MapLocation kingLocation = updateKingRatLocation();
+            MapLocation kingLocation = findNearestKing();
             for (int i = 0; i <= 3; i++) {
                 for (int j = 0; j <= 3; j++) {
                     MapLocation checking = new MapLocation(i * (mapWidth - 1) / 3, j * (mapHeight - 1) / 3);
