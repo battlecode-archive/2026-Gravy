@@ -1802,9 +1802,9 @@ public class BabyRat extends RobotPlayer {
         if (promoteLocation == null) {
             int minDist = 100000000;
             MapLocation kingLocation = findNearestKing();
-            for (int i = 0; i <= 3; i++) {
-                for (int j = 0; j <= 3; j++) {
-                    MapLocation checking = new MapLocation(i * (mapWidth - 1) / 3, j * (mapHeight - 1) / 3);
+            for (int i = 0; i <= 1; i++) {
+                for (int j = 0; j <= 1; j++) {
+                    MapLocation checking = new MapLocation(i * (mapWidth - 1), j * (mapHeight - 1));
                     if (kingLocation == null) {
                         continue;
                     }
@@ -1858,6 +1858,9 @@ public class BabyRat extends RobotPlayer {
         if (rc.canBecomeRatKing()) {
             rc.becomeRatKing();
             promoted = true;
+            int kingRats = readGlobalArray(0, 2);
+            writeGlobalArray(3 + kingRats * 12, 14 + kingRats * 12, encodeLocation(rc.getLocation()));
+            writeGlobalArray(0, 2, kingRats + 1);
         }
 
         if (rc.canSenseLocation(promoteLocation)) {
