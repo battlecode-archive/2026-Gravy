@@ -78,6 +78,11 @@ public class BugNavigator extends RobotPlayer {
                 L = L.rotateLeft();
                 cntL++;
             }
+            if (cntL > 7 && cntR > 7){
+                tracing = false;
+                return;
+            }
+
             if (cntL < cntR) {
                 dir = L;
                 side = true;
@@ -85,7 +90,7 @@ public class BugNavigator extends RobotPlayer {
                 dir = R;
                 side = false;
             }
-            else if (checkRightBias(target)){
+            else if (checkRightBias(target, L, R)){
                 dir = R;
                 side = false;
             }
@@ -166,18 +171,18 @@ public class BugNavigator extends RobotPlayer {
 
     private static Direction dirTo(MapLocation target) {
         MapLocation loc = rc.getLocation();
-                int dx = target.x - loc.x, dy = target.y - loc.y;
+        int dx = target.x - loc.x, dy = target.y - loc.y;
         int[] w = new int[8];
         // unroll loops
         // w[dir] = cos^2 * sign(cos)
-        w[0] = dx * 0 + dy * 1;
-        w[1] = dx * 1 + dy * 1;
-        w[2] = dx * 1 + dy * 0;
-        w[3] = dx * 1 + dy * -1;
-        w[4] = dx * 0 + dy * -1;
-        w[5] = dx * -1 + dy * -1;
-        w[6] = dx * -1 + dy *0;
-        w[7] = dx * -1 + dy * 1;
+        w[0] = dx * 0 + dy * 1; // NORTH
+        w[1] = dx * 1 + dy * 1; // NORTHEAST
+        w[2] = dx * 1 + dy * 0; // EAST
+        w[3] = dx * 1 + dy * -1; // SOUTHEAST
+        w[4] = dx * 0 + dy * -1; // SOUTH
+        w[5] = dx * -1 + dy * -1; // SOUTHWEST
+        w[6] = dx * -1 + dy *0; // WEST
+        w[7] = dx * -1 + dy * 1; // NORTHWEST
         
         w[0] *= w[0] * sign(w[0]);
         w[1] *= w[1] * sign(w[1]);
@@ -218,33 +223,59 @@ public class BugNavigator extends RobotPlayer {
         return a.distanceSquaredTo(b);
     }
 
-    private static boolean checkRightBias(MapLocation target){
-        int[] dist = new int[8];
-        MapLocation curLocation = rc.getLocation();
-        int curX = curLocation.x, curY = curLocation.y;
-        dist[0] = mapHeight - curY - 1;
-        dist[2] = mapWidth - curX - 1;
-        dist[4] = curY;
-        dist[6] = curX;
-        dist[1] = Math.min(dist[0], dist[2]);
-        dist[3] = Math.min(dist[2], dist[4]);
-        dist[5] = Math.min(dist[4], dist[6]);
-        dist[7] = Math.min(dist[6], dist[0]);
+    private static boolean checkRightBias(MapLocation target, Direction dirL, Direction dirR){
+        MapLocation loc = rc.getLocation();
+        int dx = target.x - loc.x, dy = target.y - loc.y;
+        int[] w = new int[8];
+        // unroll loops
+        // w[dir] = cos^2 * sign(cos)
+        w[0] = dx * 0 + dy * 1; // NORTH
+        w[1] = dx * 1 + dy * 1; // NORTHEAST
+        w[2] = dx * 1 + dy * 0; // EAST
+        w[3] = dx * 1 + dy * -1; // SOUTHEAST
+        w[4] = dx * 0 + dy * -1; // SOUTH
+        w[5] = dx * -1 + dy * -1; // SOUTHWEST
+        w[6] = dx * -1 + dy *0; // WEST
+        w[7] = dx * -1 + dy * 1; // NORTHWEST
+        
+        w[0] *= w[0] * sign(w[0]);
+        w[1] *= w[1] * sign(w[1]);
+        w[2] *= w[2] * sign(w[2]);
+        w[3] *= w[3] * sign(w[3]);
+        w[4] *= w[4] * sign(w[4]);
+        w[5] *= w[5] * sign(w[5]);
+        w[6] *= w[6] * sign(w[6]);
+        w[7] *= w[7] * sign(w[7]);
+        
+        w[1] /= 2;
+        w[3] /= 2;
+        w[5] /= 2;
+        w[7] /= 2;
 
-        int curDir = 0;
-        switch(dirTo(target)){
-            case Direction.NORTH     -> {curDir = 0;}
-            case Direction.NORTHEAST -> {curDir = 1;}
-            case Direction.EAST      -> {curDir = 2;}
-            case Direction.SOUTHEAST -> {curDir = 3;}
-            case Direction.SOUTH     -> {curDir = 4;}
-            case Direction.SOUTHWEST -> {curDir = 5;}
-            case Direction.WEST      -> {curDir = 6;}
-            case Direction.NORTHWEST -> {curDir = 7;}
-            default -> {}
+        int L, R;
+        switch(dirL){
+            case Direction.NORTH -> {L = 0;}
+            case Direction.NORTHEAST -> {L = 1;}
+            case Direction.EAST -> {L = 2;}
+            case Direction.SOUTHEAST -> {L = 3;}
+            case Direction.SOUTH -> {L = 4;}
+            case Direction.SOUTHWEST -> {L = 5;}
+            case Direction.WEST -> {L = 6;}
+            case Direction.NORTHWEST -> {L = 7;}
+            default -> {L = 0;}
         }
-
-        return dist[(curDir+2)%8] > dist[(curDir+6)%8];
+        switch(dirR){
+            case Direction.NORTH -> {R = 0;}
+            case Direction.NORTHEAST -> {R = 1;}
+            case Direction.EAST -> {R = 2;}
+            case Direction.SOUTHEAST -> {R = 3;}
+            case Direction.SOUTH -> {R = 4;}
+            case Direction.SOUTHWEST -> {R = 5;}
+            case Direction.WEST -> {R = 6;}
+            case Direction.NORTHWEST -> {R = 7;}
+            default -> {R = 0;}
+        }
+        return w[R] > w[L];
     }
 
     private static void moveWithTurn(Direction dir, boolean breakDirt) throws GameActionException {
