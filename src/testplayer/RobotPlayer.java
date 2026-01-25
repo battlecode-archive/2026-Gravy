@@ -11,6 +11,7 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotController;
+import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 
 public class RobotPlayer {
@@ -96,6 +97,7 @@ public class RobotPlayer {
 
     public static MapInfo[] nearbyTiles;
     public static Message[] nearbySqueaks, last5RoundSqueaks;
+    public static RobotInfo[] nearbyRobots;
 
     public static Random rng = new Random(6767);
 
@@ -448,10 +450,13 @@ public class RobotPlayer {
     }
 
     public static DecodedMessage readSqueak(int messageContent) {
+        // int bytecodesBefore = Clock.getBytecodesLeft();
         DecodedMessage deciphered = new DecodedMessage(null, 0);
 
         deciphered.type = MessageType.fromCode(messageContent & ((1 << 4) - 1));
         deciphered.messageContent = (messageContent >> 4);
+        // int bytecodesAfter = Clock.getBytecodesLeft();
+        // System.out.println("Decoded squeak in " + (bytecodesBefore - bytecodesAfter) + " bytecodes.");
         return deciphered;
     }
 

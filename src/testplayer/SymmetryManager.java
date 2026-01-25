@@ -106,6 +106,7 @@ public class SymmetryManager extends RobotPlayer{
         if (Clock.getBytecodesLeft() < 400) return;
         if (getSym() != 0) return;
 
+        int bytecodesBefore = Clock.getBytecodesLeft();
         MapInfo[] infos = rc.senseNearbyMapInfos();
         for (MapInfo m : infos){
             if (Clock.getBytecodesLeft() < 400) return;
@@ -121,6 +122,8 @@ public class SymmetryManager extends RobotPlayer{
             if (((mapVision[L.x] & (1L << symY)) != 0) && (((mapWalls[L.x] >>> symY) & 1) != w || ((mapRuins[L.x] >>> symY) & 1) != r)) discardV();
             if (((mapVision[symX] & (1L << symY)) != 0) && (((mapWalls[symX] >>> symY) & 1) != w || ((mapRuins[symX] >>> symY) & 1) != r)) discardR();
         }
+        int bytecodesAfter = Clock.getBytecodesLeft();
+        System.out.println("checkSym used bytecodes: " + (bytecodesBefore - bytecodesAfter));
     }
 
     static MapLocation getSymmetric(MapLocation loc) throws GameActionException {
