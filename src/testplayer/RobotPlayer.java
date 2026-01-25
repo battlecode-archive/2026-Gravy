@@ -17,10 +17,10 @@ class PromoteStats {
     public static int maxKings = 5;
     public static int minRatCount = 20; // Min rat count to begin another round of promotion
     public static int minCheeseBegin; // If we have this much cheese, try promoting
-    public static int baseCheeseBegin = 800;
+    public static int baseCheeseBegin = 750;
     public static int cheeseBeginPerKing = 200;
     public static int minCheeseCancel; // If we are promoting, and we have lower than this, cancel
-    public static int baseCheeseCancel = 800;
+    public static int baseCheeseCancel = 700;
     public static int cheeseCancelPerKing = 200;
 
     public static int minMinesKnown = 4; // Only start promoting once we know this many mines
@@ -115,7 +115,6 @@ public class RobotPlayer {
     public static int numMines;
     public static int currentRatCost;
     public static MapLocation curLocation;
-    public static MapLocation kingRatLocation;
 
     public static MapLocation[] targets = new MapLocation[9];
     public static int[] visitedTargets = new int[9];
@@ -252,7 +251,6 @@ public class RobotPlayer {
         currentRatCost = rc.getCurrentRatCost();
         myHealth = rc.getHealth();
         numMines = getNumGlobalMines();
-        kingRatLocation = findNearestKing();
 
         if (curRound > earlyGameThresh) {
             if (globalCheeseAmount <= 600) {

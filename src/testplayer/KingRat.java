@@ -223,8 +223,6 @@ public class KingRat extends RobotPlayer {
         writeGlobalArray(3 + idx * 12, 14 + idx * 12, encodeLocation(kingLoc));
         writeGlobalArray(0, 2, idx + 1);
         writeGlobalArray(505, 516, turnCount);
-
-        kingRatLocation = kingLoc;
     }
 
     public static void blockCatWithDirt(MapLocation catLocation) throws GameActionException {

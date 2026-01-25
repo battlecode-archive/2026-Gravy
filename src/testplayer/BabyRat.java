@@ -55,6 +55,11 @@ public class BabyRat extends RobotPlayer {
     private static boolean breakDirt = false;
     public static boolean willNotMove = false;
 
+    // To fix rat king position flickering
+    private static int lastKingCount = -1;
+    private static int lastKingIndex = -1;
+    private static MapLocation kingRatLocation;
+
     // RATNAPPING values
     private static int turnsCarrying = 0;
 
@@ -146,8 +151,8 @@ public class BabyRat extends RobotPlayer {
     }
 
     public static void run() throws GameActionException {
-        // rc.setIndicatorString("I'm still a baby!");
         // === GLOBAL BEHAVIOR ===
+        kingRatLocation = findNearestKing();
         willNotMove = false;
         tryToPickUpCheese();
         allCheeseAmount = rc.getRawCheese() + rc.getGlobalCheese(); // RACE CONDITIONS YALL THESE THINGS COST 1 BYTECODE
@@ -2011,6 +2016,7 @@ public class BabyRat extends RobotPlayer {
         else {
             // Check if this is dominated by a rat king
             if (assignedMine != null && assignedMine.distanceSquaredTo(kingRatLocation) <= promoteStats.pickCheeseRadius) ratStatus = RatState.SEARCHING;
+            else tryHelpPromoting();
         }
     }
 
@@ -2181,5 +2187,34 @@ public class BabyRat extends RobotPlayer {
             }
         }
         return false;
+    }
+
+    // Avoid bytecode issues
+    public static MapLocation findNearestKing() throws GameActionException {
+        List<MapLocation> kingLocations = getAllKingLocations();
+        if (readGlobalArray(0, 2) == lastKingCount) {
+            return kingLocations.get(lastKingIndex);
+        }
+        else {
+            // Redecide closest king
+            int minDist = 1_000_000_000;
+            int nearestIndex = -1;
+            MapLocation nearestKing = null;
+
+            // Read king rat location from shared array
+            for (int i = 0; i < kingLocations.size(); i++) {
+                MapLocation kingPos = kingLocations.get(i);
+                int dist = kingPos.distanceSquaredTo(rc.getLocation());
+                if (dist <= minDist) {
+                    minDist = dist;
+                    nearestKing = kingPos;
+                    nearestIndex = i;
+                }
+            }
+
+            lastKingCount = readGlobalArray(0, 2);
+            lastKingIndex = nearestIndex;
+            return nearestKing;
+        }
     }
 }
