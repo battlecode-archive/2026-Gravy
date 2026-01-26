@@ -1686,8 +1686,6 @@ public class BabyRat extends RobotPlayer {
             if (toEnemy != Direction.CENTER)
                 rc.turn(toEnemy);
         }
-        
-        catLocation = isCatNearby();
 
         int distToBaitLocation = rc.getLocation().distanceSquaredTo(baitCatLocation);
         // Transit BAITING -> ?
