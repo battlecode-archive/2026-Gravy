@@ -30,7 +30,7 @@ public class BabyRat extends RobotPlayer {
     public static int maxCheeseAmount = 120;
     public static int numMinesToConsider;
     public static int moreTAMThresh = 30;
-    public static int threshToReturnEnemyKingLocation = 8;
+    public static int threshToReturnEnemyKingLocation = 100;
     public static int smallDistanceThresh, midDistanceThresh, largeDistanceThresh;
     public static int smallDistanceWeight, midDistanceWeight, largeDistanceWeight;
 
@@ -65,7 +65,7 @@ public class BabyRat extends RobotPlayer {
 
     // RETURNING values
     private static boolean isReturningSymmetry = false;
-    private static final int SQUEAK_RADIUS_SQR = 16;
+    private static final int SQUEAK_RADIUS_SQR = 26;
 
     // CAMPING values
     public static int campTrapRadiusSqr; // If camp is this distance from center, place traps there. Init at RobotPlayer
@@ -106,7 +106,13 @@ public class BabyRat extends RobotPlayer {
                 return RatState.SEARCHING;
             } else {
                 int numRats = (currentRatCost / 10 - 1) * 4;
-                if (numRats >= numMines * 3) {
+                if (numRats >= numMines * 4) {
+                    if (betterID % 4 == 0) {
+                        return RatState.TO_ASSIGNED_MINE;
+                    } else {
+                        return RatState.SEARCHING;
+                    }
+                } else if (numRats >= numMines * 3) {
                     if (betterID % 3 == 0) {
                         return RatState.TO_ASSIGNED_MINE;
                     } else {
@@ -804,10 +810,10 @@ public class BabyRat extends RobotPlayer {
                         }
                     }
                     if (moveDirection != null && rc.canMove(moveDirection)) {
-                        rc.setIndicatorString("Strafing direction is " + moveDirection);
+                        // rc.setIndicatorString("Strafing direction is " + moveDirection);
                         rc.move(moveDirection);
                     } else {
-                        rc.setIndicatorString("Strafing direction is null");
+                        // rc.setIndicatorString("Strafing direction is null");
                     }
                 }
                 curLocation = rc.getLocation();
@@ -831,7 +837,7 @@ public class BabyRat extends RobotPlayer {
             } else if (rc.canCarryRat(closestEnemyLocation)) {
                 // Case 1: Close enough & health is low enough to attack + carry without
                 // strafing
-                rc.setIndicatorString("Case 1");
+                // rc.setIndicatorString("Case 1");
                 rc.carryRat(closestEnemyLocation);
             }
 
@@ -932,7 +938,7 @@ public class BabyRat extends RobotPlayer {
                         canMoveRight = false;
                     }
 
-                    if (myHealth > enemyHealth && (canMoveStraight || canMoveLeft || canMoveRight)) {
+                    if ((myHealth > enemyHealth || !isWithinRatSight(curLocation, closestEnemyLocation, enemyDirection) || numAllies > numEnemies) && (canMoveStraight || canMoveLeft || canMoveRight)) {
                         if (canMoveStraight) {
                             rc.move(toEnemy);
                         } else if (canMoveLeft) {
@@ -1141,7 +1147,7 @@ public class BabyRat extends RobotPlayer {
                             }
                         }
                     }
-                    if (closestTrapLocation != null) {
+                    if (closestTrapLocation != null && closestTrapLocation.distanceSquaredTo(closestEnemyLocation) <= 2) {
                         rc.placeRatTrap(closestTrapLocation);
                     }
                 }
@@ -1177,7 +1183,7 @@ public class BabyRat extends RobotPlayer {
                     rc.move(toEnemy.rotateRight());
                 }
                 curLocation = rc.getLocation();
-            } else {
+            } else if (!hasWallsBetween) {
                 willNotMove = true;
             }
         }
@@ -1217,6 +1223,7 @@ public class BabyRat extends RobotPlayer {
         int getBytecodesLeft3 = Clock.getBytecodesLeft();
         System.out.println("tryAttackingEnemies total used bytecodes: " + (bytecodesLeft1 - getBytecodesLeft3));
     }
+
 
     private static void tryComboEnemies() throws GameActionException {
         int bytecodesBefore = Clock.getBytecodesLeft();
@@ -1284,14 +1291,15 @@ public class BabyRat extends RobotPlayer {
     private static void squeakMineLocationToKing() throws GameActionException {
         if (cheeseMineLocations.isEmpty())
             return;
+        rc.setIndicatorString("Distance to king is " + rc.getLocation().distanceSquaredTo(kingRatLocation));
         if (rc.getLocation().distanceSquaredTo(kingRatLocation) > SQUEAK_RADIUS_SQR)
             return;
-
+        rc.setIndicatorString("Trying to squeak mine location to king");
         // Deleting element in the middle of the list... Playing god today are we ?
         // Prioritize communicating closest mines first
         int id = -1;
-        int minDist = 1_000_000_000;
-        MapLocation closestMineLocation = null;
+        int maxDist = 0;
+        MapLocation furthestMineLocation = null;
         for (int i = 0; i < cheeseMineLocations.size(); i++) {
             MapLocation mineLocation = cheeseMineLocations.get(i);
             System.out.println("Trying position " + mineLocation.x + ", " + mineLocation.y);
@@ -1299,17 +1307,17 @@ public class BabyRat extends RobotPlayer {
             if (hasAppearedInGlobalArray)
                 continue;
             int distanceToKing = mineLocation.distanceSquaredTo(kingRatLocation);
-            if (minDist > distanceToKing) {
-                minDist = distanceToKing;
+            if (maxDist < distanceToKing) {
+                maxDist = distanceToKing;
                 id = i;
-                closestMineLocation = mineLocation;
+                furthestMineLocation = mineLocation;
             }
         }
 
         if (id == -1)
             return;
-        System.out.println("I will squeak position " + closestMineLocation.x + ", " + closestMineLocation.y);
-        sendSqueak(MessageType.CHEESE_MINE, encodeLocation(closestMineLocation));
+        System.out.println("I will squeak position " + furthestMineLocation.x + ", " + furthestMineLocation.y);
+        sendSqueak(MessageType.CHEESE_MINE, encodeLocation(furthestMineLocation));
         cheeseMineLocations.remove(id);
     }
 
