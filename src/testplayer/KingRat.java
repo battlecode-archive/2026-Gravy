@@ -377,9 +377,7 @@ public class KingRat extends RobotPlayer {
                     if (rc.canBuildRat(tileLocation) && !isWithinRatSight(tileLocation, enemyRatLocation,
                             rc.senseRobotAtLocation(enemyRatLocation).getDirection())) {
                         spawnLocation = tileLocation;
-                        if (tileLocation.distanceSquaredTo(enemyRatLocation) == 2) {
-                            break;
-                        }
+                        break;
                     }
                 }
                 if (spawnLocation != null) {

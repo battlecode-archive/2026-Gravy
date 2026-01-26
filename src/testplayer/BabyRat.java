@@ -478,8 +478,7 @@ public class BabyRat extends RobotPlayer {
     private static boolean canBeStrafedByEnemy(MapLocation myLocation, Direction myDirection, MapLocation enemyLocation)
             throws GameActionException {
         Direction enemyDirection = enemyLocation.directionTo(myLocation);
-        for (Direction dir : new Direction[] { enemyDirection, enemyDirection.rotateLeft(),
-                enemyDirection.rotateRight() }) {
+        for (Direction dir : new Direction[] { enemyDirection, enemyDirection.rotateLeft(), enemyDirection.rotateRight()}) {
             MapLocation newLocation = enemyLocation.add(dir);
             if (!isWithinRatSight(newLocation, myLocation, myDirection)
                     && newLocation.distanceSquaredTo(myLocation) <= 2) {
@@ -626,7 +625,7 @@ public class BabyRat extends RobotPlayer {
                 MapLocation loc = new MapLocation(x, y);
                 if (rc.canSenseLocation(loc)) {
                     MapInfo tileInfo = rc.senseMapInfo(loc);
-                    if (tileInfo.isWall()) {
+                    if (tileInfo.isWall() || tileInfo.isDirt()) {
                         return true;
                     }
                 } else {
@@ -821,10 +820,8 @@ public class BabyRat extends RobotPlayer {
 
                 }
             }
-            if (rc.canAttack(closestEnemyLocation)) {
-                if(enemyHealth <= 10) rc.attack(closestEnemyLocation);
-                else if(enemyHealth == 11) rc.attack(closestEnemyLocation, 1);
-                else if(enemyHealth == 12) rc.attack(closestEnemyLocation, 2);
+            if (rc.canAttack(closestEnemyLocation) && enemyHealth <= 12) {
+                rc.attack(closestEnemyLocation);
             } else if (rc.canCarryRat(closestEnemyLocation)) {
                 // Case 1: Close enough & health is low enough to attack + carry without
                 // strafing
@@ -849,10 +846,8 @@ public class BabyRat extends RobotPlayer {
                             rc.turn(toEnemy);
                         }
                     }
-                    if (rc.canAttack(closestEnemyLocation)) {
-                        if(enemyHealth <= 10) rc.attack(closestEnemyLocation);
-                        else if(enemyHealth == 11) rc.attack(closestEnemyLocation, 1);
-                        else if(enemyHealth == 12) rc.attack(closestEnemyLocation, 2);
+                    if (rc.canAttack(closestEnemyLocation) && enemyHealth <= 12) {
+                        rc.attack(closestEnemyLocation);
                     } else if (rc.canCarryRat(closestEnemyLocation))
                         rc.carryRat(closestEnemyLocation);
                 } else if (distToEnemy <= 8 && enemyHealth < myHealth
@@ -871,10 +866,8 @@ public class BabyRat extends RobotPlayer {
                     if (!rc.canSenseLocation(closestEnemyLocation) && rc.canTurn()) {
                         rc.turn(curLocation.directionTo(closestEnemyLocation));
                     }
-                    if (rc.canAttack(closestEnemyLocation)) {
-                        if(enemyHealth <= 10) rc.attack(closestEnemyLocation);
-                        else if(enemyHealth == 11) rc.attack(closestEnemyLocation, 1);
-                        else if(enemyHealth == 12) rc.attack(closestEnemyLocation, 2);
+                    if (enemyHealth <= 12 && rc.canAttack(closestEnemyLocation)) {
+                        rc.attack(closestEnemyLocation);
                     } else if (rc.canCarryRat(closestEnemyLocation)) {
                         rc.carryRat(closestEnemyLocation);
                     } else {
@@ -1071,6 +1064,7 @@ public class BabyRat extends RobotPlayer {
                                     }
                                 }
                             } else {
+                                // Retreat if we have equalw allies than enemies
                                 Direction oppToEnemy = toEnemy.opposite();
                                 // rc.setIndicatorString("Opposite to enemy direction is " + oppToEnemy);
                                 if (rc.canMove(oppToEnemy)) {
