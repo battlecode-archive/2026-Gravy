@@ -3,6 +3,7 @@ package testplayer;
 import java.util.List;
 import java.util.Random;
 
+import battlecode.common.GameConstants;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;

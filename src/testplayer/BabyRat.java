@@ -1944,14 +1944,23 @@ public class BabyRat extends RobotPlayer {
         // Try transfer first
         tryTransferCheeseToKing(kingRatLocation);
 
-        if (curLocation.distanceSquaredTo(promoteLocation) > 49) {
-            BugNavigator.moveTo(promoteLocation, true);
+        if (curLocation.distanceSquaredTo(promoteLocation) > 16) {
+            if(readGlobalArray(0, 2) >= 2 || promoted){
+                ratStatus = originalState;
+                return;
+            }
+            else BugNavigator.moveTo(promoteLocation, true);
         } else {
             Direction toPromote = curLocation.directionTo(promoteLocation);
             if (rc.canTurn() && rc.getDirection() != toPromote) {
                 rc.turn(toPromote);
             }
             while (true) {
+                if(readGlobalArray(0, 2) >= 2 || promoted){
+                    ratStatus = originalState;
+                    return;
+                }
+
                 boolean canMoveCloser = false;
                 int dist = curLocation.distanceSquaredTo(promoteLocation);
                 if (rc.canMove(toPromote) && curLocation.add(toPromote).distanceSquaredTo(promoteLocation) < dist) {
