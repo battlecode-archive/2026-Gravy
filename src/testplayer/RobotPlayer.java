@@ -467,12 +467,12 @@ public class RobotPlayer {
     }
 
     public static boolean findLocationinGlobal(MapLocation loc) throws GameActionException {
-        System.out.println("Checking position " + loc.x + ", " + loc.y);
+        // System.out.println("Checking position " + loc.x + ", " + loc.y);
         for (int i = 0; i < numMines; i++) {
             MapLocation mineLocation = getMineLocation(i);
-            System.out.println("In global " + mineLocation.x + ", " + mineLocation.y);
+            // System.out.println("In global " + mineLocation.x + ", " + mineLocation.y);
             if (mineLocation.x == loc.x && mineLocation.y == loc.y) {
-                System.out.println("loc is in global array!?");
+                // System.out.println("loc is in global array!?");
                 return true;
             }
         }

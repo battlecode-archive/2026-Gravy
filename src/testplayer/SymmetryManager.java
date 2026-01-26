@@ -33,17 +33,17 @@ public class SymmetryManager extends RobotPlayer{
     static long[] mapVision = new long[60];
 
     static void discardH() throws GameActionException{
-        System.out.println("Symmetry is not horizontal");
+        // System.out.println("Symmetry is not horizontal");
         discardedSyms |= H;
     }
 
     static void discardV() throws GameActionException{
-        System.out.println("Symmetry is not vertical");
+        // System.out.println("Symmetry is not vertical");
         discardedSyms |= V;
     }
 
     static void discardR() throws GameActionException{
-        System.out.println("Symmetry is not rotational");
+        // System.out.println("Symmetry is not rotational");
         discardedSyms |= R;
     }
 

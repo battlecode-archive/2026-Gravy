@@ -155,22 +155,22 @@ public class KingRat extends RobotPlayer {
         // System.out.println(value);
         if ((readGlobalArray(63 + 0, 63 + 0) == 0) && (value & 1) != 0) {
             writeGlobalArray(63 + 0, 63 + 0, 1);
-            System.out.println("King received broken symmetry 0");
+            // System.out.println("King received broken symmetry 0");
         }
         if ((readGlobalArray(63 + 1, 63 + 1) == 0) && (value & 2) != 0) {
             writeGlobalArray(63 + 1, 63 + 1, 1);
-            System.out.println("King received broken symmetry 1");
+            // System.out.println("King received broken symmetry 1");
         }
         if ((readGlobalArray(63 + 2, 63 + 2) == 0) && (value & 4) != 0) {
             writeGlobalArray(63 + 2, 63 + 2, 1);
-            System.out.println("King received broken symmetry 2");
+            // System.out.println("King received broken symmetry 2");
         }
     }
 
     private static void writeNewMine(MapLocation mineLocation) throws GameActionException {
         if (numMines >= maxGlobalMines)
             return;
-        System.out.println("Writing new mine location " + mineLocation.x + ", " + mineLocation.y);
+        // System.out.println("Writing new mine location " + mineLocation.x + ", " + mineLocation.y);
         writeGlobalArray(85 + 12 * numMines, 85 + 12 * (numMines + 1) - 1, encodeLocation(mineLocation));
         numMines++;
         writeGlobalArray(79, 84, numMines);
@@ -276,7 +276,7 @@ public class KingRat extends RobotPlayer {
         }
         if (cnt >= 5)
             return;
-        rc.setIndicatorDot(optimalLocation, 255, 0, 0);
+        // rc.setIndicatorDot(optimalLocation, 255, 0, 0);
         rc.placeDirt(optimalLocation);
     }
 
@@ -322,7 +322,7 @@ public class KingRat extends RobotPlayer {
         } else {
             tmp = tmp + " Enemy king unknown";
         }
-        rc.setIndicatorString(tmp);
+        // rc.setIndicatorString(tmp);
     }
 
     private static void handleMovement(MapLocation catLocation, MapLocation enemyRatLocation)

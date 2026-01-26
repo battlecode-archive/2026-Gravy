@@ -42,7 +42,7 @@ public class BugNavigator extends RobotPlayer {
         if (loc.equals(target)){
             return;
         }
-        rc.setIndicatorDot(target, 0, 0, 255);
+        // rc.setIndicatorDot(target, 0, 0, 255);
         if (!rc.isMovementReady())
             return;
         if (currentTarget == null || currentTarget.distanceSquaredTo(target) > 2) {

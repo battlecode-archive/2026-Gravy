@@ -2,7 +2,6 @@ package testplayer;
 
 import java.util.Random;
 
-import battlecode.common.Clock;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
 import battlecode.common.MapInfo;
@@ -302,8 +301,8 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation findCampPosition(MapLocation cheeseMineLocation) throws GameActionException {
-        System.out.println("Finding camp position near cheese at: " + cheeseMineLocation.x + ", "
-                + cheeseMineLocation.y);
+        // System.out.println("Finding camp position near cheese at: " + cheeseMineLocation.x + ", "
+        //         + cheeseMineLocation.y);
         // Manually check 4 positions around the cheese mine
         int countRats = 4;
         boolean aboveClear = false, belowClear = false, leftClear = false, rightClear = false;
@@ -460,7 +459,7 @@ public class BabyRat extends RobotPlayer {
             if (msg.getSenderID() == myId || message.type != MessageType.ENEMY_BABY_RAT_LOCATION)
                 continue;
             MapLocation loc = decodeLocation(message.messageContent);
-            System.out.println("Enemy is at " + loc.x + ", " + loc.y);
+            // System.out.println("Enemy is at " + loc.x + ", " + loc.y);
             int dist = curLocation.distanceSquaredTo(loc);
             if (dist < minDist) {
                 minDist = dist;
@@ -497,19 +496,19 @@ public class BabyRat extends RobotPlayer {
 
     private static boolean checkOtherEnemies(MapLocation myLocation, Direction myDirection, int targetEnemyID)
             throws GameActionException {
-        int bytecodesBefore = Clock.getBytecodesLeft();
+        // int bytecodesBefore = Clock.getBytecodesLeft();
         for (RobotInfo info : nearbyRobots) {
             if (info.getID() == targetEnemyID)
                 continue;
             if (info.getTeam() == myTeam || !info.getType().isBabyRatType())
                 continue;
             MapLocation enemyLocation = info.getLocation();
-            System.out.println("Enemy locations at " + enemyLocation.x + ", " + enemyLocation.y);
+            // System.out.println("Enemy locations at " + enemyLocation.x + ", " + enemyLocation.y);
             if (canBeStrafedByEnemy(myLocation, myDirection, enemyLocation))
                 return true;
         }
-        int bytecodesAfter = Clock.getBytecodesLeft();
-        System.out.println("checkOtherEnemies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
+        // int bytecodesAfter = Clock.getBytecodesLeft();
+        // System.out.println("checkOtherEnemies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
         return false;
     }
 
@@ -748,7 +747,7 @@ public class BabyRat extends RobotPlayer {
 
     // Try to attack and trap nearby enemy baby rats & cats
     private static void tryAttackingEnemies(MapLocation closestEnemyLocation) throws GameActionException {
-        int bytecodesLeft1 = Clock.getBytecodesLeft();
+        // int bytecodesLeft1 = Clock.getBytecodesLeft();
         // boolean hasStrafed = false;
         curLocation = rc.getLocation();
         nearbyRobots = rc.senseNearbyRobots();
@@ -756,15 +755,15 @@ public class BabyRat extends RobotPlayer {
         RobotInfo carryInfo = rc.getCarrying();
         if (carryInfo != null)
             carryID = carryInfo.getID();
-        int bytecodesBefore = Clock.getBytecodesLeft(), bytecodesAfter;
-        System.out.println("Starting tryAttackingEnemies with bytecodes: " + (bytecodesLeft1 - bytecodesBefore));
+        // int bytecodesBefore = Clock.getBytecodesLeft(), bytecodesAfter;
+        // System.out.println("Starting tryAttackingEnemies with bytecodes: " + (bytecodesLeft1 - bytecodesBefore));
         int numEnemies = getNumEnemies(carryID);
-        bytecodesAfter = Clock.getBytecodesLeft();
-        System.out.println("getNumEnemies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
-        bytecodesBefore = Clock.getBytecodesLeft();
+        // bytecodesAfter = Clock.getBytecodesLeft();
+        // System.out.println("getNumEnemies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
+        // bytecodesBefore = Clock.getBytecodesLeft();
         int numAllies = getNumAllies() + 1;
-        bytecodesAfter = Clock.getBytecodesLeft();
-        System.out.println("getNumAllies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
+        // bytecodesAfter = Clock.getBytecodesLeft();
+        // System.out.println("getNumAllies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
         // rc.setIndicatorString("Number of enemies + allies is " + numEnemies +
         // numAllies);
         // if (closestEnemyLocation != null)
@@ -778,24 +777,24 @@ public class BabyRat extends RobotPlayer {
         // If number of allies >= number of enemies
         if (closestEnemyLocation != null && Math.max(Math.abs(curLocation.x - closestEnemyLocation.x),
                 Math.abs(curLocation.y - closestEnemyLocation.y)) <= 3) {
-            bytecodesBefore = Clock.getBytecodesLeft();
+            // bytecodesBefore = Clock.getBytecodesLeft();
             boolean hasWallsBetween = checkWallOrDirtBetween(curLocation, closestEnemyLocation);
-            bytecodesAfter = Clock.getBytecodesLeft();
-            System.out.println("checkWallOrDirtBetween used bytecodes: " + (bytecodesBefore - bytecodesAfter));
+            // bytecodesAfter = Clock.getBytecodesLeft();
+            // System.out.println("checkWallOrDirtBetween used bytecodes: " + (bytecodesBefore - bytecodesAfter));
             RobotInfo enemyInfo = rc.senseRobotAtLocation(closestEnemyLocation);
             int distToEnemy = curLocation.distanceSquaredTo(closestEnemyLocation);
             Direction enemyDirection = enemyInfo.getDirection();
             int enemyHealth = enemyInfo.getHealth();
             int numTrapsNearEnemy = numTrapsNearLocation(closestEnemyLocation);
-            bytecodesBefore = Clock.getBytecodesLeft();
+            // bytecodesBefore = Clock.getBytecodesLeft();
             Direction strafeDirection = getStrafeDirection(curLocation, closestEnemyLocation, enemyDirection,
                     enemyInfo.getID());
-            bytecodesAfter = Clock.getBytecodesLeft();
-            System.out.println("getStrafeDirection used bytecodes: " + (bytecodesBefore - bytecodesAfter));
+            // bytecodesAfter = Clock.getBytecodesLeft();
+            // System.out.println("getStrafeDirection used bytecodes: " + (bytecodesBefore - bytecodesAfter));
             Direction toEnemy = curLocation.directionTo(closestEnemyLocation);
             int enemyID = enemyInfo.getID();
-            int getBytecodesLeft2 = Clock.getBytecodesLeft();
-            System.out.println("tryAttackingEnemies used bytecodes: " + (bytecodesLeft1 - getBytecodesLeft2));
+            // int getBytecodesLeft2 = Clock.getBytecodesLeft();
+            // System.out.println("tryAttackingEnemies used bytecodes: " + (bytecodesLeft1 - getBytecodesLeft2));
             // rc.setIndicatorString("Closest enemy is at " + closestEnemyLocation.x + ", "
             // + closestEnemyLocation.y + " with health " + enemyHealth);
             // If still carrying enemy
@@ -849,7 +848,7 @@ public class BabyRat extends RobotPlayer {
 
                 if (strafeDirection != null) {
                     // Case 3: Can strafe out of enemy vision & carry
-                    rc.setIndicatorString("Case 3");
+                    // rc.setIndicatorString("Case 3");
                     rc.move(strafeDirection);
                     curLocation = rc.getLocation();
                     if (!rc.canSenseLocation(closestEnemyLocation)) {
@@ -872,7 +871,7 @@ public class BabyRat extends RobotPlayer {
                                 || rc.canMove(toEnemy.rotateRight()))
                         && carryID == -1 && rc.isActionReady()) {
                     // Case 2: Can carry rat without strafing
-                    rc.setIndicatorString("Case 2");
+                    // rc.setIndicatorString("Case 2");
                     if (rc.canMove(toEnemy))
                         rc.move(toEnemy);
                     else if (rc.canMove(toEnemy.rotateLeft()))
@@ -916,7 +915,7 @@ public class BabyRat extends RobotPlayer {
                 } else if (Math.max(Math.abs(curLocation.x - closestEnemyLocation.x),
                         Math.abs(curLocation.y - closestEnemyLocation.y)) == 3 && !hasWallsBetween) {
                     // Enemy is far away then move to enemy & place rat trap in between
-                    rc.setIndicatorString("Case 4");
+                    // rc.setIndicatorString("Case 4");
                     boolean canMoveStraight = true;
                     MapLocation newLocation = curLocation.add(toEnemy);
                     if (!rc.canMove(toEnemy)
@@ -969,7 +968,7 @@ public class BabyRat extends RobotPlayer {
                     }
                 } else if (distToEnemy <= 8 && !hasWallsBetween) { // THIS IS NOT A TUNABLE VARIABLE
                     // If can't strafe and enemy is close enough
-                    rc.setIndicatorString("Case 5");
+                    // rc.setIndicatorString("Case 5");
                     if (distToEnemy <= 2) {
                         // Enemy is right next to us
                         // Since we can't carry the rat --> rat has >= health --> maneuver
@@ -1220,13 +1219,13 @@ public class BabyRat extends RobotPlayer {
                 }
             }
         }
-        int getBytecodesLeft3 = Clock.getBytecodesLeft();
-        System.out.println("tryAttackingEnemies total used bytecodes: " + (bytecodesLeft1 - getBytecodesLeft3));
+        // int getBytecodesLeft3 = Clock.getBytecodesLeft();
+        // System.out.println("tryAttackingEnemies total used bytecodes: " + (bytecodesLeft1 - getBytecodesLeft3));
     }
 
 
     private static void tryComboEnemies() throws GameActionException {
-        int bytecodesBefore = Clock.getBytecodesLeft();
+        // int bytecodesBefore = Clock.getBytecodesLeft();
         MapLocation closestEnemyLocation = getClosestEnemy();
         RobotInfo carryInfo = rc.getCarrying();
         int carryID = -1;
@@ -1251,11 +1250,11 @@ public class BabyRat extends RobotPlayer {
                     }
                 }
             }
-            if (closestLocation == null) {
-                rc.setIndicatorString("closest location is null");
-            } else {
-                rc.setIndicatorString("closest location is " + closestLocation.x + ", " + closestLocation.y);
-            }
+            // if (closestLocation == null) {
+            //     rc.setIndicatorString("closest location is null");
+            // } else {
+            //     rc.setIndicatorString("closest location is " + closestLocation.x + ", " + closestLocation.y);
+            // }
             if (targetComboLocation == null && closestLocation != null) {
                 Direction moveDirection = null;
                 for (Direction dir : directions) {
@@ -1284,17 +1283,17 @@ public class BabyRat extends RobotPlayer {
                 rc.throwRat();
             }
         }
-        int bytecodesAfter = Clock.getBytecodesLeft();
-        System.out.println("tryComboEnemies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
+        // int bytecodesAfter = Clock.getBytecodesLeft();
+        // System.out.println("tryComboEnemies used bytecodes: " + (bytecodesBefore - bytecodesAfter));
     }
 
     private static void squeakMineLocationToKing() throws GameActionException {
         if (cheeseMineLocations.isEmpty())
             return;
-        rc.setIndicatorString("Distance to king is " + rc.getLocation().distanceSquaredTo(kingRatLocation));
+        // rc.setIndicatorString("Distance to king is " + rc.getLocation().distanceSquaredTo(kingRatLocation));
         if (rc.getLocation().distanceSquaredTo(kingRatLocation) > SQUEAK_RADIUS_SQR)
             return;
-        rc.setIndicatorString("Trying to squeak mine location to king");
+        // rc.setIndicatorString("Trying to squeak mine location to king");
         // Deleting element in the middle of the list... Playing god today are we ?
         // Prioritize communicating closest mines first
         int id = -1;
@@ -1302,7 +1301,7 @@ public class BabyRat extends RobotPlayer {
         MapLocation furthestMineLocation = null;
         for (int i = 0; i < cheeseMineLocations.size(); i++) {
             MapLocation mineLocation = cheeseMineLocations.get(i);
-            System.out.println("Trying position " + mineLocation.x + ", " + mineLocation.y);
+            // System.out.println("Trying position " + mineLocation.x + ", " + mineLocation.y);
             boolean hasAppearedInGlobalArray = findLocationinGlobal(mineLocation);
             if (hasAppearedInGlobalArray)
                 continue;
@@ -1316,7 +1315,7 @@ public class BabyRat extends RobotPlayer {
 
         if (id == -1)
             return;
-        System.out.println("I will squeak position " + furthestMineLocation.x + ", " + furthestMineLocation.y);
+        // System.out.println("I will squeak position " + furthestMineLocation.x + ", " + furthestMineLocation.y);
         sendSqueak(MessageType.CHEESE_MINE, encodeLocation(furthestMineLocation));
         cheeseMineLocations.remove(id);
     }
@@ -1332,8 +1331,8 @@ public class BabyRat extends RobotPlayer {
         if (closestEnemyLocation == null) {
             if (targetEnemyLocation != null && rc.getLocation().distanceSquaredTo(targetEnemyLocation) <= 20
                     && rc.canTurn()) {
-                rc.setIndicatorString(
-                        "targetEnemyLocation is at " + targetEnemyLocation.x + ", " + targetEnemyLocation.y);
+                // rc.setIndicatorString(
+                //         "targetEnemyLocation is at " + targetEnemyLocation.x + ", " + targetEnemyLocation.y);
                 Direction toEnemy = rc.getLocation().directionTo(targetEnemyLocation);
                 if (toEnemy != Direction.CENTER)
                     rc.turn(toEnemy);
@@ -1429,9 +1428,9 @@ public class BabyRat extends RobotPlayer {
         }
         // Found enemy king, start attacking
         else if (tempEnemyKingLocation != null) {
-            System.out.println("Enemy king is at " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
+            // System.out.println("Enemy king is at " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
             // Has not found symmetry, attack
-            System.out.println("Enemy king location is " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
+            // System.out.println("Enemy king location is " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
             if (!hasFoundEnemyKingGlobally()) {
                 ratStatus = RatState.RETURNING;
                 targetCheeseLocation = null;
@@ -1588,7 +1587,7 @@ public class BabyRat extends RobotPlayer {
         }
         squeakMineLocationToKing(); // Prefer squeaking symmetry types over cheese mines
 
-        rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
+        // rc.setIndicatorDot(rc.getLocation(), 0, 255, 0);
 
         if (targetCheeseLocation != null) {
             // rc.setIndicatorString(
@@ -1666,7 +1665,7 @@ public class BabyRat extends RobotPlayer {
         }
         nearbyTiles = rc.senseNearbyMapInfos();
 
-        rc.setIndicatorDot(rc.getLocation(), 0, 124, 255);
+        // rc.setIndicatorDot(rc.getLocation(), 0, 124, 255);
 
         // Find nearby cat
         RobotInfo catInfo = null;
@@ -1729,7 +1728,7 @@ public class BabyRat extends RobotPlayer {
         if (catInfo == null)
             return;
         Direction catDirection = catInfo.getDirection();
-        rc.setIndicatorString("Cat at " + catLocation + " facing " + catDirection);
+        // rc.setIndicatorString("Cat at " + catLocation + " facing " + catDirection);
 
         // First, try placing traps
         int catTrapThresh = 700;
@@ -1792,9 +1791,9 @@ public class BabyRat extends RobotPlayer {
 
         // Update enemy king rat location
         enemyKingLocation = isEnemyKingNearby();
-        if (enemyKingLocation != null) {
-            rc.setIndicatorDot(enemyKingLocation, 0, 0, 0);
-        }
+        // if (enemyKingLocation != null) {
+        //     rc.setIndicatorDot(enemyKingLocation, 0, 0, 0);
+        // }
 
         // Transit ATTACKING -> SEARCHING
         // Check if enemy king rat location is known & visible. Else -> SEARCHING
@@ -1814,9 +1813,9 @@ public class BabyRat extends RobotPlayer {
             if (closestTrapPosition != null) {
                 rc.placeRatTrap(closestTrapPosition);
                 lastRoundSinceRatTrap = curRound;
-                System.out.println("Squeaked position " + squeakMessage);
+                // System.out.println("Squeaked position " + squeakMessage);
                 MapLocation enemyLocation = decodeLocation(squeakMessage);
-                System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
+                // System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
             }
         }
 
@@ -1841,9 +1840,9 @@ public class BabyRat extends RobotPlayer {
         // If can attack enemy king rat, do so
         if (rc.canAttack(enemyKingLocation)) {
             rc.attack(enemyKingLocation);
-            System.out.println("Squeaked position " + squeakMessage);
+            // System.out.println("Squeaked position " + squeakMessage);
             MapLocation enemyLocation = decodeLocation(squeakMessage);
-            System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
+            // System.out.println("Enemy king location is at " + enemyLocation.x + ", " + enemyLocation.y);
         }
     }
 
@@ -1874,7 +1873,7 @@ public class BabyRat extends RobotPlayer {
         }
         nearbyTiles = rc.senseNearbyMapInfos();
 
-        rc.setIndicatorDot(rc.getLocation(), 255, 255, 255);
+        // rc.setIndicatorDot(rc.getLocation(), 255, 255, 255);
         MapLocation enemyKingRatLocation = getEnemyKingLocation();
         if (targetLocation == null) {
             if (hasGoneToSymLoc == false) { // Go to symmetric location
@@ -1949,7 +1948,7 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void Promoting() throws GameActionException {
-        rc.setIndicatorDot(curLocation, 255, 0, 255);
+        // rc.setIndicatorDot(curLocation, 255, 0, 255);
         if (promoteLocation == null) {
             int minDist = 100000000;
             MapLocation kingLocation = updateKingRatLocation();
@@ -2020,7 +2019,7 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static void toAssignedMine() throws GameActionException {
-        rc.setIndicatorDot(curLocation, 255, 255, 0);
+        // rc.setIndicatorDot(curLocation, 255, 255, 0);
         MapLocation closestEnemyLocation = getClosestEnemy();
         if (targetEnemyLocation == null)
             targetEnemyLocation = fetchNearbyEnemy();
@@ -2076,15 +2075,15 @@ public class BabyRat extends RobotPlayer {
 
         if (targetEnemyLocation != null) {
             BugNavigator.moveTo(targetEnemyLocation, true);
-            rc.setIndicatorString(
-                    "Moving to closest enemy location at " + targetEnemyLocation.x + ", " + targetEnemyLocation.y);
+            // rc.setIndicatorString(
+            //         "Moving to closest enemy location at " + targetEnemyLocation.x + ", " + targetEnemyLocation.y);
         } else if (targetCheeseLocation == null) {
             BugNavigator.moveTo(assignedMine, breakDirt);
-            rc.setIndicatorString("Moving to assigned mine at " + assignedMine.x + ", " + assignedMine.y);
+            // rc.setIndicatorString("Moving to assigned mine at " + assignedMine.x + ", " + assignedMine.y);
         } else {
             BugNavigator.moveTo(targetCheeseLocation, true);
-            rc.setIndicatorString(
-                    "Moving to target cheese location at " + targetCheeseLocation.x + ", " + targetCheeseLocation.y);
+            // rc.setIndicatorString(
+            //         "Moving to target cheese location at " + targetCheeseLocation.x + ", " + targetCheeseLocation.y);
         }
 
         if (targetEnemyLocation != null && rc.canSenseLocation(targetEnemyLocation)) {
@@ -2148,10 +2147,10 @@ public class BabyRat extends RobotPlayer {
             targetEnemyLocation = null;
             assignedMine = null;
         } else if (tempEnemyKingLocation != null) {
-            rc.setIndicatorString("Enemy king is at " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
-            System.out.println("Enemy king is at " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
+            // rc.setIndicatorString("Enemy king is at " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
+            // System.out.println("Enemy king is at " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
             if (!hasFoundEnemyKingGlobally()) {
-                rc.setIndicatorString("new location is " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
+                // rc.setIndicatorString("new location is " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
                 ratStatus = RatState.RETURNING;
                 targetCheeseLocation = null;
                 targetEnemyLocation = null;
@@ -2160,8 +2159,8 @@ public class BabyRat extends RobotPlayer {
                 isReturningEnemyLocation = true;
             } else {
                 MapLocation oldEnemyLocation = getEnemyKingLocation();
-                rc.setIndicatorString("Old enemy king location is " + oldEnemyLocation.x + ", " + oldEnemyLocation.y
-                        + ", new location is " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
+                // rc.setIndicatorString("Old enemy king location is " + oldEnemyLocation.x + ", " + oldEnemyLocation.y
+                //         + ", new location is " + tempEnemyKingLocation.x + ", " + tempEnemyKingLocation.y);
                 if (tempEnemyKingLocation.distanceSquaredTo(oldEnemyLocation) > threshToReturnEnemyKingLocation) {
                     ratStatus = RatState.RETURNING;
                     targetCheeseLocation = null;
@@ -2228,12 +2227,12 @@ public class BabyRat extends RobotPlayer {
     }
 
     private static MapLocation getNewMine() throws GameActionException {
-        int remBytecodes1 = Clock.getBytecodesLeft();
+        // int remBytecodes1 = Clock.getBytecodesLeft();
         MapLocation[] candidates = getClosestMines(numMinesToConsider);
         int n = candidates.length;
         if (n == 0) {
-            int remBytecodes2 = Clock.getBytecodesLeft();
-            System.out.println("Bytecodes used in getNewMine: " + (remBytecodes1 - remBytecodes2));
+            // int remBytecodes2 = Clock.getBytecodesLeft();
+            // System.out.println("Bytecodes used in getNewMine: " + (remBytecodes1 - remBytecodes2));
             return new MapLocation(mapWidth / 2, mapHeight / 2);
         }
         int sumWeights = 0;
@@ -2263,13 +2262,13 @@ public class BabyRat extends RobotPlayer {
             }
             sum += weight;
             if (value < sum) {
-                int remBytecodes2 = Clock.getBytecodesLeft();
-                System.out.println("Bytecodes used in getNewMine: " + (remBytecodes1 - remBytecodes2));
+                // int remBytecodes2 = Clock.getBytecodesLeft();
+                // System.out.println("Bytecodes used in getNewMine: " + (remBytecodes1 - remBytecodes2));
                 return candidates[i];
             }
         }
-        int remBytecodes2 = Clock.getBytecodesLeft();
-        System.out.println("Bytecodes used in getNewMine: " + (remBytecodes1 - remBytecodes2));
+        // int remBytecodes2 = Clock.getBytecodesLeft();
+        // System.out.println("Bytecodes used in getNewMine: " + (remBytecodes1 - remBytecodes2));
         return candidates[n - 1];
     }
 
