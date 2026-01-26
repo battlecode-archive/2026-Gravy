@@ -1184,7 +1184,7 @@ public class BabyRat extends RobotPlayer {
                     rc.move(toEnemy.rotateRight());
                 }
                 curLocation = rc.getLocation();
-            } else {
+            } else if (!hasWallsBetween) {
                 willNotMove = true;
             }
         }

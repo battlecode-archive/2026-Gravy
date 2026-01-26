@@ -18,7 +18,7 @@ class PromoteStats {
     public static int maxKings = 5;
     public static int minRatCount = 20; // Min rat count to begin another round of promotion
     public static int minCheeseBegin; // If we have this much cheese, try promoting
-    public static int baseCheeseBegin = 750;
+    public static int baseCheeseBegin = 900;
     public static int cheeseBeginPerKing = 200;
     public static int minCheeseCancel; // If we are promoting, and we have lower than this, cancel
     public static int baseCheeseCancel = 700;
