@@ -62,6 +62,8 @@ public class BabyRat extends RobotPlayer {
     private static int lastKingIndex = -1;
     private static MapLocation kingRatLocation;
 
+    private static RatState stateBeforePromotion = RatState.SEARCHING;
+
     // RATNAPPING values
     private static int turnsCarrying = 0;
 
@@ -1329,6 +1331,7 @@ public class BabyRat extends RobotPlayer {
         && rc.getID() % PromoteStats.proportionRat == 0
         && goodEconomyToPromote(false);
         if (transition) {
+            stateBeforePromotion = ratStatus;
             ratStatus = RatState.PREPARED_PROMOTING;
         }
     }
@@ -2201,7 +2204,7 @@ public class BabyRat extends RobotPlayer {
         int buildLocValue = readGlobalArray(promoteStats.buildLocationSt, promoteStats.buildLocationEnd);
         // If we have already promoted, transit -> SEARCHING
         if (buildLocValue == 0 || !goodEconomyToPromote(true) || readGlobalArray(0, 2) >= promoteStats.maxKings || (curRound > GameConstants.RAT_KING_CUTOFF_ROUND && readGlobalArray(0, 2) > 1)) {
-            ratStatus = RatState.SEARCHING;
+            ratStatus = stateBeforePromotion;
             return;
         }
         rc.setIndicatorDot(rc.getLocation(), 255, 0, 255);
