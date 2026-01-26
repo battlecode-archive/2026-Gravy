@@ -606,8 +606,8 @@ public class KingRat extends RobotPlayer {
 
     private static float interpolate(float x) throws GameActionException {
         float minValue = 1f;
-        float maxValue = 20f;
-        float rateOfDecrease = .05f;
+        float maxValue = 50f;
+        float rateOfDecrease = 1f;
 
         // Graph this for better understanding
         return minValue + (maxValue - minValue) / (1f + rateOfDecrease / (maxValue - minValue) * x);
