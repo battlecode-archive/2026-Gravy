@@ -3,9 +3,9 @@ package testplayer;
 import java.util.List;
 import java.util.Random;
 
-import battlecode.common.GameConstants;
 import battlecode.common.Direction;
 import battlecode.common.GameActionException;
+import battlecode.common.GameConstants;
 import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
@@ -285,6 +285,10 @@ public class KingRat extends RobotPlayer {
             }
         }
 
+        if (readGlobalArray(505, 516) != turnCount) {
+            writeGlobalArray(promoteStats.lastKingsSt, promoteStats.lastKingsEnd, readGlobalArray(0, 2));
+        }
+
         switch (state) {
             case KingState.NORMAL -> Normal();
             case KingState.RUN_FROM_CAT -> RunFromCat();
@@ -535,10 +539,6 @@ public class KingRat extends RobotPlayer {
     }
 
     private static float evaluateMine(MapLocation mineLocation) throws GameActionException {
-        if (cheeseMineLocations.size() >= 10) {
-            MapLocation centerLocation = new MapLocation(mapWidth / 2, mapHeight / 2);
-            return interpolate(centerLocation.distanceSquaredTo(mineLocation));
-        }
         float sumDist = 0;
         for (MapLocation otherMineLocation : cheeseMineLocations) {
             sumDist += interpolate(otherMineLocation.distanceSquaredTo(mineLocation));
@@ -596,6 +596,7 @@ public class KingRat extends RobotPlayer {
             }
             if (!ok) continue;
             float campValue = evaluateMine(mineLocation) + kingDistanceWeight * interpolate(mineLocation.distanceSquaredTo(rc.getLocation()));
+            if (campValue < promoteStats.minMineValue) continue;
             if (campValue > maxValue) {
                 maxValue = campValue;
                 bestMine = mineLocation;
@@ -764,6 +765,13 @@ public class KingRat extends RobotPlayer {
 
     private static void tryToSpawnRat() throws GameActionException {
         if (!rc.isActionReady()) return;
+        // If multiple rats, spawn only sometimes to allow next king rat to spawn as well
+        int lastKings = Math.max(1, readGlobalArray(promoteStats.lastKingsSt, promoteStats.lastKingsEnd));
+        int curIndex = readGlobalArray(0, 2) % lastKings;
+        if (turnCount % lastKings != curIndex) { // Round robin
+            return;
+        }
+
         if (previousSpawnLocation != null) {
             if (rc.senseMapInfo(previousSpawnLocation).isDirt() && rc.canRemoveDirt(previousSpawnLocation)) {
                 rc.removeDirt(previousSpawnLocation);

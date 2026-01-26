@@ -28,6 +28,7 @@ class PromoteStats {
     public static int minDistance = 144; // Choose a mine that's farther than this from any other king
     public static int minRedecideDistance = 75; // Min distance to redecide promoting location
     public static int minRound = 100; // Min round to start promoting
+    public static float minMineValue = 30f;
 
     // 1/x of all rats rush to destination location
     public static int proportionRat = 1;
@@ -38,6 +39,8 @@ class PromoteStats {
     // Some statics
     public static final int buildLocationSt = 626;
     public static final int buildLocationEnd = 639;
+    public static final int lastKingsSt = 517;
+    public static final int lastKingsEnd = 519;
 }
 
 public class RobotPlayer {
@@ -276,6 +279,7 @@ public class RobotPlayer {
     // bit 66-84: enemy king location
     // bit 65-504: store mine positions
     // bit 505-516: store last update round
+    // bit 517-519: store last round's kings
     // bit 623-636: next promotion location
     // bit 637-639: king counters
 
