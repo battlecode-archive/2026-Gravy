@@ -478,7 +478,8 @@ public class BabyRat extends RobotPlayer {
     private static boolean canBeStrafedByEnemy(MapLocation myLocation, Direction myDirection, MapLocation enemyLocation)
             throws GameActionException {
         Direction enemyDirection = enemyLocation.directionTo(myLocation);
-        for (Direction dir : new Direction[] { enemyDirection, enemyDirection.rotateLeft(), enemyDirection.rotateRight()}) {
+        for (Direction dir : new Direction[] { enemyDirection, enemyDirection.rotateLeft(),
+                enemyDirection.rotateRight() }) {
             MapLocation newLocation = enemyLocation.add(dir);
             if (!isWithinRatSight(newLocation, myLocation, myDirection)
                     && newLocation.distanceSquaredTo(myLocation) <= 2) {
@@ -625,7 +626,7 @@ public class BabyRat extends RobotPlayer {
                 MapLocation loc = new MapLocation(x, y);
                 if (rc.canSenseLocation(loc)) {
                     MapInfo tileInfo = rc.senseMapInfo(loc);
-                    if (tileInfo.isWall() || tileInfo.isDirt()) {
+                    if (tileInfo.isWall()) {
                         return true;
                     }
                 } else {
@@ -1064,7 +1065,6 @@ public class BabyRat extends RobotPlayer {
                                     }
                                 }
                             } else {
-                                // Retreat if we have equalw allies than enemies
                                 Direction oppToEnemy = toEnemy.opposite();
                                 // rc.setIndicatorString("Opposite to enemy direction is " + oppToEnemy);
                                 if (rc.canMove(oppToEnemy)) {
