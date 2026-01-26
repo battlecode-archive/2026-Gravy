@@ -11,6 +11,7 @@ import battlecode.common.MapInfo;
 import battlecode.common.MapLocation;
 import battlecode.common.Message;
 import battlecode.common.RobotController;
+import battlecode.common.RobotInfo;
 import battlecode.common.Team;
 
 public class RobotPlayer {
@@ -96,6 +97,7 @@ public class RobotPlayer {
 
     public static MapInfo[] nearbyTiles;
     public static Message[] nearbySqueaks, last5RoundSqueaks;
+    public static RobotInfo[] nearbyRobots;
 
     public static Random rng = new Random(6767);
 
