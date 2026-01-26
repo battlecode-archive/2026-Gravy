@@ -871,10 +871,8 @@ public class BabyRat extends RobotPlayer {
                             rc.turn(toEnemy);
                         }
                     }
-                    if (rc.canAttack(closestEnemyLocation)) {
-                        if(enemyHealth <= 10) rc.attack(closestEnemyLocation);
-                        else if(enemyHealth == 11) rc.attack(closestEnemyLocation, 1);
-                        else if(enemyHealth == 12) rc.attack(closestEnemyLocation, 2);
+                    if (rc.canAttack(closestEnemyLocation) && enemyHealth <= 12) {
+                        rc.attack(closestEnemyLocation);
                     } else if (rc.canCarryRat(closestEnemyLocation))
                         rc.carryRat(closestEnemyLocation);
                 } else if (distToEnemy <= 8 && enemyHealth < myHealth
@@ -893,10 +891,8 @@ public class BabyRat extends RobotPlayer {
                     if (!rc.canSenseLocation(closestEnemyLocation) && rc.canTurn()) {
                         rc.turn(curLocation.directionTo(closestEnemyLocation));
                     }
-                    if (rc.canAttack(closestEnemyLocation)) {
-                        if(enemyHealth <= 10) rc.attack(closestEnemyLocation);
-                        else if(enemyHealth == 11) rc.attack(closestEnemyLocation, 1);
-                        else if(enemyHealth == 12) rc.attack(closestEnemyLocation, 2);
+                    if (rc.canAttack(closestEnemyLocation) && enemyHealth <= 12) {
+                        rc.attack(closestEnemyLocation);
                     } else if (rc.canCarryRat(closestEnemyLocation)) {
                         rc.carryRat(closestEnemyLocation);
                     } else {
